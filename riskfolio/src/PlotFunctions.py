@@ -237,6 +237,7 @@ def plot_frontier(
     kappa_g=None,
     p_em=2,
     p_esm=2,
+    probs=None,
     solver="CLARABEL",
     cmap="viridis",
     w=None,
@@ -413,7 +414,10 @@ def plot_frontier(
             w_frontier_ = w_frontier.copy()
 
     if mu is None:
-        mu_ = returns.mean()
+        if probs is None:
+            mu_ = np.array(np.average(returns, axis=0), ndmin=2)
+        else:
+            mu_ = np.array(np.average(returns, axis=0, weights=probs), ndmin=2)
     elif isinstance(mu, pd.DataFrame):
         if mu.shape[0] == 1 or mu.shape[1] == 1:
             mu_ = mu.squeeze()
@@ -425,7 +429,10 @@ def plot_frontier(
         raise TypeError("mu must be a DataFrame or Series")
 
     if cov is None:
-        cov = returns.cov()
+        if probs is None:
+            cov = returns.cov()
+        else:
+            cov = returns.cov()
     elif isinstance(cov, pd.DataFrame):
         if cov.index.tolist() != cov.columns.tolist():
             raise TypeError(
@@ -553,6 +560,7 @@ def plot_frontier(
                 kappa_g=kappa_g,
                 p_em=p_em,
                 p_esm=p_esm,
+                probs=probs,
                 solver=solver,
             )
         except Exception as e:
@@ -2055,11 +2063,11 @@ def plot_hist(
         mu - sigma,
         mu - rk.MAD(a),
         mu - rk.GMD(a),
-        -rk.VaR_Hist(a, alpha),
-        -rk.CVaR_Hist(a, alpha),
-        -rk.TG(a, alpha, a_sim),
-        -rk.EVaR_Hist(a, alpha)[0],
-        -rk.RLVaR_Hist(a, alpha, kappa, solver),
+        -rk.VaR_Hist(a, alpha=alpha),
+        -rk.CVaR_Hist(a, alpha=alpha),
+        -rk.TG(a, alpha=alpha, a_sim=a_sim),
+        -rk.EVaR_Hist(a, alpha=alpha)[0],
+        -rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, solver=solver),
         -rk.WR(a),
     ]
     label = [

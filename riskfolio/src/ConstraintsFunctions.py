@@ -1083,7 +1083,7 @@ def entropy_pooling_views(
 
     ::
 
-        P_eq, Q_eq, P_in, Q_in = rp.assets_views(views, asset_classes)
+        P_eq, Q_eq, P_in, Q_in = rp.entropy_pooling_views(views, asset_classes, returns)
 
 
     The matrices P_eq and Q_eq, and P_in and Q_in look like the following image:
@@ -1143,10 +1143,8 @@ def entropy_pooling_views(
                                 asset_classes[data[i][8]].values == data[i][9], 1, 0
                             ).astype(bool)
                         ]
-                        P2 = 0
-                        for item0 in items:
-                            P2 += np.array(returns_[item0]) / len(items)
-                        P2 = P2.tolist()
+                        P2 = np.array(returns_)[items].mean(axis=0).tolist()
+
                     elif data[i][7] == "" and data[i][8] == "" and data[i][9] == "":
                         P2 = [0] * T
                         if data[i][5] == "==":
@@ -1176,10 +1174,7 @@ def entropy_pooling_views(
                             asset_classes[data[i][3]].values == data[i][4], 1, 0
                         ).astype(bool)
                     ]
-                    P1 = 0
-                    for item0 in items:
-                        P1 += np.array(returns_[item0]) / len(items)
-                    P1 = P1.tolist()
+                    P1 = np.array(returns_)[items].mean(axis=0).tolist()
                     Q1 = [data[i][6] * d]
 
                     if data[i][7] == "Assets" and data[i][9] != "":
@@ -1196,27 +1191,25 @@ def entropy_pooling_views(
                                 asset_classes[data[i][8]].values == data[i][9], 1, 0
                             ).astype(bool)
                         ]
-                        P2 = 0
-                        for item0 in items:
-                            P2 += np.array(returns_[item0]) / len(items)
-                        P2 = P2.tolist()
+                        P2 = np.array(returns_)[items].mean(axis=0).tolist()
+
                         valid = True
                     elif data[i][7] == "" and data[i][8] == "" and data[i][9] == "":
-                        P2 = [0] * m
+                        P2 = [0] * T
                         valid = True
 
                     if valid is True:
                         if isinstance(data[i][10], float):
                             P1 = (
-                                (
+                                ((
                                     np.array(P1, ndmin=2)
                                     - np.array(P2, ndmin=2) * data[i][10]
                                 )
-                                * d
+                                * d).flatten()
                             ).tolist()
                         else:
                             P1 = (
-                                (np.array(P1, ndmin=2) - np.array(P2, ndmin=2)) * d
+                                ((np.array(P1, ndmin=2) - np.array(P2, ndmin=2)) * d).flatten()
                             ).tolist()
 
                     if data[i][5] == "==":

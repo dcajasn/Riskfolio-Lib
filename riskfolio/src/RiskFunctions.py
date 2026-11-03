@@ -9,8 +9,8 @@ import pandas as pd
 import cvxpy as cp
 import riskfolio.src.OwaWeights as owa
 import riskfolio.src.ParamsEstimation as pe
-from scipy.optimize import minimize
-from scipy.optimize import Bounds
+import riskfolio.external.cppfunctions as cf
+from scipy.optimize import minimize, Bounds
 from scipy.linalg import null_space, pinv
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
@@ -64,7 +64,10 @@ __all__ = [
 ]
 
 
-def MAD(X):
+def MAD(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Mean Absolute Deviation (MAD) of a returns series.
 
@@ -76,6 +79,8 @@ def MAD(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Returns
     -------
@@ -93,16 +98,32 @@ def MAD(X):
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
-    mu = np.mean(a, axis=0).reshape(1, -1)
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = a - mu
-    value = np.mean(np.absolute(value), axis=0)
+    value = np.average(np.absolute(value), axis=0, weights=probs_)
     value = np.array(value).item()
 
     return value
 
 
-def SemiDeviation(X):
+def SemiDeviation(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Semi Deviation of a returns series.
 
@@ -114,6 +135,8 @@ def SemiDeviation(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -135,16 +158,32 @@ def SemiDeviation(X):
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
-    mu = np.mean(a, axis=0).reshape(1, -1)
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.sum(np.power(value[np.where(value >= 0)], 2)) / (T - 1)
+    value = np.average(np.power(np.where(value >= 0, value, 0), 2), axis=0, weights=probs_) * T / (T - 1)
     value = np.power(value, 0.5).item()
 
     return value
 
 
-def Kurtosis(X):
+def Kurtosis(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Square Root Kurtosis of a returns series.
 
@@ -156,6 +195,8 @@ def Kurtosis(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -177,16 +218,32 @@ def Kurtosis(X):
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
-    mu = np.mean(a, axis=0).reshape(1, -1)
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.sum(np.power(value, 4)) / T
+    value = np.average(np.power(value, 4), axis=0, weights=probs_)
     value = np.power(value, 0.5).item()
 
     return value
 
 
-def SemiKurtosis(X):
+def SemiKurtosis(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Semi Square Root Kurtosis of a returns series.
 
@@ -198,6 +255,8 @@ def SemiKurtosis(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -219,16 +278,33 @@ def SemiKurtosis(X):
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
-    mu = np.mean(a, axis=0).reshape(1, -1)
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.sum(np.power(value[np.where(value >= 0)], 4)) / T
+    value = np.average(np.power(np.where(value >= 0, value, 0), 4), axis=0, weights=probs_)
     value = np.power(value, 0.5).item()
 
     return value
 
 
-def EvenMoment(X, p: int = 2):
+def EvenMoment(
+    X,
+    p: int = 2,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the p-th Root of Even Moment of order 2 * p of a returns series.
 
@@ -240,9 +316,10 @@ def EvenMoment(X, p: int = 2):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
-
     p : int
         Order of the Even Moment. It must be higher equal than 2.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -266,16 +343,33 @@ def EvenMoment(X, p: int = 2):
         raise ValueError("p must be an integer higher equal than 2")
 
     T, N = a.shape
-    mu = np.mean(a, axis=0).reshape(1, -1)
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.linalg.norm(value.flatten(), ord=int(2 * p))
-    value = np.power(value, 2).item() / T ** (1 / p)
+    value = np.average(np.power(value, int(2 * p)), axis=0, weights=probs_)
+    value = np.power(value, 1 / p).item()
 
     return value
 
 
-def EvenSemiMoment(X, p: int = 2):
+def EvenSemiMoment(
+    X,
+    p: int = 2,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the p-th Root of Semi Even Moment of order 2 * p of a returns series.
 
@@ -287,9 +381,10 @@ def EvenSemiMoment(X, p: int = 2):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
-
     p : int
         Order of the Semi Even Moment. It must be higher equal than 2.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -313,16 +408,33 @@ def EvenSemiMoment(X, p: int = 2):
         raise ValueError("p must be an integer higher equal than 2")
 
     T, N = a.shape
-    mu = np.mean(a, axis=0).reshape(1, -1)
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.linalg.norm(value[np.where(value >= 0)].flatten(), ord=int(2 * p))
-    value = np.power(value, 2).item() / T ** (1 / p)
+    value = np.average(np.power(np.where(value >= 0, value, 0), int(2 * p)), axis=0, weights=probs_)
+    value = np.power(value, 1 / p).item()
 
     return value
 
 
-def VaR_Hist(X, alpha=0.05):
+def VaR_Hist(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Value at Risk (VaR) of a returns series.
 
@@ -336,6 +448,9 @@ def VaR_Hist(X, alpha=0.05):
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of VaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+
     Raises
     ------
     ValueError
@@ -355,15 +470,34 @@ def VaR_Hist(X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    sorted_a = np.sort(a, axis=0)
-    index = int(np.ceil(alpha * len(sorted_a)) - 1)
-    value = -sorted_a[index]
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    indexes = np.argsort(a, axis=0).flatten()
+    cum_probs = np.cumsum(probs_[indexes])
+    index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
+    value = -a[indexes[index]]
     value = np.array(value).item()
 
     return value
 
 
-def CVaR_Hist(X, alpha=0.05):
+def CVaR_Hist(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Conditional Value at Risk (CVaR) of a returns series.
 
@@ -378,6 +512,8 @@ def CVaR_Hist(X, alpha=0.05):
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of CVaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -398,19 +534,32 @@ def CVaR_Hist(X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    sorted_a = np.sort(a, axis=0)
-    index = int(np.ceil(alpha * len(sorted_a)) - 1)
-    sum_var = 0
-    for i in range(0, index + 1):
-        sum_var = sum_var + sorted_a[i] - sorted_a[index]
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value = -sorted_a[index] - sum_var / (alpha * len(sorted_a))
+    indexes = np.argsort(a, axis=0).flatten()
+    cum_probs = np.cumsum(probs_[indexes])
+    index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
+    value = -a[indexes[index]] - probs_[indexes[:index]].T @ (a[indexes[:index]] - a[indexes[index]])/alpha
     value = np.array(value).item()
 
     return value
 
 
-def WR(X):
+def WR(
+    X
+    ):
     r"""
     Calculate the Worst Realization (WR) or Worst Scenario of a returns series.
 
@@ -442,14 +591,17 @@ def WR(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    sorted_a = np.sort(a, axis=0)
-    value = -sorted_a[0]
-    value = np.array(value).item()
+    value = -np.min(X)
 
     return value
 
 
-def LPM(X, MAR=0, p=1):
+def LPM(
+    X,
+    MAR: float = 0,
+    p: int = 2,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the First or Second Lower Partial Moment of a returns series.
 
@@ -473,6 +625,8 @@ def LPM(X, MAR=0, p=1):
         Minimum acceptable return. The default is 0.
     p : float, optional can be {1,2}
         order of the :math:`\text{LPM}`. The default is 1.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -496,20 +650,38 @@ def LPM(X, MAR=0, p=1):
     if p not in [1, 2]:
         raise ValueError("p can only be 1 or 2")
 
-    value = MAR - a
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
     if p == 2:
-        n = value.shape[0] - 1
+        factor = T / (T - 1)
     else:
-        n = value.shape[0]
+        factor = 1
 
-    value = np.sum(np.power(value[np.where(value >= 0)], p)) / n
+    value = MAR - a
+    value = np.average(np.power(np.where(value >= 0, value, 0), p), axis=0, weights=probs_) * factor
     value = np.power(value, 1 / p).item()
 
     return value
 
 
-def Entropic_RM(X, z=1, alpha=0.05):
+def Entropic_RM(
+    X,
+    z,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Entropic Risk Measure (ERM) of a returns series.
 
@@ -528,6 +700,8 @@ def Entropic_RM(X, z=1, alpha=0.05):
         Risk aversion parameter, must be greater than zero. The default is 1.
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -549,14 +723,33 @@ def Entropic_RM(X, z=1, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    value = np.mean(np.exp(-1 / z * a), axis=0)
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    value = np.average(np.exp(-a/z), axis=0, weights=probs_)
     value = z * (np.log(value) + np.log(1 / alpha))
     value = np.array(value).item()
 
     return value
 
 
-def _Entropic_RM(z, X, alpha=0.05):
+def _Entropic_RM(
+    z,
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None
+    ):
     a = np.array(X, ndmin=2)
     if a.shape[0] == 1 and a.shape[1] > 1:
         a = a.T
@@ -565,15 +758,33 @@ def _Entropic_RM(z, X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    a = a.flatten()
-    value = np.mean(np.exp(-np.multiply(1 / z, a)), axis=0)
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    value = np.average(np.exp(-a/z), axis=0, weights=probs_)
     value = z * (np.log(value) + np.log(1 / alpha))
     value = np.array(value).item()
 
     return value
 
 
-def EVaR_Hist(X, alpha=0.05, solver="CLARABEL"):
+def EVaR_Hist(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None,
+    solver: str = "CLARABEL"
+    ):
     r"""
     Calculate the Entropic Value at Risk (EVaR) of a returns series.
 
@@ -591,6 +802,8 @@ def EVaR_Hist(X, alpha=0.05, solver="CLARABEL"):
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
         Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
@@ -607,7 +820,7 @@ def EVaR_Hist(X, alpha=0.05, solver="CLARABEL"):
 
     """
 
-    solvers = ["CLARABEL", "MOSEK", "COPT", "SCS", "ECOS"]
+    solvers = ["CLARABEL", "ECOS", "SCS", "MOSEK", "COPT"]
     if solver not in solvers:
         raise ValueError("Only solvers that support exponential cone are allowed")
     else:
@@ -623,19 +836,31 @@ def EVaR_Hist(X, alpha=0.05, solver="CLARABEL"):
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
     warnings.filterwarnings("ignore")
 
     # Primal Formulation with Scipy
     bnd = Bounds([1e-24], [np.inf])
     result = minimize(
-        _Entropic_RM, [1], args=(a, alpha), method="SLSQP", bounds=bnd, tol=1e-12
+        _Entropic_RM, [1], args=(a, alpha, probs_), method="SLSQP", bounds=bnd, tol=1e-12
     )
 
     if result.success is True:
         t = result.x
         t = t.item()
-        value = _Entropic_RM(t, a, alpha)
+        value = _Entropic_RM(t, a, alpha, probs_)
     elif result.success is False:
         t = None
         value = None
@@ -648,11 +873,11 @@ def EVaR_Hist(X, alpha=0.05, solver="CLARABEL"):
         ones = np.ones((T, 1))
 
         constraints = [
-            cp.sum(ui) <= z,
+            probs_.T @ ui <= z,
             cp.ExpCone(-a - t, ones @ z, ui),
         ]
 
-        risk = t + z * np.log(1 / (alpha * T))
+        risk = t + z * np.log(1 / alpha)
         objective = cp.Minimize(risk * 1000)
         prob = cp.Problem(objective, constraints)
 
@@ -677,7 +902,13 @@ def EVaR_Hist(X, alpha=0.05, solver="CLARABEL"):
     return (value, t)
 
 
-def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
+def RLVaR_Hist(
+    X,
+    alpha: float = 0.05,
+    kappa: float = 0.3,
+    probs: np.ndarray | None = None,
+    solver: str = "CLARABEL"
+    ):
     r"""
     Calculate the Relativistic Value at Risk (RLVaR) of a returns series.
     I recommend only use this function with MOSEK solver.
@@ -706,6 +937,8 @@ def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         Significance level of EVaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR, must be between 0 and 1. The default is 0.3.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
         to calculate RLVaR and RLDaR. The default value is 'CLARABEL'.
@@ -738,6 +971,18 @@ def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
     # Dual Formulation with cvxpy
     Z = cp.Variable((T, 1))
@@ -752,8 +997,8 @@ def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         Z >= 0,
         Z <= 1,
         cp.sum(nu - tau) / (2 * kappa) <= c,
-        cp.PowCone3D(nu, ones, Z, 1 / (1 + kappa)),
-        cp.PowCone3D(Z, ones, tau, 1 - kappa),
+        cp.PowCone3D(nu, probs_ * T, Z, 1 / (1 + kappa)),
+        cp.PowCone3D(Z, probs_ * T, tau, 1 - kappa),
     ]
     risk = Z.T @ (-a)
 
@@ -782,7 +1027,6 @@ def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         theta = cp.Variable((T, 1))
         nu = cp.Variable((T, 1))
 
-        ones = np.ones((T, 1))
         constraints = [
             cp.PowCone3D(
                 z * (1 + kappa) / (2 * kappa) * ones,
@@ -798,7 +1042,7 @@ def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         ]
 
         c = ((1 / (alpha * T)) ** kappa - (1 / (alpha * T)) ** (-kappa)) / (2 * kappa)
-        risk = t + c * z + cp.sum(psi + theta)
+        risk = t + c * z + T * probs_.T @ (psi + theta)
 
         objective = cp.Minimize(risk * 1000)
         prob = cp.Problem(objective, constraints)
@@ -817,9 +1061,51 @@ def RLVaR_Hist(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
             value = risk.value.item()
 
     if value is None:
-        raise ValueError("EVaR cannot be calculated")
+        raise ValueError("RLVaR cannot be calculated")
 
     return value
+
+
+def _uncompoundend_drawdowns(X):
+    r"""
+    Calculate Drawdown series (DD) of a returns series
+    using uncumpounded cumulative returns.
+
+    Parameters
+    ----------
+    X : np.ndarray
+        Returns series, must have Tx1 size.
+
+    Raises
+    ------
+    ValueError
+        When the value cannot be calculated.
+
+    Returns
+    -------
+    value : np.ndarray
+        Drawdown series using uncumpounded cumulative returns.
+
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    prices = np.insert(a, 0, 1, axis=0)
+    NAV = np.cumsum(np.array(prices), axis=0)
+    peak = -np.inf
+    DD = []
+    for i in NAV:
+        if i > peak:
+            peak = i
+        DD.append(np.maximum(peak - i, 0).item())
+
+    return np.array(DD[1:])
 
 
 def MDD_Abs(X):
@@ -856,23 +1142,16 @@ def MDD_Abs(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    value = 0
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD = peak - i
-        if DD > value:
-            value = DD
-
-    value = np.array(value).item()
+    DD = _uncompoundend_drawdowns(a)
+    value = np.max(DD).item()
 
     return value
 
 
-def ADD_Abs(X):
+def ADD_Abs(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Average Drawdown (ADD) of a returns series
     using uncompounded cumulative returns.
@@ -885,6 +1164,8 @@ def ADD_Abs(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -906,29 +1187,31 @@ def ADD_Abs(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    value = 0
-    peak = -99999
-    n = 0
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD = peak - i
-        if DD > 0:
-            value += DD
-        n += 1
-    if n == 0:
-        value = 0
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
     else:
-        value = value / (n - 1)
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value = np.array(value).item()
+    DD = _uncompoundend_drawdowns(a)
+    value = np.average(DD, weights=probs_.flatten()).item()
 
     return value
 
 
-def DaR_Abs(X, alpha=0.05):
+def DaR_Abs(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Drawdown at Risk (DaR) of a returns series
     using uncompounded cumulative returns.
@@ -946,6 +1229,8 @@ def DaR_Abs(X, alpha=0.05):
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of DaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -967,24 +1252,31 @@ def DaR_Abs(X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i))
-    del DD[0]
-    sorted_DD = np.sort(np.array(DD), axis=0)
-    index = int(np.ceil(alpha * len(sorted_DD)) - 1)
-    value = -sorted_DD[index]
-    value = np.array(value).item()
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    DD = _uncompoundend_drawdowns(a)
+    value = VaR_Hist(-DD, alpha=alpha, probs=probs_)
 
     return value
 
 
-def CDaR_Abs(X, alpha=0.05):
+def CDaR_Abs(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Conditional Drawdown at Risk (CDaR) of a returns series
     using uncompounded cumulative returns.
@@ -1006,6 +1298,8 @@ def CDaR_Abs(X, alpha=0.05):
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of CDaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -1027,27 +1321,32 @@ def CDaR_Abs(X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i))
-    del DD[0]
-    sorted_DD = np.sort(np.array(DD), axis=0)
-    index = int(np.ceil(alpha * len(sorted_DD)) - 1)
-    sum_var = 0
-    for i in range(0, index + 1):
-        sum_var = sum_var + sorted_DD[i] - sorted_DD[index]
-    value = -sorted_DD[index] - sum_var / (alpha * len(sorted_DD))
-    value = np.array(value).item()
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    DD = _uncompoundend_drawdowns(a)
+    value = CVaR_Hist(-DD, alpha=alpha, probs=probs_)
 
     return value
 
 
-def EDaR_Abs(X, alpha=0.05, solver="CLARABEL"):
+def EDaR_Abs(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None,
+    solver: str = 'CLARABEL',
+    ):
     r"""
     Calculate the Entropic Drawdown at Risk (EDaR) of a returns series
     using uncompounded cumulative returns.
@@ -1064,6 +1363,11 @@ def EDaR_Abs(X, alpha=0.05, solver="CLARABEL"):
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of EDaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    solver: str, optional
+        Solver available for CVXPY that supports exponential cone programming.
+        Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
 
     Raises
     ------
@@ -1086,22 +1390,33 @@ def EDaR_Abs(X, alpha=0.05, solver="CLARABEL"):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i))
-    del DD[0]
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value, t = EVaR_Hist(np.array(DD), alpha=alpha, solver=solver)
+    DD = _uncompoundend_drawdowns(a)
+    value, t = EVaR_Hist(-DD, alpha=alpha, probs=probs_, solver=solver)
 
     return (value, t)
 
 
-def RLDaR_Abs(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
+def RLDaR_Abs(
+    X,
+    alpha: float = 0.05,
+    kappa: float = 0.3,
+    probs: np.ndarray | None = None,
+    solver: str = 'CLARABEL',
+    ):
     r"""
     Calculate the Relativistic Drawdown at Risk (RLDaR) of a returns series
     using uncompounded cumulative returns. I recommend only use this function with MOSEK solver.
@@ -1119,6 +1434,8 @@ def RLDaR_Abs(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         Significance level of EVaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLDaR, must be between 0 and 1. The default is 0.3.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
         to calculate RLVaR, RVRG and RLDaR. The default value is 'CLARABEL'.
@@ -1143,22 +1460,30 @@ def RLDaR_Abs(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i))
-    del DD[0]
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value = RLVaR_Hist(np.array(DD), alpha=alpha, kappa=kappa, solver=solver)
+    DD = _uncompoundend_drawdowns(a)
+    value = RLVaR_Hist(-DD, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
 
     return value
 
 
-def UCI_Abs(X):
+def UCI_Abs(
+    X,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Ulcer Index (UCI) of a returns series
     using uncompounded cumulative returns.
@@ -1172,6 +1497,8 @@ def UCI_Abs(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -1193,26 +1520,66 @@ def UCI_Abs(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = np.insert(np.array(a), 0, 1, axis=0)
-    NAV = np.cumsum(np.array(prices), axis=0)
-    value = 0
-    peak = -99999
-    n = 0
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    DD = _uncompoundend_drawdowns(a)
+    value = np.power(np.average(DD**2, weights=probs_.flatten()).item(), 0.5)
+
+    return value
+
+
+def _compoundend_drawdowns(X):
+    r"""
+    Calculate Drawdown series (DD) of a returns series
+    using cumpounded cumulative returns.
+
+    Parameters
+    ----------
+    X : np.ndarray
+        Returns series, must have Tx1 size.
+
+    Raises
+    ------
+    ValueError
+        When the value cannot be calculated.
+
+    Returns
+    -------
+    value : np.ndarray
+        Drawdown series using cumpounded cumulative returns.
+
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    prices = 1 + np.insert(a, 0, 0, axis=0)
+    NAV = np.cumprod(np.array(prices), axis=0)
+    peak = -np.inf
+    DD = []
     for i in NAV:
         if i > peak:
             peak = i
-        DD = peak - i
-        if DD > 0:
-            value += DD**2
-        n += 1
-    if n == 0:
-        value = 0
-    else:
-        value = np.sqrt(value / (n - 1))
+        DD.append(np.maximum((peak - i) / peak, 0).item())
 
-    value = np.array(value).item()
-
-    return value
+    return np.array(DD[1:])
 
 
 def MDD_Rel(X):
@@ -1250,23 +1617,16 @@ def MDD_Rel(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    value = 0
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD = (peak - i) / peak
-        if DD > value:
-            value = DD
-
-    value = np.array(value).item()
+    DD = _compoundend_drawdowns(a)
+    value = np.max(DD).item()
 
     return value
 
 
-def ADD_Rel(X):
+def ADD_Rel(
+    X,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Average Drawdown (ADD) of a returns series
     using cumpounded cumulative returns.
@@ -1280,6 +1640,8 @@ def ADD_Rel(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -1301,29 +1663,31 @@ def ADD_Rel(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    value = 0
-    peak = -99999
-    n = 0
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD = (peak - i) / peak
-        if DD > 0:
-            value += DD
-        n += 1
-    if n == 0:
-        value = 0
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
     else:
-        value = value / (n - 1)
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value = np.array(value).item()
+    DD = _compoundend_drawdowns(a)
+    value = np.average(DD, weights=probs_.flatten()).item()
 
     return value
 
 
-def DaR_Rel(X, alpha=0.05):
+def DaR_Rel(
+    X,
+    alpha=0.05,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Drawdown at Risk (DaR) of a returns series
     using cumpounded cumulative returns.
@@ -1341,6 +1705,8 @@ def DaR_Rel(X, alpha=0.05):
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of DaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -1362,24 +1728,31 @@ def DaR_Rel(X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i) / peak)
-    del DD[0]
-    sorted_DD = np.sort(np.array(DD), axis=0)
-    index = int(np.ceil(alpha * len(sorted_DD)) - 1)
-    value = -sorted_DD[index]
-    value = np.array(value).item()
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    DD = _compoundend_drawdowns(a)
+    value = VaR_Hist(-DD, alpha=alpha, probs=probs_)
 
     return value
 
 
-def CDaR_Rel(X, alpha=0.05):
+def CDaR_Rel(
+    X,
+    alpha=0.05,
+    probs: np.ndarray | None = None
+    ):
     r"""
     Calculate the Conditional Drawdown at Risk (CDaR) of a returns series
     using cumpounded cumulative returns.
@@ -1401,6 +1774,8 @@ def CDaR_Rel(X, alpha=0.05):
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of CDaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -1422,27 +1797,32 @@ def CDaR_Rel(X, alpha=0.05):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i) / peak)
-    del DD[0]
-    sorted_DD = np.sort(np.array(DD), axis=0)
-    index = int(np.ceil(alpha * len(sorted_DD)) - 1)
-    sum_var = 0
-    for i in range(0, index + 1):
-        sum_var = sum_var + sorted_DD[i] - sorted_DD[index]
-    value = -sorted_DD[index] - sum_var / (alpha * len(sorted_DD))
-    value = np.array(value).item()
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    DD = _compoundend_drawdowns(a)
+    value = CVaR_Hist(-DD, alpha=alpha, probs=probs_)
 
     return value
 
 
-def EDaR_Rel(X, alpha=0.05, solver="CLARABEL"):
+def EDaR_Rel(
+    X,
+    alpha: float = 0.05,
+    probs: np.ndarray | None = None,
+    solver="CLARABEL"
+    ):
     r"""
     Calculate the Entropic Drawdown at Risk (EDaR) of a returns series
     using cumpounded cumulative returns.
@@ -1459,6 +1839,11 @@ def EDaR_Rel(X, alpha=0.05, solver="CLARABEL"):
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of EDaR. The default is 0.05.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    solver: str, optional
+        Solver available for CVXPY that supports exponential cone programming.
+        Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
 
     Raises
     ------
@@ -1481,22 +1866,33 @@ def EDaR_Rel(X, alpha=0.05, solver="CLARABEL"):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i) / peak)
-    del DD[0]
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value, t = EVaR_Hist(np.array(DD), alpha=alpha, solver=solver)
+    DD = _compoundend_drawdowns(a)
+    value, t = EVaR_Hist(-DD, alpha=alpha, probs=probs_, solver=solver)
 
     return (value, t)
 
 
-def RLDaR_Rel(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
+def RLDaR_Rel(
+    X,
+    alpha: float = 0.05,
+    kappa: float =0.3,
+    probs: np.ndarray | None = None,
+    solver="CLARABEL"
+    ):
     r"""
     Calculate the Relativistic Drawdown at Risk (RLDaR) of a returns series
     using compounded cumulative returns. I recommend only use this function with MOSEK solver.
@@ -1514,6 +1910,8 @@ def RLDaR_Rel(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
         Significance level of RLDaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLDaR, must be between 0 and 1. The default is 0.3.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
         to calculate RLVaR, RVRG and RLDaR. The default value is 'CLARABEL'.
@@ -1538,22 +1936,30 @@ def RLDaR_Rel(X, alpha=0.05, kappa=0.3, solver="CLARABEL"):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    DD = []
-    peak = -99999
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD.append(-(peak - i) / peak)
-    del DD[0]
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value = RLVaR_Hist(np.array(DD), alpha=alpha, kappa=kappa, solver=solver)
+    DD = _compoundend_drawdowns(a)
+    value = RLVaR_Hist(-DD, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
 
     return value
 
 
-def UCI_Rel(X):
+def UCI_Rel(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Ulcer Index (UCI) of a returns series
     using cumpounded cumulative returns.
@@ -1567,6 +1973,8 @@ def UCI_Rel(X):
     ----------
     X : np.array
         Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
 
     Raises
     ------
@@ -1588,29 +1996,30 @@ def UCI_Rel(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    prices = 1 + np.insert(np.array(a), 0, 0, axis=0)
-    NAV = np.cumprod(prices, axis=0)
-    value = 0
-    peak = -99999
-    n = 0
-    for i in NAV:
-        if i > peak:
-            peak = i
-        DD = (peak - i) / peak
-        if DD > 0:
-            value += DD**2
-        n += 1
-    if n == 0:
-        value = 0
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
     else:
-        value = np.sqrt(value / (n - 1))
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
-    value = np.array(value).item()
+    DD = _compoundend_drawdowns(a)
+    value = np.power(np.average(DD**2, weights=probs_.flatten()).item(), 0.5)
 
     return value
 
 
-def GMD(X):
+def GMD(
+    X,
+    probs: np.ndarray | None = None,
+    ):
     r"""
     Calculate the Gini Mean Difference (GMD) of a returns series.
 
@@ -1639,14 +2048,36 @@ def GMD(X):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    T = a.shape[0]
-    w_ = owa.owa_gmd(T)
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if probs is None:
+        w_ = owa.owa_gmd(T)
+    else:
+        w_ = owa.owa_gmd_scenarios(a, probs_)
+
     value = (w_.T @ np.sort(a, axis=0)).item()
 
     return value
 
 
-def TG(X, alpha=0.05, a_sim=100):
+def TG(
+    X,
+    alpha=0.05,
+    a_sim=100,
+    probs: np.array | None = None
+    ):
     r"""
     Calculate the Tail Gini of a returns series.
 
@@ -1679,8 +2110,25 @@ def TG(X, alpha=0.05, a_sim=100):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    T = a.shape[0]
-    w_ = owa.owa_tg(T, alpha, a_sim)
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if probs_ is None:
+        w_ = owa.owa_tg(T, alpha, a_sim)
+    else:
+        w_ = owa.owa_tg_scenarios(a, probs_, alpha, a_sim)
+
     value = (w_.T @ np.sort(a, axis=0)).item()
 
     return value
@@ -1722,7 +2170,12 @@ def RG(X):
     return value
 
 
-def VRG(X, alpha=0.05, beta=None):
+def VRG(
+    X,
+    alpha=0.05,
+    beta=None,
+    probs: np.array | None = None
+    ):
     r"""
     Calculate the VaR range of a returns series.
 
@@ -1756,18 +2209,37 @@ def VRG(X, alpha=0.05, beta=None):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
     if beta is None:
         beta = alpha
 
-    value_L = VaR_Hist(a, alpha=alpha)
-    value_G = VaR_Hist(-a, alpha=beta)
+    value_L = VaR_Hist(a, alpha=alpha, probs=probs_)
+    value_G = VaR_Hist(-a, alpha=beta, probs=probs_)
 
     value = value_L + value_G
 
     return value
 
 
-def CVRG(X, alpha=0.05, beta=None):
+def CVRG(
+    X,
+    alpha=0.05,
+    beta=None,
+    probs: np.array | None = None
+    ):
     r"""
     Calculate the CVaR range of a returns series.
 
@@ -1801,14 +2273,39 @@ def CVRG(X, alpha=0.05, beta=None):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    T = a.shape[0]
-    w_ = owa.owa_cvrg(T, alpha=alpha, beta=beta)
-    value = (w_.T @ np.sort(a, axis=0)).item()
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if beta is None:
+        beta = alpha
+
+    value_L = CVaR_Hist(a, alpha=alpha, probs=probs_)
+    value_G = CVaR_Hist(-a, alpha=beta, probs=probs_)
+
+    value = value_L + value_G
 
     return value
 
 
-def TGRG(X, alpha=0.05, a_sim=100, beta=None, b_sim=None):
+def TGRG(
+    X,
+    alpha=0.05,
+    a_sim=100,
+    beta=None,
+    b_sim=None,
+    probs: np.array | None = None
+    ):
     r"""
     Calculate the Tail Gini range of a returns series.
 
@@ -1847,16 +2344,44 @@ def TGRG(X, alpha=0.05, a_sim=100, beta=None, b_sim=None):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    T = a.shape[0]
-    w_ = owa.owa_tgrg(T, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if beta is None:
+        beta = alpha
+    if b_sim is None:
+        b_sim = a_sim
+
+    if probs is None:
+        w_ = owa.owa_tgrg(T, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+    else:
+        w_ = owa.owa_tgrg_scenarios(a, probs_, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+
     value = (w_.T @ np.sort(a, axis=0)).item()
 
     return value
 
 
-def EVRG(X, alpha=0.05, beta=None, solver="CLARABEL"):
+def EVRG(
+    X,
+    alpha=0.05,
+    beta=None,
+    probs: np.array | None = None,
+    solver="CLARABEL"
+    ):
     r"""
-    Calculate the CVaR range of a returns series.
+    Calculate the EVaR Range of a returns series.
 
     Parameters
     ----------
@@ -1891,20 +2416,42 @@ def EVRG(X, alpha=0.05, beta=None, solver="CLARABEL"):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
     if beta is None:
         beta = alpha
 
-    value_L = EVaR_Hist(a, alpha=alpha, solver=solver)[0]
-    value_G = EVaR_Hist(-a, alpha=beta, solver=solver)[0]
+    value_L = EVaR_Hist(a, alpha=alpha, probs=probs_, solver=solver)[0]
+    value_G = EVaR_Hist(-a, alpha=beta, probs=probs_, solver=solver)[0]
 
     value = value_L + value_G
 
     return value
 
 
-def RVRG(X, alpha=0.05, beta=None, kappa=0.3, kappa_g=None, solver="CLARABEL"):
+def RVRG(
+    X,
+    alpha=0.05,
+    beta=None,
+    kappa=0.3,
+    kappa_g=None,
+    probs: np.array | None = None,
+    solver="CLARABEL"
+    ):
     r"""
-    Calculate the CVaR range of a returns series.
+    Calculate the RLVaR Range of a returns series.
 
     Parameters
     ----------
@@ -1945,20 +2492,38 @@ def RVRG(X, alpha=0.05, beta=None, kappa=0.3, kappa_g=None, solver="CLARABEL"):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
     if beta is None:
         beta = alpha
     if kappa_g is None:
         kappa_g = kappa
 
-    value_L = RLVaR_Hist(a, alpha=alpha, kappa=kappa, solver=solver)
-    value_G = RLVaR_Hist(-a, alpha=beta, kappa=kappa_g, solver=solver)
+    value_L = RLVaR_Hist(a, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+    value_G = RLVaR_Hist(-a, alpha=beta, kappa=kappa_g, probs=probs_, solver=solver)
 
     value = value_L + value_G
 
     return value
 
 
-def L_Moment(X, k=2):
+def L_Moment(
+    X,
+    k=2,
+    probs: np.array | None = None,
+    ):
     r"""
     Calculate the kth l-moment of a returns series.
 
@@ -1996,8 +2561,25 @@ def L_Moment(X, k=2):
     if not np.all(np.isfinite(a)):
         raise ValueError("returns must not contain NaN or infinite values")
 
-    T = a.shape[0]
-    w_ = owa.owa_l_moment(T, k=k)
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if probs is None:
+        w_ = owa.owa_l_moment(T, k=k)
+    else:
+        w_ = owa.owa_l_moment_scenarios(a, probs=probs_, k=k)
+
     value = (w_.T @ np.sort(a, axis=0)).item()
 
     return value
@@ -2122,6 +2704,7 @@ def Sharpe_Risk(
     kappa_g=None,
     p_em=2,
     p_esm=2,
+    probs: np.array | None = None,
     solver="CLARABEL",
 ):
     r"""
@@ -2200,6 +2783,8 @@ def Sharpe_Risk(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports exponential and power cone
         programming. Used to calculate RLVaR and RLDaR. The default value is
@@ -2218,11 +2803,22 @@ def Sharpe_Risk(
     """
 
     if isinstance(returns, pd.Series):
-        returns_ = returns.to_frame()
+        returns_ = returns.to_frame().to_numpy()
     elif isinstance(returns, pd.DataFrame):
         returns_ = returns.to_numpy()
     else:
         returns_ = np.array(returns, ndmin=2)
+
+    if probs is not None:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
     if returns_.shape[1] == 1:
         w_ = np.array([[1]])
@@ -2238,7 +2834,10 @@ def Sharpe_Risk(
         raise ValueError("weights must have n_assets x 1 size")
 
     if cov is None:
-        cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        if probs is None:
+            cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        else:
+            cov_ = cf.covariance_matrix(returns_, probs_)
     else:
         cov_ = np.array(cov, ndmin=2)
 
@@ -2247,77 +2846,77 @@ def Sharpe_Risk(
         risk = w_.T @ cov_ @ w_
         risk = np.sqrt(risk.item())
     elif rm == "MAD":
-        risk = MAD(a)
+        risk = MAD(a, probs=probs_)
     elif rm == "GMD":
-        risk = GMD(a)
+        risk = GMD(a, probs=probs_)
     elif rm == "MSV":
-        risk = SemiDeviation(a)
+        risk = SemiDeviation(a, probs=probs_)
     elif rm == "FLPM":
-        risk = LPM(a, MAR=rf, p=1)
+        risk = LPM(a, MAR=rf, p=1, probs=probs_)
     elif rm == "SLPM":
-        risk = LPM(a, MAR=rf, p=2)
+        risk = LPM(a, MAR=rf, p=2, probs=probs_)
     elif rm == "VaR":
-        risk = VaR_Hist(a, alpha=alpha)
+        risk = VaR_Hist(a, alpha=alpha, probs=probs_)
     elif rm == "CVaR":
-        risk = CVaR_Hist(a, alpha=alpha)
+        risk = CVaR_Hist(a, alpha=alpha, probs=probs_)
     elif rm == "TG":
         risk = TG(a, alpha=alpha, a_sim=a_sim)
     elif rm == "EVaR":
-        risk = EVaR_Hist(a, alpha=alpha, solver=solver)[0]
+        risk = EVaR_Hist(a, alpha=alpha, probs=probs_, solver=solver)[0]
     elif rm == "RLVaR":
-        risk = RLVaR_Hist(a, alpha=alpha, kappa=kappa, solver=solver)
+        risk = RLVaR_Hist(a, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
     elif rm == "WR":
         risk = WR(a)
     elif rm == "RG":
         risk = RG(a)
     elif rm == "VRG":
-        risk = VRG(a, alpha=alpha, beta=beta)
+        risk = VRG(a, alpha=alpha, beta=beta, probs=probs_)
     elif rm == "CVRG":
-        risk = CVRG(a, alpha=alpha, beta=beta)
+        risk = CVRG(a, alpha=alpha, beta=beta, probs=probs_)
     elif rm == "TGRG":
-        risk = TGRG(a, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+        risk = TGRG(a, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
     elif rm == "EVRG":
-        risk = EVRG(a, alpha=alpha, beta=beta, solver=solver)
+        risk = EVRG(a, alpha=alpha, beta=beta, probs=probs_, solver=solver)
     elif rm == "RVRG":
         risk = RVRG(
-            a, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, solver=solver
-        )
+            a, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_,
+            solver=solver)
     elif rm == "MDD":
         risk = MDD_Abs(a)
     elif rm == "ADD":
-        risk = ADD_Abs(a)
+        risk = ADD_Abs(a, probs=probs_)
     elif rm == "DaR":
-        risk = DaR_Abs(a, alpha=alpha)
+        risk = DaR_Abs(a, alpha=alpha, probs=probs_)
     elif rm == "CDaR":
-        risk = CDaR_Abs(a, alpha=alpha)
+        risk = CDaR_Abs(a, alpha=alpha, probs=probs_)
     elif rm == "EDaR":
-        risk = EDaR_Abs(a, alpha=alpha)[0]
+        risk = EDaR_Abs(a, alpha=alpha, probs=probs_)[0]
     elif rm == "RLDaR":
-        risk = RLDaR_Abs(a, alpha=alpha, kappa=kappa, solver=solver)
+        risk = RLDaR_Abs(a, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
     elif rm == "UCI":
-        risk = UCI_Abs(a)
+        risk = UCI_Abs(a, probs=probs_)
     elif rm == "MDD_Rel":
         risk = MDD_Rel(a)
     elif rm == "ADD_Rel":
-        risk = ADD_Rel(a)
+        risk = ADD_Rel(a, probs=probs_)
     elif rm == "DaR_Rel":
-        risk = DaR_Rel(a, alpha=alpha)
+        risk = DaR_Rel(a, alpha=alpha, probs=probs_)
     elif rm == "CDaR_Rel":
-        risk = CDaR_Rel(a, alpha=alpha)
+        risk = CDaR_Rel(a, alpha=alpha, probs=probs_)
     elif rm == "EDaR_Rel":
-        risk = EDaR_Rel(a, alpha=alpha)[0]
+        risk = EDaR_Rel(a, alpha=alpha, probs=probs_)[0]
     elif rm == "RLDaR_Rel":
-        risk = RLDaR_Rel(a, alpha=alpha, kappa=kappa, solver=solver)
+        risk = RLDaR_Rel(a, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
     elif rm == "UCI_Rel":
-        risk = UCI_Rel(a)
+        risk = UCI_Rel(a, probs=probs_)
     elif rm == "KT":
-        risk = Kurtosis(a)
+        risk = Kurtosis(a, probs=probs_)
     elif rm == "SKT":
-        risk = SemiKurtosis(a)
+        risk = SemiKurtosis(a, probs=probs_)
     elif rm == "EM":
-        risk = EvenMoment(a, p=p_em)
+        risk = EvenMoment(a, p=p_em, probs=probs_)
     elif rm == "ESM":
-        risk = EvenSemiMoment(a, p=p_esm)
+        risk = EvenSemiMoment(a, p=p_esm, probs=probs_)
     else:
         raise ValueError("rm must be a valid risk measure, got " + str(rm))
 
@@ -2341,6 +2940,7 @@ def Sharpe(
     kappa_g=None,
     p_em=2,
     p_esm=2,
+    probs=None,
     solver="CLARABEL",
 ):
     r"""
@@ -2435,6 +3035,8 @@ def Sharpe(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is None.
@@ -2452,11 +3054,22 @@ def Sharpe(
     """
 
     if isinstance(returns, pd.Series):
-        returns_ = returns.to_frame()
+        returns_ = returns.to_frame().to_numpy()
     elif isinstance(returns, pd.DataFrame):
         returns_ = returns.to_numpy()
     else:
         returns_ = np.array(returns, ndmin=2)
+
+    if probs is not None:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
 
     if returns_.shape[1] == 1:
         w_ = np.array([[1]])
@@ -2472,12 +3085,18 @@ def Sharpe(
         raise ValueError("weights must have n_assets x 1 size")
 
     if cov is None:
-        cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        if probs is None:
+            cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        else:
+            cov_ = cf.covariance_matrix(returns_, probs_)
     else:
         cov_ = np.array(cov, ndmin=2)
 
     if mu is None:
-        mu_ = np.array(np.mean(returns_, axis=0), ndmin=2)
+        if probs is None:
+            mu_ = np.array(np.average(returns_, axis=0), ndmin=2)
+        else:
+            mu_ = np.array(np.average(returns_, axis=0, weights=probs), ndmin=2)
     else:
         mu_ = np.array(mu, ndmin=2)
 
@@ -2498,6 +3117,7 @@ def Sharpe(
         kappa_g=kappa_g,
         p_em=p_em,
         p_esm=p_esm,
+        probs=probs_,
         solver=solver,
     )
 
@@ -2525,6 +3145,7 @@ def Risk_Contribution(
     kappa_g=None,
     p_em=2,
     p_esm=2,
+    probs: np.array | None = None,
     solver="CLARABEL",
 ):
     r"""
@@ -2632,8 +3253,22 @@ def Risk_Contribution(
     else:
         returns_ = np.array(returns, ndmin=2)
 
+    if probs is not None:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
     if cov is None:
-        cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        if probs is None:
+            cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        else:
+            cov_ = cf.covariance_matrix(returns_, probs_)
     else:
         cov_ = np.array(cov, ndmin=2)
 
@@ -2665,56 +3300,56 @@ def Risk_Contribution(
             risk_2 = w_2.T @ cov_ @ w_2
             risk_2 = np.sqrt(risk_2.item())
         elif rm == "MAD":
-            risk_1 = MAD(a_1)
-            risk_2 = MAD(a_2)
+            risk_1 = MAD(a_1, probs=probs_)
+            risk_2 = MAD(a_2, probs=probs_)
         elif rm == "GMD":
-            risk_1 = GMD(a_1)
-            risk_2 = GMD(a_2)
+            risk_1 = GMD(a_1, probs=probs_)
+            risk_2 = GMD(a_2, probs=probs_)
         elif rm == "MSV":
-            risk_1 = SemiDeviation(a_1)
-            risk_2 = SemiDeviation(a_2)
+            risk_1 = SemiDeviation(a_1, probs=probs_)
+            risk_2 = SemiDeviation(a_2, probs=probs_)
         elif rm == "FLPM":
-            risk_1 = LPM(a_1, MAR=rf, p=1)
-            risk_2 = LPM(a_2, MAR=rf, p=1)
+            risk_1 = LPM(a_1, MAR=rf, p=1, probs=probs_)
+            risk_2 = LPM(a_2, MAR=rf, p=1, probs=probs_)
         elif rm == "SLPM":
-            risk_1 = LPM(a_1, MAR=rf, p=2)
-            risk_2 = LPM(a_2, MAR=rf, p=2)
+            risk_1 = LPM(a_1, MAR=rf, p=2, probs=probs_)
+            risk_2 = LPM(a_2, MAR=rf, p=2, probs=probs_)
         elif rm == "VaR":
-            risk_1 = VaR_Hist(a_1, alpha=alpha)
-            risk_2 = VaR_Hist(a_2, alpha=alpha)
+            risk_1 = VaR_Hist(a_1, alpha=alpha, probs=probs_)
+            risk_2 = VaR_Hist(a_2, alpha=alpha, probs=probs_)
         elif rm == "CVaR":
-            risk_1 = CVaR_Hist(a_1, alpha=alpha)
-            risk_2 = CVaR_Hist(a_2, alpha=alpha)
+            risk_1 = CVaR_Hist(a_1, alpha=alpha, probs=probs_)
+            risk_2 = CVaR_Hist(a_2, alpha=alpha, probs=probs_)
         elif rm == "TG":
-            risk_1 = TG(a_1, alpha=alpha, a_sim=a_sim)
-            risk_2 = TG(a_2, alpha=alpha, a_sim=a_sim)
+            risk_1 = TG(a_1, alpha=alpha, a_sim=a_sim, probs=probs_)
+            risk_2 = TG(a_2, alpha=alpha, a_sim=a_sim, probs=probs_)
         elif rm == "EVaR":
-            risk_1 = EVaR_Hist(a_1, alpha=alpha, solver=solver)[0]
-            risk_2 = EVaR_Hist(a_2, alpha=alpha, solver=solver)[0]
+            risk_1 = EVaR_Hist(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
+            risk_2 = EVaR_Hist(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLVaR":
-            risk_1 = RLVaR_Hist(a_1, alpha=alpha, kappa=kappa, solver=solver)
-            risk_2 = RLVaR_Hist(a_2, alpha=alpha, kappa=kappa, solver=solver)
+            risk_1 = RLVaR_Hist(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_2 = RLVaR_Hist(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
         elif rm == "WR":
             risk_1 = WR(a_1)
             risk_2 = WR(a_2)
         elif rm == "VRG":
-            risk_1 = VRG(a_1, alpha=alpha, beta=beta)
-            risk_2 = VRG(a_2, alpha=alpha, beta=beta)
+            risk_1 = VRG(a_1, alpha=alpha, beta=beta, probs=probs_)
+            risk_2 = VRG(a_2, alpha=alpha, beta=beta, probs=probs_)
         elif rm == "CVRG":
-            risk_1 = CVRG(a_1, alpha=alpha, beta=beta)
-            risk_2 = CVRG(a_2, alpha=alpha, beta=beta)
+            risk_1 = CVRG(a_1, alpha=alpha, beta=beta, probs=probs_)
+            risk_2 = CVRG(a_2, alpha=alpha, beta=beta, probs=probs_)
         elif rm == "TGRG":
-            risk_1 = TGRG(a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
-            risk_2 = TGRG(a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+            risk_1 = TGRG(a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
+            risk_2 = TGRG(a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
         elif rm == "EVRG":
-            risk_1 = EVRG(a_1, alpha=alpha, beta=beta, solver=solver)
-            risk_2 = EVRG(a_2, alpha=alpha, beta=beta, solver=solver)
+            risk_1 = EVRG(a_1, alpha=alpha, beta=beta, probs=probs_, solver=solver)
+            risk_2 = EVRG(a_2, alpha=alpha, beta=beta, probs=probs_, solver=solver)
         elif rm == "RVRG":
             risk_1 = RVRG(
-                a_1, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, solver=solver
+                a_1, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
             )
             risk_2 = RVRG(
-                a_2, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, solver=solver
+                a_2, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
             )
         elif rm == "RG":
             risk_1 = RG(a_1)
@@ -2723,56 +3358,56 @@ def Risk_Contribution(
             risk_1 = MDD_Abs(a_1)
             risk_2 = MDD_Abs(a_2)
         elif rm == "ADD":
-            risk_1 = ADD_Abs(a_1)
-            risk_2 = ADD_Abs(a_2)
+            risk_1 = ADD_Abs(a_1, probs=probs_)
+            risk_2 = ADD_Abs(a_2, probs=probs_)
         elif rm == "DaR":
-            risk_1 = DaR_Abs(a_1, alpha=alpha)
-            risk_2 = DaR_Abs(a_2, alpha=alpha)
+            risk_1 = DaR_Abs(a_1, alpha=alpha, probs=probs_)
+            risk_2 = DaR_Abs(a_2, alpha=alpha, probs=probs_)
         elif rm == "CDaR":
-            risk_1 = CDaR_Abs(a_1, alpha=alpha)
-            risk_2 = CDaR_Abs(a_2, alpha=alpha)
+            risk_1 = CDaR_Abs(a_1, alpha=alpha, probs=probs_)
+            risk_2 = CDaR_Abs(a_2, alpha=alpha, probs=probs_)
         elif rm == "EDaR":
-            risk_1 = EDaR_Abs(a_1, alpha=alpha)[0]
-            risk_2 = EDaR_Abs(a_2, alpha=alpha)[0]
+            risk_1 = EDaR_Abs(a_1, alpha=alpha, probs=probs_)[0]
+            risk_2 = EDaR_Abs(a_2, alpha=alpha, probs=probs_)[0]
         elif rm == "RLDaR":
-            risk_1 = RLDaR_Abs(a_1, alpha=alpha, kappa=kappa, solver=solver)
-            risk_2 = RLDaR_Abs(a_2, alpha=alpha, kappa=kappa, solver=solver)
+            risk_1 = RLDaR_Abs(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_2 = RLDaR_Abs(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
         elif rm == "UCI":
-            risk_1 = UCI_Abs(a_1)
-            risk_2 = UCI_Abs(a_2)
+            risk_1 = UCI_Abs(a_1, probs=probs_)
+            risk_2 = UCI_Abs(a_2, probs=probs_)
         elif rm == "MDD_Rel":
             risk_1 = MDD_Rel(a_1)
             risk_2 = MDD_Rel(a_2)
         elif rm == "ADD_Rel":
-            risk_1 = ADD_Rel(a_1)
-            risk_2 = ADD_Rel(a_2)
+            risk_1 = ADD_Rel(a_1, probs=probs_)
+            risk_2 = ADD_Rel(a_2, probs=probs_)
         elif rm == "DaR_Rel":
-            risk_1 = DaR_Rel(a_1, alpha=alpha)
-            risk_2 = DaR_Rel(a_2, alpha=alpha)
+            risk_1 = DaR_Rel(a_1, alpha=alpha, probs=probs_)
+            risk_2 = DaR_Rel(a_2, alpha=alpha, probs=probs_)
         elif rm == "CDaR_Rel":
-            risk_1 = CDaR_Rel(a_1, alpha=alpha)
-            risk_2 = CDaR_Rel(a_2, alpha=alpha)
+            risk_1 = CDaR_Rel(a_1, alpha=alpha, probs=probs_)
+            risk_2 = CDaR_Rel(a_2, alpha=alpha, probs=probs_)
         elif rm == "EDaR_Rel":
-            risk_1 = EDaR_Rel(a_1, alpha=alpha)[0]
-            risk_2 = EDaR_Rel(a_2, alpha=alpha)[0]
+            risk_1 = EDaR_Rel(a_1, alpha=alpha, probs=probs_)[0]
+            risk_2 = EDaR_Rel(a_2, alpha=alpha, probs=probs_)[0]
         elif rm == "RLDaR_Rel":
-            risk_1 = RLDaR_Rel(a_1, alpha=alpha, kappa=kappa, solver=solver)
-            risk_2 = RLDaR_Rel(a_2, alpha=alpha, kappa=kappa, solver=solver)
+            risk_1 = RLDaR_Rel(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_2 = RLDaR_Rel(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
         elif rm == "UCI_Rel":
-            risk_1 = UCI_Rel(a_1)
-            risk_2 = UCI_Rel(a_2)
+            risk_1 = UCI_Rel(a_1, probs=probs_)
+            risk_2 = UCI_Rel(a_2, probs=probs_)
         elif rm == "KT":
-            risk_1 = Kurtosis(a_1) * 0.5
-            risk_2 = Kurtosis(a_2) * 0.5
+            risk_1 = Kurtosis(a_1, probs=probs_) * 0.5
+            risk_2 = Kurtosis(a_2, probs=probs_) * 0.5
         elif rm == "SKT":
-            risk_1 = SemiKurtosis(a_1) * 0.5
-            risk_2 = SemiKurtosis(a_2) * 0.5
+            risk_1 = SemiKurtosis(a_1, probs=probs_) * 0.5
+            risk_2 = SemiKurtosis(a_2, probs=probs_) * 0.5
         elif rm == "EM":
-            risk_1 = EvenMoment(a_1, p=p_em) * 0.5
-            risk_2 = EvenMoment(a_2, p=p_em) * 0.5
+            risk_1 = EvenMoment(a_1, p=p_em, probs=probs_) * 0.5
+            risk_2 = EvenMoment(a_2, p=p_em, probs=probs_) * 0.5
         elif rm == "ESM":
-            risk_1 = EvenSemiMoment(a_1, p=p_esm) * 0.5
-            risk_2 = EvenSemiMoment(a_2, p=p_esm) * 0.5
+            risk_1 = EvenSemiMoment(a_1, p=p_esm, probs=probs_) * 0.5
+            risk_2 = EvenSemiMoment(a_2, p=p_esm, probs=probs_) * 0.5
         else:
             raise ValueError("rm must be a valid risk measure, got " + str(rm))
 
@@ -2798,6 +3433,7 @@ def Risk_Margin(
     kappa_g=None,
     p_em=2,
     p_esm=2,
+    probs: np.array | None = None,
     solver="CLARABEL",
 ):
     r"""
@@ -2907,8 +3543,22 @@ def Risk_Margin(
     else:
         returns_ = np.array(returns, ndmin=2)
 
+    if probs is not None:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
     if cov is None:
-        cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        if probs is None:
+            cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+        else:
+            cov_ = cf.covariance_matrix(returns_, probs_)
     else:
         cov_ = np.array(cov, ndmin=2)
 
@@ -2940,56 +3590,56 @@ def Risk_Margin(
             risk_2 = w_2.T @ cov_ @ w_2
             risk_2 = np.sqrt(risk_2.item())
         elif rm == "MAD":
-            risk_1 = MAD(a_1)
-            risk_2 = MAD(a_2)
+            risk_1 = MAD(a_1, probs=probs_)
+            risk_2 = MAD(a_2, probs=probs_)
         elif rm == "GMD":
-            risk_1 = GMD(a_1)
-            risk_2 = GMD(a_2)
+            risk_1 = GMD(a_1, probs=probs_)
+            risk_2 = GMD(a_2, probs=probs_)
         elif rm == "MSV":
-            risk_1 = SemiDeviation(a_1)
-            risk_2 = SemiDeviation(a_2)
+            risk_1 = SemiDeviation(a_1, probs=probs_)
+            risk_2 = SemiDeviation(a_2, probs=probs_)
         elif rm == "FLPM":
-            risk_1 = LPM(a_1, MAR=rf, p=1)
-            risk_2 = LPM(a_2, MAR=rf, p=1)
+            risk_1 = LPM(a_1, MAR=rf, p=1, probs=probs_)
+            risk_2 = LPM(a_2, MAR=rf, p=1, probs=probs_)
         elif rm == "SLPM":
-            risk_1 = LPM(a_1, MAR=rf, p=2)
-            risk_2 = LPM(a_2, MAR=rf, p=2)
+            risk_1 = LPM(a_1, MAR=rf, p=2, probs=probs_)
+            risk_2 = LPM(a_2, MAR=rf, p=2, probs=probs_)
         elif rm == "VaR":
-            risk_1 = VaR_Hist(a_1, alpha=alpha)
-            risk_2 = VaR_Hist(a_2, alpha=alpha)
+            risk_1 = VaR_Hist(a_1, alpha=alpha, probs=probs_)
+            risk_2 = VaR_Hist(a_2, alpha=alpha, probs=probs_)
         elif rm == "CVaR":
-            risk_1 = CVaR_Hist(a_1, alpha=alpha)
-            risk_2 = CVaR_Hist(a_2, alpha=alpha)
+            risk_1 = CVaR_Hist(a_1, alpha=alpha, probs=probs_)
+            risk_2 = CVaR_Hist(a_2, alpha=alpha, probs=probs_)
         elif rm == "TG":
-            risk_1 = TG(a_1, alpha=alpha, a_sim=a_sim)
-            risk_2 = TG(a_2, alpha=alpha, a_sim=a_sim)
+            risk_1 = TG(a_1, alpha=alpha, a_sim=a_sim, probs=probs_)
+            risk_2 = TG(a_2, alpha=alpha, a_sim=a_sim, probs=probs_)
         elif rm == "EVaR":
-            risk_1 = EVaR_Hist(a_1, alpha=alpha, solver=solver)[0]
-            risk_2 = EVaR_Hist(a_2, alpha=alpha, solver=solver)[0]
+            risk_1 = EVaR_Hist(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
+            risk_2 = EVaR_Hist(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLVaR":
-            risk_1 = RLVaR_Hist(a_1, alpha=alpha, kappa=kappa, solver=solver)
-            risk_2 = RLVaR_Hist(a_2, alpha=alpha, kappa=kappa, solver=solver)
+            risk_1 = RLVaR_Hist(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_2 = RLVaR_Hist(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
         elif rm == "WR":
             risk_1 = WR(a_1)
             risk_2 = WR(a_2)
         elif rm == "VRG":
-            risk_1 = VRG(a_1, alpha=alpha, beta=beta)
-            risk_2 = VRG(a_2, alpha=alpha, beta=beta)
+            risk_1 = VRG(a_1, alpha=alpha, beta=beta, probs=probs_)
+            risk_2 = VRG(a_2, alpha=alpha, beta=beta, probs=probs_)
         elif rm == "CVRG":
-            risk_1 = CVRG(a_1, alpha=alpha, beta=beta)
-            risk_2 = CVRG(a_2, alpha=alpha, beta=beta)
+            risk_1 = CVRG(a_1, alpha=alpha, beta=beta, probs=probs_)
+            risk_2 = CVRG(a_2, alpha=alpha, beta=beta, probs=probs_)
         elif rm == "TGRG":
-            risk_1 = TGRG(a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
-            risk_2 = TGRG(a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+            risk_1 = TGRG(a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
+            risk_2 = TGRG(a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
         elif rm == "EVRG":
-            risk_1 = EVRG(a_1, alpha=alpha, beta=beta, solver=solver)
-            risk_2 = EVRG(a_2, alpha=alpha, beta=beta, solver=solver)
+            risk_1 = EVRG(a_1, alpha=alpha, beta=beta, probs=probs_, solver=solver)
+            risk_2 = EVRG(a_2, alpha=alpha, beta=beta, probs=probs_, solver=solver)
         elif rm == "RVRG":
             risk_1 = RVRG(
-                a_1, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, solver=solver
+                a_1, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
             )
             risk_2 = RVRG(
-                a_2, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, solver=solver
+                a_2, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
             )
         elif rm == "RG":
             risk_1 = RG(a_1)
@@ -2998,56 +3648,56 @@ def Risk_Margin(
             risk_1 = MDD_Abs(a_1)
             risk_2 = MDD_Abs(a_2)
         elif rm == "ADD":
-            risk_1 = ADD_Abs(a_1)
-            risk_2 = ADD_Abs(a_2)
+            risk_1 = ADD_Abs(a_1, probs=probs_)
+            risk_2 = ADD_Abs(a_2, probs=probs_)
         elif rm == "DaR":
-            risk_1 = DaR_Abs(a_1, alpha=alpha)
-            risk_2 = DaR_Abs(a_2, alpha=alpha)
+            risk_1 = DaR_Abs(a_1, alpha=alpha, probs=probs_)
+            risk_2 = DaR_Abs(a_2, alpha=alpha, probs=probs_)
         elif rm == "CDaR":
-            risk_1 = CDaR_Abs(a_1, alpha=alpha)
-            risk_2 = CDaR_Abs(a_2, alpha=alpha)
+            risk_1 = CDaR_Abs(a_1, alpha=alpha, probs=probs_)
+            risk_2 = CDaR_Abs(a_2, alpha=alpha, probs=probs_)
         elif rm == "EDaR":
-            risk_1 = EDaR_Abs(a_1, alpha=alpha, solver=solver)[0]
-            risk_2 = EDaR_Abs(a_2, alpha=alpha, solver=solver)[0]
+            risk_1 = EDaR_Abs(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
+            risk_2 = EDaR_Abs(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLDaR":
-            risk_1 = RLDaR_Abs(a_1, alpha=alpha, kappa=kappa, solver=solver)
-            risk_2 = RLDaR_Abs(a_2, alpha=alpha, kappa=kappa, solver=solver)
+            risk_1 = RLDaR_Abs(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_2 = RLDaR_Abs(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
         elif rm == "UCI":
-            risk_1 = UCI_Abs(a_1)
-            risk_2 = UCI_Abs(a_2)
+            risk_1 = UCI_Abs(a_1, probs=probs_)
+            risk_2 = UCI_Abs(a_2, probs=probs_)
         elif rm == "MDD_Rel":
             risk_1 = MDD_Rel(a_1)
             risk_2 = MDD_Rel(a_2)
         elif rm == "ADD_Rel":
-            risk_1 = ADD_Rel(a_1)
-            risk_2 = ADD_Rel(a_2)
+            risk_1 = ADD_Rel(a_1, probs=probs_)
+            risk_2 = ADD_Rel(a_2, probs=probs_)
         elif rm == "DaR_Rel":
-            risk_1 = DaR_Rel(a_1, alpha=alpha)
-            risk_2 = DaR_Rel(a_2, alpha=alpha)
+            risk_1 = DaR_Rel(a_1, alpha=alpha, probs=probs_)
+            risk_2 = DaR_Rel(a_2, alpha=alpha, probs=probs_)
         elif rm == "CDaR_Rel":
-            risk_1 = CDaR_Rel(a_1, alpha=alpha)
-            risk_2 = CDaR_Rel(a_2, alpha=alpha)
+            risk_1 = CDaR_Rel(a_1, alpha=alpha, probs=probs_)
+            risk_2 = CDaR_Rel(a_2, alpha=alpha, probs=probs_)
         elif rm == "EDaR_Rel":
-            risk_1 = EDaR_Rel(a_1, alpha=alpha, solver=solver)[0]
-            risk_2 = EDaR_Rel(a_2, alpha=alpha, solver=solver)[0]
+            risk_1 = EDaR_Rel(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
+            risk_2 = EDaR_Rel(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLDaR_Rel":
-            risk_1 = RLDaR_Rel(a_1, alpha=alpha, kappa=kappa, solver=solver)
-            risk_2 = RLDaR_Rel(a_2, alpha=alpha, kappa=kappa, solver=solver)
+            risk_1 = RLDaR_Rel(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_2 = RLDaR_Rel(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
         elif rm == "UCI_Rel":
-            risk_1 = UCI_Rel(a_1)
-            risk_2 = UCI_Rel(a_2)
+            risk_1 = UCI_Rel(a_1, probs=probs_)
+            risk_2 = UCI_Rel(a_2, probs=probs_)
         elif rm == "KT":
-            risk_1 = Kurtosis(a_1) * 0.5
-            risk_2 = Kurtosis(a_2) * 0.5
+            risk_1 = Kurtosis(a_1, probs=probs_) * 0.5
+            risk_2 = Kurtosis(a_2, probs=probs_) * 0.5
         elif rm == "SKT":
-            risk_1 = SemiKurtosis(a_1) * 0.5
-            risk_2 = SemiKurtosis(a_2) * 0.5
+            risk_1 = SemiKurtosis(a_1, probs=probs_) * 0.5
+            risk_2 = SemiKurtosis(a_2, probs=probs_) * 0.5
         elif rm == "EM":
-            risk_1 = EvenMoment(a_1, p=p_em) * 0.5
-            risk_2 = EvenMoment(a_2, p=p_em) * 0.5
+            risk_1 = EvenMoment(a_1, p=p_em, probs=probs_) * 0.5
+            risk_2 = EvenMoment(a_2, p=p_em, probs=probs_) * 0.5
         elif rm == "ESM":
-            risk_1 = EvenSemiMoment(a_1, p=p_esm) * 0.5
-            risk_2 = EvenSemiMoment(a_2, p=p_esm) * 0.5
+            risk_1 = EvenSemiMoment(a_1, p=p_esm, probs=probs_) * 0.5
+            risk_2 = EvenSemiMoment(a_2, p=p_esm, probs=probs_) * 0.5
         else:
             raise ValueError("rm must be a valid risk measure, got " + str(rm))
 
@@ -3076,6 +3726,7 @@ def Factors_Risk_Contribution(
     kappa_g=None,
     p_em=2,
     p_esm=2,
+    probs: np.array | None = None,
     solver="CLARABEL",
     feature_selection="stepwise",
     stepwise="Forward",
@@ -3230,6 +3881,7 @@ def Factors_Risk_Contribution(
         kappa_g=kappa_g,
         p_em=p_em,
         p_esm=p_esm,
+        probs=probs,
         solver=solver,
     ).reshape(-1, 1)
 
@@ -3407,7 +4059,7 @@ def BrinsonAttribution(
     wp_ = wp_.to_numpy().reshape(-1, 1)
     wb_ = wb_.to_numpy().reshape(-1, 1)
 
-    Rp = (p3.T @ wp_).item()
+    # Rp = (p3.T @ wp_).item()
     Rb = (p3.T @ wb_).item()
 
     classes = asset_classes[col].tolist()

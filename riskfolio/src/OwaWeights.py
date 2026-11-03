@@ -7,7 +7,7 @@
 import numpy as np
 import cvxpy as cp
 import math
-from scipy.special import binom
+from scipy.special import binom, eval_legendre
 
 __all__ = [
     "owa_l_moment",
@@ -21,13 +21,21 @@ __all__ = [
     "owa_wcvrg",
     "owa_tgrg",
     "owa_l_moment_crm",
+    "owa_l_moment_scenarios",
+    "owa_gmd_scenarios",
+    "owa_cvar_scenarios",
+    "owa_wcvar_scenarios",
+    "owa_tg_scenarios",
+    "owa_cvrg_scenarios",
+    "owa_wcvrg_scenarios",
+    "owa_tgrg_scenarios",
 ]
 
 
 def owa_l_moment(T, k=2):
     r"""
     Calculate the OWA weights to calculate the kth linear moment (l-moment)
-    of a returns series as shown in :cite:`d-Cajas6`.
+    of a returns series as shown in :cite:`d-Cajas6` and :cite:`d-Wang1996`.
 
     Parameters
     ----------
@@ -39,7 +47,7 @@ def owa_l_moment(T, k=2):
     Returns
     -------
     value : 1d-array
-        An OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
     w = []
     T_ = int(T)
@@ -51,13 +59,14 @@ def owa_l_moment(T, k=2):
             )
         a *= 1 / (k * binom(T_, k))
         w.append(a)
+
     return np.array(w).reshape(-1, 1)
 
 
 def owa_gmd(T):
     r"""
     Calculate the OWA weights to calculate the Gini mean difference (GMD)
-    of a returns series as shown in :cite:`d-Cajas3`.
+    of a returns series as shown in :cite:`d-Cajas3` and :cite:`d-Wang1996`.
 
     Parameters
     ----------
@@ -67,7 +76,7 @@ def owa_gmd(T):
     Returns
     -------
     value : 1d-array
-        An OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     w_ = []
@@ -95,7 +104,7 @@ def owa_cvar(T, alpha=0.05):
     Returns
     -------
     value : 1d-array
-        An OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     T_ = int(T)
@@ -109,8 +118,8 @@ def owa_cvar(T, alpha=0.05):
 
 def owa_wcvar(T, alphas, weights):
     r"""
-    Calculate the OWA weights to calculate the Weighted Conditional Value at
-    Risk (WCVaR) of a returns series as shown in :cite:`d-Cajas3`.
+    Calculate the OWA weights to calculate the Weighted CVaR (WCVaR) of a
+    returns series as shown in :cite:`d-Cajas3`.
 
     Parameters
     ----------
@@ -124,7 +133,7 @@ def owa_wcvar(T, alphas, weights):
     Returns
     -------
     value : 1d-array
-        An OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     w_ = 0
@@ -152,16 +161,16 @@ def owa_tg(T, alpha=0.05, a_sim=100):
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
     T_ = int(T)
     a_sim_ = int(a_sim)
     alphas = np.linspace(alpha, 0.0001, a_sim_)[::-1]
-    w_ = [(alphas[1] - 0) * alphas[0] / alphas[-1] ** 2]
+    weights_ = [(alphas[1] - 0) * alphas[0] / alphas[-1] ** 2]
     for i in range(1, len(alphas) - 1):
-        w_.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
-    w_.append((alphas[-1] - alphas[-2]) / alphas[-1])
-    w_ = owa_wcvar(T_, alphas, w_)
+        weights_.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
+    weights_.append((alphas[-1] - alphas[-2]) / alphas[-1])
+    w_ = owa_wcvar(T_, alphas, weights_)
 
     return w_
 
@@ -179,7 +188,7 @@ def owa_wr(T):
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     T_ = int(T)
@@ -202,7 +211,7 @@ def owa_rg(T):
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     T_ = int(T)
@@ -231,7 +240,7 @@ def owa_cvrg(T, alpha=0.05, beta=None):
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     T_ = int(T)
@@ -266,7 +275,7 @@ def owa_wcvrg(T, alphas, weights_a, betas=None, weights_b=None):
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     T_ = int(T)
@@ -302,7 +311,7 @@ def owa_tgrg(T, alpha=0.05, a_sim=100, beta=None, b_sim=None):
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     if beta is None:
@@ -351,7 +360,7 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
     Returns
     -------
     value : 1d-array
-        A OWA weights vector of size Tx1.
+        Weights vector of size Tx1.
     """
 
     if k < 2 or (not isinstance(k, int)):
@@ -428,3 +437,465 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
         w = ws @ phis
 
     return w
+
+
+def owa_l_moment_scenarios(
+    X,
+    probs,
+    k: int = 2):
+    r"""
+    Calculate the OWA weights to calculate the kth linear moment (l-moment)
+    of a returns series with probabilities using population formula in
+    `d-Hosking2`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    k : int
+        Order of the l-moment. Must be an integer higher or equal than 1.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    indexes = np.argsort(a, axis=0).flatten()
+    F = np.cumsum(probs_[indexes], axis=0)
+    F_prev = np.vstack([np.zeros((1,1)), F[:-1]])
+
+    # Integrate shifted Legendre polynomials over each interval.
+    if k == 1:
+        # P_0(z) = 1
+        w_ = F - F_prev
+    else:
+        # Integral of P_{r-1}(2u-1):
+        # [P_r(2u-1) - P_{r-2}(2u-1)] / [2(2r-1)]
+        w_ = (
+            eval_legendre(k, 2 * F - 1)
+            - eval_legendre(k - 2, 2 * F - 1)
+            - eval_legendre(k, 2 * F_prev - 1)
+            + eval_legendre(k - 2, 2 * F_prev - 1)
+        ) / (2 * (2 * k - 1))# * T/(T-(k-1))
+
+    return w_
+
+
+def owa_gmd_scenarios(
+    X,
+    probs,
+    ):
+    r"""
+    Calculate the OWA weights to calculate the Gini mean difference (GMD)
+    of a returns series with probabilities as shown in :cite:`d-Cajas3` using
+    population formula in `d-Hosking2`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    k : int
+        Order of the l-moment. Must be an integer higher or equal than 1.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    w_ = 2 * owa_l_moment_scenarios(X, probs, k=2)
+
+    return w_
+
+
+def owa_cvar_scenarios(
+    X,
+    probs,
+    alpha: float = 0.05,
+    ):
+    r"""
+    Calculate the OWA weights to calculate the Conditional Value at Risk (CVaR)
+    of a returns series with probabilities as shown in :cite:`d-Cajas3`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    alpha : float, optional
+        Significance level of CVaR. The default is 0.05.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    indexes = np.argsort(a, axis=0).flatten()
+    cum_probs = np.cumsum(probs_[indexes])
+    index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
+    w_ = np.zeros((T, 1))
+    w_[:index, :] = -probs_[indexes[:index]]/alpha
+    w_[index, :] = -1 - np.sum(w_[:index])
+
+    return w_
+
+
+def owa_wcvar_scenarios(
+    X,
+    probs,
+    alphas,
+    weights
+    ):
+    r"""
+    Calculate the OWA weights to calculate the Weighted CVaR (WCVaR) of a
+    returns series with probabilitiesas shown in :cite:`d-Cajas3`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    alphas : list
+        List of significance levels of each CVaR model.
+    weights : list
+        List of weights of each CVaR model.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    w_ = 0
+    for i, j in zip(alphas, weights):
+        w_ += j * owa_cvar_scenarios(a, probs_, alpha=i)
+
+    return w_
+
+
+def owa_tg_scenarios(
+    X,
+    probs,
+    alpha=0.05,
+    a_sim=100
+    ):
+    r"""
+    Calculate the OWA weights to calculate the Tail Gini of a returns series
+    with probabilities as shown in :cite:`d-Cajas3`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    alpha : float, optional
+        Significance level of TaiL Gini. The default is 0.05.
+    a_sim : float, optional
+        Number of CVaRs used to approximate the Tail Gini. The default is 100.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    a_sim_ = int(a_sim)
+    alphas = np.linspace(alpha, 0.0001, a_sim_)[::-1]
+    weights_ = [(alphas[1] - 0) * alphas[0] / alphas[-1] ** 2]
+    for i in range(1, len(alphas) - 1):
+        weights_.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
+    weights_.append((alphas[-1] - alphas[-2]) / alphas[-1])
+
+    w_ = owa_wcvar_scenarios(a, probs_, alphas, weights_)
+
+    return w_
+
+
+def owa_cvrg_scenarios(
+    X,
+    probs,
+    alpha=0.05,
+    beta=None
+    ):
+    r"""
+    Calculate the OWA weights to calculate the CVaR range of a returns series
+    with probabilities as shown in :cite:`d-Cajas3`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    alpha : float, optional
+        Significance level of CVaR of losses. The default is 0.05.
+    beta : float, optional
+        Significance level of CVaR of gains. If None it duplicates alpha.
+        The default is None.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if beta is None:
+        beta = alpha
+
+    w_ = owa_cvar_scenarios(a, probs_, alpha) - owa_cvar_scenarios(a, probs_, beta)[::-1]
+
+    return w_
+
+
+def owa_wcvrg_scenarios(
+    X,
+    probs,
+    alphas,
+    weights_a,
+    betas=None,
+    weights_b=None
+    ):
+    r"""
+    Calculate the OWA weights to calculate the WCVaR range of a returns series
+    with probabilities as shown in :cite:`d-Cajas3`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    alphas : list
+        List of significance levels of each CVaR of losses model.
+    weights_a : list
+        List of weights of each CVaR of losses model.
+    betas : list, optional
+        List of significance levels of each CVaR of gains model. If None it duplicates alpha.
+        The default is None.
+    weights_b : list, optional
+        List of weights of each CVaR of gains model. If None it duplicates weights_a.
+        The default is None.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if betas is None or weights_b is None:
+        betas = alphas
+        weights_b = weights_a
+
+    w_ = owa_wcvar_scenarios(a, probs_, alphas, weights_a) - owa_wcvar(a, probs_, betas, weights_b)[::-1]
+
+    return w_
+
+
+def owa_tgrg_scenarios(
+    X,
+    probs,
+    alpha=0.05,
+    a_sim=100,
+    beta=None,
+    b_sim=None
+    ):
+    r"""
+    Calculate the OWA weights to calculate the Tail Gini range of a returns
+    series with probabilities as shown in :cite:`d-Cajas3`.
+
+    Parameters
+    ----------
+    X : np.array
+        Returns series, must have Tx1 size.
+    probs : np.array
+        Probability of each scenario, must have Tx1 size.
+    alpha : float, optional
+        Significance level of Tail Gini of losses. The default is 0.05.
+    a_sim : float, optional
+        Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
+    beta : float, optional
+        Significance level of Tail Gini of gains. If None it duplicates alpha value.
+        The default is None.
+    b_sim : float, optional
+        Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
+        The default is None.
+
+    Returns
+    -------
+    value : 1d-array
+        Weights vector of size Tx1.
+    """
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if probs is None:
+        probs_ = np.ones((T,1))/T
+    else:
+        probs_ = np.array(probs, ndmin=2)
+        if probs_.shape[0] == 1 and probs_.shape[1] > 1:
+            probs_ = probs_.T
+        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+            raise ValueError("probs must have Tx1 size")
+        if np.sum(probs_) <= 0.9999:
+            raise ValueError("probs must sum one")
+        if not np.all(np.isfinite(probs_)):
+            raise ValueError("probs must not contain NaN or infinite values")
+
+    if beta is None:
+        beta = alpha
+    if b_sim is None:
+        b_sim = a_sim
+
+    a_sim_ = int(a_sim)
+    b_sim_ = int(b_sim)
+
+    w_ = owa_tg_scenarios(a, probs_, alpha, a_sim_) - owa_tg_scenarios(a, probs_, beta, b_sim_)[::-1]
+
+    return w_
