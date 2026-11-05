@@ -21,6 +21,8 @@ import riskfolio.src.DBHT as db
 import riskfolio.src.GerberStatistic as gs
 import riskfolio.external.cppfunctions as cf
 
+ArrayLike = np.ndarray | pd.DataFrame | pd.Series
+
 __all__ = [
     "mean_vector",
     "covar_matrix",
@@ -39,7 +41,12 @@ __all__ = [
 ]
 
 
-def mean_vector(X, method="hist", d=0.94, target="b1"):
+def mean_vector(
+    X: pd.DataFrame,
+    method: str = 'hist',
+    d: float = 0.94,
+    target: str = 'b1',
+):
     r"""
     Calculate the expected returns vector using the selected method.
 
@@ -59,7 +66,7 @@ def mean_vector(X, method="hist", d=0.94, target="b1"):
         - 'BS': Bayes-Stein estimator. For more information see :cite:`b-Jorion1986`.
         - 'BOP': BOP estimator. For more information see :cite:`b-Bodnar2019`.
 
-    d : scalar
+    d : float, optional
         The smoothing factor of ewma methods.
         The default is 0.94.
 
@@ -141,14 +148,14 @@ def mean_vector(X, method="hist", d=0.94, target="b1"):
 
 
 def covar_matrix(
-    X,
-    method="hist",
-    d=0.94,
-    alpha=0.1,
-    bWidth=0.01,
-    detone=False,
-    mkt_comp=1,
-    threshold=0.5,
+    X: pd.DataFrame,
+    method: str = 'hist',
+    d: float = 0.94,
+    alpha: float = 0.1,
+    bWidth: float = 0.01,
+    detone: bool = False,
+    mkt_comp: int = 1,
+    threshold: float = 0.5,
 ):
     r"""
     Calculate the covariance matrix using the selected method.
@@ -177,11 +184,11 @@ def covar_matrix(
         - 'gerber1': use the Gerber statistic 1. For more information see: :cite:`b-Gerber2021`.
         - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`b-Gerber2021`.
 
-    d : scalar
+    d : float, optional
         The smoothing factor of ewma methods. The default is 0.94.
-    alpha : scalar
-        The shrfactor of shrunk and shrink method. The default is 0.1.
-    bWidth : float
+    alpha : float, optional
+        The shrinkage factor of the 'shrunk' and 'shrink' methods. The default is 0.1.
+    bWidth : float, optional
         The bandwidth of the kernel for 'fixed', 'spectral' and 'shrink' methods.
     detone : bool, optional
         If remove the first mkt_comp of correlation matrix for 'fixed', 'spectral'
@@ -189,7 +196,7 @@ def covar_matrix(
         cannot be inverted.
     mkt_comp : int, optional
         Number of first components that will be removed using the detone method.
-    threshold : float
+    threshold : float, optional
         Threshold for 'gerber1' and 'gerber2' methods is between 0 and 1.
 
     Returns
@@ -272,12 +279,12 @@ def covar_matrix(
 
 
 def cokurt_matrix(
-    X,
-    method="hist",
-    alpha=0.1,
-    bWidth=0.01,
-    detone=False,
-    mkt_comp=1,
+    X: pd.DataFrame,
+    method: str = 'hist',
+    alpha: float = 0.1,
+    bWidth: float = 0.01,
+    detone: bool = False,
+    mkt_comp: int = 1,
 ):
     r"""
     Calculate the cokurtosis square matrix using the selected method.
@@ -296,7 +303,9 @@ def cokurt_matrix(
         - 'fixed': denoise using fixed method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'spectral': denoise using spectral method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
-    bWidth : float
+    alpha : float, optional
+        The shrinkage factor of the 'shrink' method. The default is 0.1.
+    bWidth : float, optional
         The bandwidth of the kernel for 'fixed', 'spectral' and 'shrink' methods.
     detone : bool, optional
         If remove the first mkt_comp of correlation matrix for 'fixed', 'spectral'
@@ -347,7 +356,13 @@ def cokurt_matrix(
     return kurt
 
 
-def forward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False):
+def forward_regression(
+    X: pd.DataFrame,
+    y: pd.DataFrame | pd.Series,
+    criterion: str = 'pvalue',
+    threshold: float = 0.05,
+    verbose: bool = False,
+):
     r"""
     Select the variables that estimate the best model using stepwise
     forward regression. In case none of the variables has a p-value lower
@@ -358,7 +373,7 @@ def forward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False):
     X : DataFrame of shape (n_samples, n_factors)
         Risk factors returns matrix, where n_samples is the number of samples
         and n_factors is the number of risk factors.
-    y : Series of shape (n_samples, 1)
+    y : DataFrame or Series of shape (n_samples, 1)
         Asset returns column DataFrame or Series, where n_samples is the number
         of samples.
     criterion : str, optional
@@ -371,7 +386,7 @@ def forward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False):
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
 
-    threshold : scalar, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     verbose : bool, optional
@@ -530,7 +545,13 @@ def forward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False):
     return included
 
 
-def backward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False):
+def backward_regression(
+    X: pd.DataFrame,
+    y: pd.DataFrame | pd.Series,
+    criterion: str = 'pvalue',
+    threshold: float = 0.05,
+    verbose: bool = False,
+):
     r"""
     Select the variables that estimate the best model using stepwise
     backward regression. In case none of the variables has a p-value lower
@@ -541,7 +562,7 @@ def backward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False)
     X : DataFrame of shape (n_samples, n_factors)
         Risk factors returns matrix, where n_samples is the number of samples
         and n_factors is the number of risk factors.
-    y : Series of shape (n_samples, 1)
+    y : DataFrame or Series of shape (n_samples, 1)
         Asset returns column DataFrame or Series, where n_samples is the number
         of samples.
     criterion : str, optional
@@ -553,7 +574,7 @@ def backward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False)
         - 'SIC': select the features based on lowest Schwarz Information Criterion.
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
-    threshold : scalar, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     verbose : bool, optional
@@ -702,7 +723,11 @@ def backward_regression(X, y, criterion="pvalue", threshold=0.05, verbose=False)
     return included
 
 
-def PCR(X, y, n_components=0.95):
+def PCR(
+    X: pd.DataFrame,
+    y: pd.DataFrame | pd.Series,
+    n_components: int | float = 0.95,
+):
     r"""
     Estimate the coefficients using Principal Components Regression (PCR).
 
@@ -714,7 +739,7 @@ def PCR(X, y, n_components=0.95):
     y : DataFrame or Series of shape (n_samples, 1)
         Asset returns column DataFrame or Series, where n_samples is the number
         of samples.
-    n_components : int, float, None or str, optional
+    n_components : int or float, optional
         if 1 < n_components (int), it represents the number of components that
         will be keep. if 0 < n_components < 1 (float), it represents the
         percentage of variance that the is explained by the components kept.
@@ -772,14 +797,14 @@ def PCR(X, y, n_components=0.95):
 
 
 def loadings_matrix(
-    X,
-    Y,
-    feature_selection="stepwise",
-    stepwise="Forward",
-    criterion="pvalue",
-    threshold=0.05,
-    n_components=0.95,
-    verbose=False,
+    X: pd.DataFrame,
+    Y: pd.DataFrame,
+    feature_selection: str = 'stepwise',
+    stepwise: str = 'Forward',
+    criterion: str = 'pvalue',
+    threshold: float = 0.05,
+    n_components: int | float = 0.95,
+    verbose: bool = False,
 ):
     r"""
     Estimate the loadings matrix using stepwise regression.
@@ -792,13 +817,13 @@ def loadings_matrix(
     Y : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    feature_selection: str, 'stepwise' or 'PCR', optional
+    feature_selection : str, optional
         Indicate the method used to estimate the loadings matrix.
         The default is 'stepwise'.  Possible values are:
 
         - 'stepwise': use stepwise regression to select the best factors and estimate coefficients.
         - 'PCR': use principal components regression to estimate coefficients.
-    stepwise: str 'Forward' or 'Backward', optional
+    stepwise : str, optional
         Indicate the method used for stepwise regression.
         The default is 'Forward'.
     criterion : str, optional
@@ -810,10 +835,10 @@ def loadings_matrix(
         - 'SIC': select the features based on lowest Schwarz Information Criterion.
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
-    threshold : scalar, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
-    n_components : int, float, None or str, optional
+    n_components : int or float, optional
         if 1 < n_components (int), it represents the number of components that
         will be keep. if 0 < n_components < 1 (float), it represents the
         percentage of variance that the is explained by the components kept.
@@ -869,22 +894,22 @@ def loadings_matrix(
 
 
 def risk_factors(
-    X,
-    Y,
-    B=None,
-    const=True,
-    method_mu="hist",
-    method_cov="hist",
-    method_kurt="hist",
-    feature_selection="stepwise",
-    stepwise="Forward",
-    criterion="pvalue",
-    threshold=0.05,
-    n_components=0.95,
-    higher_comoments=False,
-    dict_mu={},
-    dict_cov={},
-    dict_kurt={},
+    X: pd.DataFrame,
+    Y: pd.DataFrame,
+    B: pd.DataFrame | None = None,
+    const: bool = True,
+    method_mu: str = 'hist',
+    method_cov: str = 'hist',
+    method_kurt: str = 'hist',
+    feature_selection: str = 'stepwise',
+    stepwise: str = 'Forward',
+    criterion: str = 'pvalue',
+    threshold: float = 0.05,
+    n_components: int | float = 0.95,
+    higher_comoments: bool = False,
+    dict_mu: dict = {},
+    dict_cov: dict = {},
+    dict_kurt: dict = {},
 ):
     r"""
     Estimate the expected returns vector, covariance matrix, coskewness tensor and
@@ -986,13 +1011,13 @@ def risk_factors(
         - 'fixed': denoise using fixed method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'spectral': denoise using spectral method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
-    feature_selection: str, 'stepwise' or 'PCR', optional
+    feature_selection : str, optional
         Indicate the method used to estimate the loadings matrix.
         The default is 'stepwise'.  Possible values are:
 
         - 'stepwise': use stepwise regression to select the best factors and estimate coefficients.
         - 'PCR': use principal components regression to estimate coefficients.
-    stepwise: str, 'Forward' or 'Backward'
+    stepwise : str, optional
         Indicate the method used for stepwise regression.
         The default is 'Forward'.
     criterion : str, optional
@@ -1004,20 +1029,23 @@ def risk_factors(
         - 'SIC': select the features based on lowest Schwarz Information Criterion.
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
-    threshold : scalar, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
-    n_components : int, float, None or str, optional
+    n_components : int or float, optional
         if 1 < n_components (int), it represents the number of components that
         will be keep. if 0 < n_components < 1 (float), it represents the
         percentage of variance that the is explained by the components kept.
         See `PCA <https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html>`_
         for more details. The default is 0.95.
-    dict_mu : dict
+    higher_comoments : bool, optional
+        If True calculate the coskewness tensor and cokurtosis square matrix.
+        The default is False.
+    dict_mu : dict, optional
         Other variables related to the expected returns.
-    dict_cov : dict
+    dict_cov : dict, optional
         Other variables related to the covariance estimation.
-    dict_kurt : dict
+    dict_kurt : dict, optional
         Other variables related to the cokurtosis estimation.
 
     Returns
@@ -1107,17 +1135,17 @@ def risk_factors(
 
 
 def black_litterman(
-    X,
-    w,
-    P,
-    Q,
-    delta=1,
-    rf=0,
-    eq=True,
-    method_mu="hist",
-    method_cov="hist",
-    dict_mu={},
-    dict_cov={},
+    X: pd.DataFrame,
+    w: ArrayLike,
+    P: ArrayLike,
+    Q: ArrayLike,
+    delta: float = 1,
+    rf: float = 0,
+    eq: bool = True,
+    method_mu: str = 'hist',
+    method_cov: str = 'hist',
+    dict_mu: dict = {},
+    dict_cov: dict = {},
 ):
     r"""
     Estimate the expected returns vector and covariance matrix based
@@ -1161,15 +1189,15 @@ def black_litterman(
     X : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    w : DataFrame or Series of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1) or (1, n_assets)
         Portfolio weights, where n_assets is the number of assets.
-    P : DataFrame of shape (n_views, n_assets)
+    P : array_like of shape (n_views, n_assets)
         Analyst's views matrix, can be relative or absolute.
-    Q : DataFrame of shape (n_views, 1)
+    Q : array_like of shape (n_views, 1)
         Expected returns of analyst's views.
     delta : float, optional
         Risk aversion factor. The default value is 1.
-    rf : scalar, optional
+    rf : float, optional
         Risk free rate. The default is 0.
     eq : bool, optional
         Indicate if use equilibrium or historical excess returns.
@@ -1201,9 +1229,9 @@ def black_litterman(
         - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'gerber1': use the Gerber statistic 1. For more information see: :cite:`b-Gerber2021`.
         - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`b-Gerber2021`.
-    dict_mu : dict
+    dict_mu : dict, optional
         Other variables related to the mean vector estimation method.
-    dict_cov : dict
+    dict_cov : dict, optional
         Other variables related to the covariance estimation method.
 
     Returns
@@ -1235,20 +1263,20 @@ def black_litterman(
 
     mu = np.array(mean_vector(X, method=method_mu, **dict_mu), ndmin=2)
     S = np.array(covar_matrix(X, method=method_cov, **dict_cov), ndmin=2)
-    P = np.array(P, ndmin=2)
-    Q = np.array(Q, ndmin=2)
+    P_ = np.array(P, ndmin=2)
+    Q_ = np.array(Q, ndmin=2)
     tau = 1 / X.shape[0]
-    Omega = np.array(np.diag(np.diag(P @ (tau * S) @ P.T)), ndmin=2)
+    Omega = np.array(np.diag(np.diag(P_ @ (tau * S) @ P_.T)), ndmin=2)
 
     if eq is True:
         PI = delta * (S @ w)
     elif eq is False:
         PI = mu.T - rf
 
-    PI_ = inv(inv(tau * S) + P.T @ inv(Omega) @ P) @ (
-        inv(tau * S) @ PI + P.T @ inv(Omega) @ Q
+    PI_ = inv(inv(tau * S) + P_.T @ inv(Omega) @ P_) @ (
+        inv(tau * S) @ PI + P_.T @ inv(Omega) @ Q_
     )
-    M = inv(inv(tau * S) + P.T @ inv(Omega) @ P)
+    M = inv(inv(tau * S) + P_.T @ inv(Omega) @ P_)
     # PI_1 = PI + (tau * S* P.T) * inv(P * tau * S * P.T + Omega) * (Q - P * PI)
     # M = tau * S - (tau * S * P.T) * inv(P * tau * S * P.T + Omega) * P * tau * S
 
@@ -1265,22 +1293,22 @@ def black_litterman(
 
 
 def augmented_black_litterman(
-    X,
-    w,
-    F,
-    B,
-    P=None,
-    Q=None,
-    P_f=None,
-    Q_f=None,
-    delta=1,
-    rf=0,
-    eq=True,
-    const=True,
-    method_mu="hist",
-    method_cov="hist",
-    dict_mu={},
-    dict_cov={},
+    X: pd.DataFrame,
+    w: ArrayLike,
+    F: pd.DataFrame,
+    B: pd.DataFrame,
+    P: ArrayLike | None = None,
+    Q: ArrayLike | None = None,
+    P_f: ArrayLike | None = None,
+    Q_f: ArrayLike | None = None,
+    delta: float = 1,
+    rf: float = 0,
+    eq: bool = True,
+    const: bool = True,
+    method_mu: str = 'hist',
+    method_cov: str = 'hist',
+    dict_mu: dict = {},
+    dict_cov: dict = {},
 ):
     r"""
     Estimate the expected returns vector and covariance matrix based
@@ -1346,7 +1374,7 @@ def augmented_black_litterman(
     X : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    w : DataFrame or Series of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1) or (1, n_assets)
         Portfolio weights, where n_assets is the number of assets.
     F : DataFrame of shape (n_samples, n_factors)
         Risk factors returns DataFrame, where n_samples is the number of samples
@@ -1354,17 +1382,17 @@ def augmented_black_litterman(
     B : DataFrame of shape (n_assets, n_factors), optional
         Loadings matrix, where n_assets is the number assets and n_factors is
         the number of risk factors.
-    P : DataFrame of shape (n_views, n_assets)
+    P : array_like of shape (n_views, n_assets), optional
         Analyst's views matrix, can be relative or absolute.
-    Q : DataFrame of shape (n_views, 1)
+    Q : array_like of shape (n_views, 1), optional
         Expected returns of analyst's views.
-    P_f : DataFrame of shape (n_views, n_factors)
+    P_f : array_like of shape (n_views, n_factors), optional
         Analyst's factors views matrix, can be relative or absolute.
-    Q_f : DataFrame of shape (n_views, 1)
+    Q_f : array_like of shape (n_views, 1), optional
         Expected returns of analyst's factors views.
     delta : float, optional
         Risk aversion factor. The default value is 1.
-    rf : scalar, optional
+    rf : float, optional
         Risk free rate. The default is 0.
     eq : bool, optional
         Indicate if use equilibrium or historical excess returns.
@@ -1399,9 +1427,9 @@ def augmented_black_litterman(
         - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'gerber1': use the Gerber statistic 1. For more information see: :cite:`b-Gerber2021`.
         - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`b-Gerber2021`.
-    dict_mu : dict
+    dict_mu : dict, optional
         Other variables related to the mean vector estimation method.
-    dict_cov : dict
+    dict_cov : dict, optional
         Other variables related to the covariance estimation method.
 
     Returns
@@ -1518,18 +1546,18 @@ def augmented_black_litterman(
 
 
 def black_litterman_bayesian(
-    X,
-    F,
-    B,
-    P_f,
-    Q_f,
-    delta=1,
-    rf=0,
-    const=True,
-    method_mu="hist",
-    method_cov="hist",
-    dict_mu={},
-    dict_cov={},
+    X: pd.DataFrame,
+    F: pd.DataFrame,
+    B: pd.DataFrame,
+    P_f: ArrayLike,
+    Q_f: ArrayLike,
+    delta: float = 1,
+    rf: float = 0,
+    const: bool = True,
+    method_mu: str = 'hist',
+    method_cov: str = 'hist',
+    dict_mu: dict = {},
+    dict_cov: dict = {},
 ):
     r"""
     Estimate the expected returns vector and covariance matrix based
@@ -1586,13 +1614,13 @@ def black_litterman_bayesian(
     B : DataFrame of shape (n_assets, n_factors), optional
         Loadings matrix, where n_assets is the number assets and n_factors is
         the number of risk factors. The default is None.
-    P_f : DataFrame of shape (n_views, n_factors)
+    P_f : array_like of shape (n_views, n_factors)
         Analyst's factors views matrix, can be relative or absolute.
-    Q_f : DataFrame of shape (n_views, 1)
+    Q_f : array_like of shape (n_views, 1)
         Expected returns of analyst's factors views.
     delta : float, optional
         Risk aversion factor. The default value is 1.
-    rf : scalar, optional
+    rf : float, optional
         Risk free rate. The default is 0.
     const : bool, optional
         Indicate if the loadings matrix has a constant.
@@ -1624,9 +1652,9 @@ def black_litterman_bayesian(
         - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'gerber1': use the Gerber statistic 1. For more information see: :cite:`b-Gerber2021`.
         - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`b-Gerber2021`.
-    dict_mu : dict
+    dict_mu : dict, optional
         Other variables related to the mean vector estimation method.
-    dict_cov : dict
+    dict_cov : dict, optional
         Other variables related to the covariance estimation method.
 
     Returns
@@ -1698,13 +1726,13 @@ def black_litterman_bayesian(
 
 
 def entropy_pooling(
-    X: np.ndarray | pd.DataFrame,
-    P_eq: np.ndarray = None,
-    Q_eq: np.ndarray = None,
-    P_in: np.ndarray = None,
-    Q_in: np.ndarray = None,
+    X: pd.DataFrame,
+    P_eq: np.ndarray | None = None,
+    Q_eq: np.ndarray | None = None,
+    P_in: np.ndarray | None = None,
+    Q_in: np.ndarray | None = None,
     higher_comoments: bool = False,
-    solver: str = "CLARABEL",
+    solver : str = 'CLARABEL',
 ):
     r"""
     Estimate the optimal scenario weights and comoments parameters using the
@@ -1730,13 +1758,13 @@ def entropy_pooling(
     X : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    P_eq : np.array, optional
+    P_eq : np.ndarray, optional
         Matrix P of views that can be expressed as equality constraints.
-    Q_eq : np.array, optional
+    Q_eq : np.ndarray, optional
         Matrix Q of views that can be expressed as equality constraints.
-    P_in : np.array, optional
+    P_in : np.ndarray, optional
         Matrix P of views that can be expressed as inequality constraints.
-    Q_in : np.array, optional
+    Q_in : np.ndarray, optional
         Matrix Q of views that can be expressed as inequality constraints.
     higher_comoments : bool, optional
         If True calculate coskewness tensor and cokurtosis square matrix.
@@ -1753,7 +1781,7 @@ def entropy_pooling(
         Weighted coskewness tensor based on optimal scenario weights obtained with the Entropy Pooling model.
     kurt: np.array
         Weighted cokurtosis tensor based on optimal scenario weights obtained with the Entropy Pooling model.
-    Z : np.array
+    Z : np.ndarray
         Optimal scenario weights obtained with the Entropy Pooling model.
 
     """
@@ -1771,11 +1799,11 @@ def entropy_pooling(
         Z >= 0,
         Z <= 1,
     ]
-    if P_eq is not None:
+    if P_eq is not None and Q_eq is not None:
         constraints += [
             P_eq @ Z == Q_eq,
         ]
-    if P_in is not None:
+    if P_in is not None and Q_in is not None:
         constraints += [
             P_in @ Z >= Q_in,
         ]
@@ -1806,14 +1834,14 @@ def entropy_pooling(
 
 
 def bootstrapping(
-    X,
-    kind="stationary",
-    q=0.05,
-    n_sim=6000,
-    window=3,
-    diag=False,
-    threshold=1e-15,
-    seed=0,
+    X: pd.DataFrame,
+    kind: str = 'stationary',
+    q: float = 0.05,
+    n_sim: int = 6000,
+    window: int = 3,
+    diag: bool = False,
+    threshold: float = 1e-15,
+    seed: int = 0,
 ):
     r"""
     Estimates the uncertainty sets of mean and covariance matrix through the selected
@@ -1824,29 +1852,29 @@ def bootstrapping(
     X : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    kind : str
+    kind : str, optional
         The bootstrapping method. The default value is 'stationary'. Possible values are:
 
         - 'stationary': stationary bootstrapping method, see `StationaryBootstrap <https://bashtage.github.io/arch/bootstrap/generated/arch.bootstrap.StationaryBootstrap.html#arch.bootstrap.StationaryBootstrap>`_ for more details.
         - 'circular': circular bootstrapping method, see `CircularBlockBootstrap <https://bashtage.github.io/arch/bootstrap/generated/arch.bootstrap.CircularBlockBootstrap.html#arch.bootstrap.CircularBlockBootstrap>`_ for more details.
         - 'moving': moving bootstrapping method, see `MovingBlockBootstrap <https://bashtage.github.io/arch/bootstrap/generated/arch.bootstrap.MovingBlockBootstrap.html#arch.bootstrap.MovingBlockBootstrap>`_ for more details.
-    q : scalar
+    q : float, optional
         Significance level for box and elliptical constraints.
         The default is 0.05.
-    n_sim : scalar
+    n_sim : int, optional
         Number of simulations of the bootstrapping method.
         The default is 6000.
-    window: int
+    window : int, optional
         Block size of the bootstrapping method. Must be greather than 1
         and lower than the n_samples - n_factors + 1
         The default is 3.
-    diag: bool
+    diag : bool, optional
         If consider only the main diagonal of covariance matrices of estimation
         errors following :cite:`b-fabozzi2007robust`. The default is False.
-    threshold: float
+    threshold : float, optional
         Parameter used to fix covariance matrices in case they are not positive semidefinite.
         The default is 1e-15.
-    seed: int
+    seed : int, optional
         Seed used to generate random numbers for bootstrapping method.
         The default is 0.
 
@@ -1964,7 +1992,14 @@ def bootstrapping(
     return mu_l, mu_u, cov_l, cov_u, cov_mu, cov_sigma, k_mu, k_sigma
 
 
-def normal_simulation(X, q=0.05, n_sim=6000, diag=False, threshold=1e-15, seed=0):
+def normal_simulation(
+    X: pd.DataFrame,
+    q: float = 0.05,
+    n_sim: int = 6000,
+    diag: bool = False,
+    threshold: float = 1e-15,
+    seed: int = 0,
+):
     r"""
     Estimates the uncertainty sets of mean and covariance matrix assuming that
     assets returns follows a multivariate normal distribution.
@@ -1974,19 +2009,19 @@ def normal_simulation(X, q=0.05, n_sim=6000, diag=False, threshold=1e-15, seed=0
     X : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    q : scalar
+    q : float, optional
         Significance level for box and elliptical constraints.
         The default is 0.05.
-    n_sim : scalar
+    n_sim : int, optional
         Number of simulations of the bootstrapping method.
         The default is 6000.
-    diag: bool
+    diag : bool, optional
         If consider only the main diagonal of covariance matrices of estimation
         errors following :cite:`b-fabozzi2007robust`. The default is False.
-    threshold: float
+    threshold : float, optional
         Parameter used to fix covariance matrices in case they are not positive
         semidefinite. The default is 1e-10.
-    seed: int
+    seed : int, optional
         Seed used to generate random numbers for simulation.
         The default is 0.
 
