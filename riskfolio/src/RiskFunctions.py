@@ -16,6 +16,8 @@ from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 import warnings
 
+ArrayLike = np.ndarray | pd.DataFrame | pd.Series
+
 __all__ = [
     "MAD",
     "SemiDeviation",
@@ -65,9 +67,9 @@ __all__ = [
 
 
 def MAD(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Mean Absolute Deviation (MAD) of a returns series.
 
@@ -77,9 +79,9 @@ def MAD(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Returns
@@ -121,9 +123,9 @@ def MAD(
 
 
 def SemiDeviation(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Semi Deviation of a returns series.
 
@@ -133,9 +135,9 @@ def SemiDeviation(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -181,9 +183,9 @@ def SemiDeviation(
 
 
 def Kurtosis(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Square Root Kurtosis of a returns series.
 
@@ -193,9 +195,9 @@ def Kurtosis(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -241,9 +243,9 @@ def Kurtosis(
 
 
 def SemiKurtosis(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Semi Square Root Kurtosis of a returns series.
 
@@ -253,9 +255,9 @@ def SemiKurtosis(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -301,10 +303,10 @@ def SemiKurtosis(
 
 
 def EvenMoment(
-    X,
+    X: ArrayLike,
     p: int = 2,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the p-th Root of Even Moment of order 2 * p of a returns series.
 
@@ -314,11 +316,11 @@ def EvenMoment(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     p : int
         Order of the Even Moment. It must be higher equal than 2.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -366,10 +368,10 @@ def EvenMoment(
 
 
 def EvenSemiMoment(
-    X,
+    X: ArrayLike,
     p: int = 2,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the p-th Root of Semi Even Moment of order 2 * p of a returns series.
 
@@ -379,11 +381,11 @@ def EvenSemiMoment(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     p : int
         Order of the Semi Even Moment. It must be higher equal than 2.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -431,10 +433,10 @@ def EvenSemiMoment(
 
 
 def VaR_Hist(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Value at Risk (VaR) of a returns series.
 
@@ -444,11 +446,11 @@ def VaR_Hist(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of VaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -494,10 +496,10 @@ def VaR_Hist(
 
 
 def CVaR_Hist(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Conditional Value at Risk (CVaR) of a returns series.
 
@@ -508,11 +510,11 @@ def CVaR_Hist(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of CVaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -558,8 +560,8 @@ def CVaR_Hist(
 
 
 def WR(
-    X
-    ):
+    X: ArrayLike,
+):
     r"""
     Calculate the Worst Realization (WR) or Worst Scenario of a returns series.
 
@@ -568,7 +570,7 @@ def WR(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -597,11 +599,11 @@ def WR(
 
 
 def LPM(
-    X,
+    X: ArrayLike,
     MAR: float = 0,
     p: int = 2,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the First or Second Lower Partial Moment of a returns series.
 
@@ -619,13 +621,13 @@ def LPM(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     MAR : float, optional
         Minimum acceptable return. The default is 0.
     p : float, optional can be {1,2}
         order of the :math:`\text{LPM}`. The default is 1.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -677,11 +679,11 @@ def LPM(
 
 
 def Entropic_RM(
-    X,
-    z,
+    X: ArrayLike,
+    z: float,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Entropic Risk Measure (ERM) of a returns series.
 
@@ -694,13 +696,13 @@ def Entropic_RM(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     z : float, optional
         Risk aversion parameter, must be greater than zero. The default is 1.
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -745,11 +747,11 @@ def Entropic_RM(
 
 
 def _Entropic_RM(
-    z,
-    X,
+    z: float,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None
-    ):
+    probs: ArrayLike | None = None,
+):
     a = np.array(X, ndmin=2)
     if a.shape[0] == 1 and a.shape[1] > 1:
         a = a.T
@@ -780,11 +782,11 @@ def _Entropic_RM(
 
 
 def EVaR_Hist(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None,
-    solver: str = "CLARABEL"
-    ):
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate the Entropic Value at Risk (EVaR) of a returns series.
 
@@ -798,11 +800,11 @@ def EVaR_Hist(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
@@ -903,12 +905,12 @@ def EVaR_Hist(
 
 
 def RLVaR_Hist(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
     kappa: float = 0.3,
-    probs: np.ndarray | None = None,
-    solver: str = "CLARABEL"
-    ):
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate the Relativistic Value at Risk (RLVaR) of a returns series.
     I recommend only use this function with MOSEK solver.
@@ -931,13 +933,13 @@ def RLVaR_Hist(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR, must be between 0 and 1. The default is 0.3.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
@@ -1066,14 +1068,16 @@ def RLVaR_Hist(
     return value
 
 
-def _uncompoundend_drawdowns(X):
+def _uncompoundend_drawdowns(
+    X: ArrayLike,
+):
     r"""
     Calculate Drawdown series (DD) of a returns series
     using uncumpounded cumulative returns.
 
     Parameters
     ----------
-    X : np.ndarray
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -1108,7 +1112,9 @@ def _uncompoundend_drawdowns(X):
     return np.array(DD[1:])
 
 
-def MDD_Abs(X):
+def MDD_Abs(
+    X: ArrayLike,
+):
     r"""
     Calculate the Maximum Drawdown (MDD) of a returns series
     using uncompounded cumulative returns.
@@ -1119,7 +1125,7 @@ def MDD_Abs(X):
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -1149,9 +1155,9 @@ def MDD_Abs(X):
 
 
 def ADD_Abs(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Average Drawdown (ADD) of a returns series
     using uncompounded cumulative returns.
@@ -1162,9 +1168,9 @@ def ADD_Abs(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1208,10 +1214,10 @@ def ADD_Abs(
 
 
 def DaR_Abs(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None,
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Drawdown at Risk (DaR) of a returns series
     using uncompounded cumulative returns.
@@ -1225,11 +1231,11 @@ def DaR_Abs(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of DaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1273,10 +1279,10 @@ def DaR_Abs(
 
 
 def CDaR_Abs(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None,
-    ):
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Conditional Drawdown at Risk (CDaR) of a returns series
     using uncompounded cumulative returns.
@@ -1294,11 +1300,11 @@ def CDaR_Abs(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of CDaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1342,11 +1348,11 @@ def CDaR_Abs(
 
 
 def EDaR_Abs(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None,
+    probs: ArrayLike | None = None,
     solver: str = 'CLARABEL',
-    ):
+):
     r"""
     Calculate the Entropic Drawdown at Risk (EDaR) of a returns series
     using uncompounded cumulative returns.
@@ -1359,11 +1365,11 @@ def EDaR_Abs(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of EDaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
@@ -1411,12 +1417,12 @@ def EDaR_Abs(
 
 
 def RLDaR_Abs(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
     kappa: float = 0.3,
-    probs: np.ndarray | None = None,
+    probs: ArrayLike | None = None,
     solver: str = 'CLARABEL',
-    ):
+):
     r"""
     Calculate the Relativistic Drawdown at Risk (RLDaR) of a returns series
     using uncompounded cumulative returns. I recommend only use this function with MOSEK solver.
@@ -1428,13 +1434,13 @@ def RLDaR_Abs(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLDaR, must be between 0 and 1. The default is 0.3.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
@@ -1481,9 +1487,9 @@ def RLDaR_Abs(
 
 
 def UCI_Abs(
-    X,
-    probs: np.ndarray | None = None
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Ulcer Index (UCI) of a returns series
     using uncompounded cumulative returns.
@@ -1495,9 +1501,9 @@ def UCI_Abs(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1540,14 +1546,16 @@ def UCI_Abs(
     return value
 
 
-def _compoundend_drawdowns(X):
+def _compoundend_drawdowns(
+    X: ArrayLike,
+):
     r"""
     Calculate Drawdown series (DD) of a returns series
     using cumpounded cumulative returns.
 
     Parameters
     ----------
-    X : np.ndarray
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -1582,7 +1590,9 @@ def _compoundend_drawdowns(X):
     return np.array(DD[1:])
 
 
-def MDD_Rel(X):
+def MDD_Rel(
+    X: ArrayLike,
+):
     r"""
     Calculate the Maximum Drawdown (MDD) of a returns series
     using cumpounded cumulative returns.
@@ -1594,7 +1604,7 @@ def MDD_Rel(X):
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -1624,9 +1634,9 @@ def MDD_Rel(X):
 
 
 def ADD_Rel(
-    X,
-    probs: np.ndarray | None = None
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Average Drawdown (ADD) of a returns series
     using cumpounded cumulative returns.
@@ -1638,9 +1648,9 @@ def ADD_Rel(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1684,10 +1694,10 @@ def ADD_Rel(
 
 
 def DaR_Rel(
-    X,
-    alpha=0.05,
-    probs: np.ndarray | None = None
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Drawdown at Risk (DaR) of a returns series
     using cumpounded cumulative returns.
@@ -1701,11 +1711,11 @@ def DaR_Rel(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of DaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1749,10 +1759,10 @@ def DaR_Rel(
 
 
 def CDaR_Rel(
-    X,
-    alpha=0.05,
-    probs: np.ndarray | None = None
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Conditional Drawdown at Risk (CDaR) of a returns series
     using cumpounded cumulative returns.
@@ -1770,11 +1780,11 @@ def CDaR_Rel(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of CDaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -1818,11 +1828,11 @@ def CDaR_Rel(
 
 
 def EDaR_Rel(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    probs: np.ndarray | None = None,
-    solver="CLARABEL"
-    ):
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate the Entropic Drawdown at Risk (EDaR) of a returns series
     using cumpounded cumulative returns.
@@ -1835,11 +1845,11 @@ def EDaR_Rel(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size..
     alpha : float, optional
         Significance level of EDaR. The default is 0.05.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
@@ -1887,12 +1897,12 @@ def EDaR_Rel(
 
 
 def RLDaR_Rel(
-    X,
+    X: ArrayLike,
     alpha: float = 0.05,
-    kappa: float =0.3,
-    probs: np.ndarray | None = None,
-    solver="CLARABEL"
-    ):
+    kappa: float = 0.3,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate the Relativistic Drawdown at Risk (RLDaR) of a returns series
     using compounded cumulative returns. I recommend only use this function with MOSEK solver.
@@ -1904,13 +1914,13 @@ def RLDaR_Rel(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of RLDaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLDaR, must be between 0 and 1. The default is 0.3.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
@@ -1957,9 +1967,9 @@ def RLDaR_Rel(
 
 
 def UCI_Rel(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Ulcer Index (UCI) of a returns series
     using cumpounded cumulative returns.
@@ -1971,9 +1981,9 @@ def UCI_Rel(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
 
     Raises
@@ -2017,15 +2027,15 @@ def UCI_Rel(
 
 
 def GMD(
-    X,
-    probs: np.ndarray | None = None,
-    ):
+    X: ArrayLike,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Gini Mean Difference (GMD) of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -2073,21 +2083,21 @@ def GMD(
 
 
 def TG(
-    X,
-    alpha=0.05,
-    a_sim=100,
-    probs: np.array | None = None
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Tail Gini of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of Tail Gini. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini. The default is 100.
 
     Raises
@@ -2134,13 +2144,15 @@ def TG(
     return value
 
 
-def RG(X):
+def RG(
+    X: ArrayLike,
+):
     r"""
     Calculate the range of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
 
     Raises
@@ -2171,17 +2183,17 @@ def RG(X):
 
 
 def VRG(
-    X,
-    alpha=0.05,
-    beta=None,
-    probs: np.array | None = None
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    beta: float | None = None,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the VaR range of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of VaR of losses. The default is 0.05.
@@ -2235,17 +2247,17 @@ def VRG(
 
 
 def CVRG(
-    X,
-    alpha=0.05,
-    beta=None,
-    probs: np.array | None = None
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    beta: float | None = None,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the CVaR range of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of CVaR of losses. The default is 0.05.
@@ -2299,28 +2311,28 @@ def CVRG(
 
 
 def TGRG(
-    X,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    probs: np.array | None = None
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the Tail Gini range of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of Tail Gini of losses. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
 
@@ -2374,18 +2386,18 @@ def TGRG(
 
 
 def EVRG(
-    X,
-    alpha=0.05,
-    beta=None,
-    probs: np.array | None = None,
-    solver="CLARABEL"
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    beta: float | None = None,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate the EVaR Range of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of EVaR of losses. The default is 0.05.
@@ -2442,20 +2454,20 @@ def EVRG(
 
 
 def RVRG(
-    X,
-    alpha=0.05,
-    beta=None,
-    kappa=0.3,
-    kappa_g=None,
-    probs: np.array | None = None,
-    solver="CLARABEL"
-    ):
+    X: ArrayLike,
+    alpha: float = 0.05,
+    beta: float | None = None,
+    kappa: float = 0.3,
+    kappa_g: float | None = None,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate the RLVaR Range of a returns series.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of RLVaR of losses. The default is 0.05.
@@ -2520,10 +2532,10 @@ def RVRG(
 
 
 def L_Moment(
-    X,
-    k=2,
-    probs: np.array | None = None,
-    ):
+    X: ArrayLike,
+    k: int = 2,
+    probs: ArrayLike | None = None,
+):
     r"""
     Calculate the kth l-moment of a returns series.
 
@@ -2536,7 +2548,7 @@ def L_Moment(
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     k : int
         Order of the l-moment. Must be an integer higher or equal than 1.
@@ -2585,14 +2597,21 @@ def L_Moment(
     return value
 
 
-def L_Moment_CRM(X, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"):
+def L_Moment_CRM(
+    X: ArrayLike,
+    k: int = 4,
+    method: str = "MSD",
+    g: float = 0.5,
+    max_phi: float = 0.5,
+    solver: str = "CLARABEL",
+):
     r"""
     Calculate a custom convex risk measure that is a weighted average of
     first k-th l-moments.
 
     Parameters
     ----------
-    X : np.array
+    X : array_like
         Returns series, must have Tx1 size.
     k : int
         Order of the l-moment. Must be an integer higher or equal than 2.
@@ -2653,14 +2672,16 @@ def L_Moment_CRM(X, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"):
     return value
 
 
-def NEA(w):
+def NEA(
+    w: ArrayLike,
+):
     r"""
     Calculate the number of effective assets (NEA) that is the inverse of the
     Herfindahl Hirschman index (HHI).
 
     Parameters
     ----------
-    w : DataFrame or Series of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
 
     Raises
@@ -2691,32 +2712,32 @@ def NEA(w):
 
 
 def Sharpe_Risk(
-    returns,
-    w=None,
-    cov=None,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.3,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    probs: np.array | None = None,
-    solver="CLARABEL",
+    returns: ArrayLike,
+    w: ArrayLike | None = None,
+    cov: ArrayLike | None = None,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.3,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
 ):
     r"""
     Calculate the risk measure available on the Sharpe function.
 
     Parameters
     ----------
-    w : DataFrame or np.array of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1)
         Weights matrix, where n_assets is the number of assets.
-    cov : DataFrame of shape (n_assets, n_assets)
+    cov : array_like of shape (n_assets, n_assets)
         Covariance matrix, where n_assets is the number of assets.
-    returns : DataFrame or nd-array of shape (n_samples, n_features)
+    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
         Features matrix, where n_samples is the number of samples and
         n_features is the number of features.
     rm : str, optional
@@ -2765,12 +2786,12 @@ def Sharpe_Risk(
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR, DaR, CDaR, EDaR, RLDaR
         and Tail Gini of losses. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it
         duplicates alpha value. The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it
         duplicates a_sim value. The default is None.
     kappa : float, optional
@@ -2783,7 +2804,7 @@ def Sharpe_Risk(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports exponential and power cone
@@ -2809,6 +2830,7 @@ def Sharpe_Risk(
     else:
         returns_ = np.array(returns, ndmin=2)
 
+    probs_ = None
     if probs is not None:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -2926,22 +2948,22 @@ def Sharpe_Risk(
 
 
 def Sharpe(
-    returns,
-    w=None,
-    mu=None,
-    cov=None,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.3,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    probs=None,
-    solver="CLARABEL",
+    returns: ArrayLike,
+    w: ArrayLike | None = None,
+    mu: ArrayLike | None = None,
+    cov: ArrayLike | None = None,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.3,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
 ):
     r"""
     Calculate the Risk Adjusted Return Ratio from a portfolio returns series.
@@ -2962,14 +2984,14 @@ def Sharpe(
     Parameters
     ----------
 
-    returns : DataFrame or nd-array of shape (n_samples, n_features)
+    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
         Features matrix, where n_samples is the number of samples and
         n_features is the number of features.
-    w : DataFrame or np.array of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1)
         Weights matrix, where n_assets is the number of assets.
-    mu : DataFrame or nd-array of shape (1, n_assets)
+    mu : array_like of shape (1, n_assets)
         Vector of expected returns, where n_assets is the number of assets.
-    cov : DataFrame of shape (n_assets, n_assets)
+    cov : array_like of shape (n_assets, n_assets)
         Covariance matrix, where n_assets is the number of assets.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
@@ -3017,12 +3039,12 @@ def Sharpe(
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR, DaR, CDaR, EDaR, RLDaR and Tail Gini of losses.
         The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
@@ -3035,7 +3057,7 @@ def Sharpe(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
-    probs : np.array
+    probs : array_like, optional
         Probability of each scenario, must have Tx1 size.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
@@ -3060,6 +3082,7 @@ def Sharpe(
     else:
         returns_ = np.array(returns, ndmin=2)
 
+    probs_ = None
     if probs is not None:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -3096,7 +3119,7 @@ def Sharpe(
         if probs is None:
             mu_ = np.array(np.average(returns_, axis=0), ndmin=2)
         else:
-            mu_ = np.array(np.average(returns_, axis=0, weights=probs), ndmin=2)
+            mu_ = np.array(np.average(returns_, axis=0, weights=probs_), ndmin=2)
     else:
         mu_ = np.array(mu, ndmin=2)
 
@@ -3132,33 +3155,33 @@ def Sharpe(
 
 
 def Risk_Contribution(
-    w,
-    returns,
-    cov=None,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.3,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    probs: np.array | None = None,
-    solver="CLARABEL",
+    w: ArrayLike,
+    returns: ArrayLike,
+    cov: ArrayLike | None = None,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.3,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
 ):
     r"""
     Calculate the risk contribution for each asset based on the selected risk measure.
 
     Parameters
     ----------
-    w : DataFrame or Series of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
-    returns : DataFrame or nd-array of shape (n_samples, n_features)
+    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
         Features matrix, where n_samples is the number of samples and
         n_features is the number of features.
-    cov : DataFrame of shape (n_assets, n_assets)
+    cov : array_like of shape (n_assets, n_assets)
         Covariance matrix, where n_assets is the number of assets.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
@@ -3205,12 +3228,12 @@ def Risk_Contribution(
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR, DaR, CDaR, EDaR, RLDaR and Tail Gini of losses.
         The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
@@ -3253,6 +3276,7 @@ def Risk_Contribution(
     else:
         returns_ = np.array(returns, ndmin=2)
 
+    probs_ = None
     if probs is not None:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -3420,21 +3444,21 @@ def Risk_Contribution(
 
 
 def Risk_Margin(
-    w,
-    returns,
-    cov=None,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.3,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    probs: np.array | None = None,
-    solver="CLARABEL",
+    w: ArrayLike,
+    returns: ArrayLike,
+    cov: ArrayLike | None = None,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.3,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
 ):
     r"""
     Calculate the risk margin for each asset based on the risk measure
@@ -3442,12 +3466,12 @@ def Risk_Margin(
 
     Parameters
     ----------
-    w : DataFrame or Series of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
-    returns : DataFrame or nd-array of shape (n_samples, n_features)
+    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
         Features matrix, where n_samples is the number of samples and
         n_features is the number of features.
-    cov : DataFrame of shape (n_assets, n_assets)
+    cov : array_like of shape (n_assets, n_assets)
         Covariance matrix, where n_assets is the number of assets.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
@@ -3494,12 +3518,12 @@ def Risk_Margin(
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR, DaR, CDaR, EDaR, RLDaR
         and Tail Gini of losses. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR and RLVaR of gains. If
         None it duplicates alpha value. The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it
         duplicates a_sim value.
         The default is None.
@@ -3543,6 +3567,7 @@ def Risk_Margin(
     else:
         returns_ = np.array(returns, ndmin=2)
 
+    probs_ = None
     if probs is not None:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -3710,44 +3735,44 @@ def Risk_Margin(
 
 
 def Factors_Risk_Contribution(
-    w,
-    returns,
-    factors,
-    cov=None,
-    B=None,
-    const=False,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.3,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    probs: np.array | None = None,
-    solver="CLARABEL",
-    feature_selection="stepwise",
-    stepwise="Forward",
-    criterion="pvalue",
-    threshold=0.05,
-    n_components=0.95,
+    w: ArrayLike,
+    returns: pd.DataFrame,
+    factors: pd.DataFrame,
+    cov: ArrayLike | None = None,
+    B: pd.DataFrame | None = None,
+    const: bool = False,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.3,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    probs: ArrayLike | None = None,
+    solver: str = "CLARABEL",
+    feature_selection: str = "stepwise",
+    stepwise: str = "Forward",
+    criterion: str = "pvalue",
+    threshold: float = 0.05,
+    n_components: int | float = 0.95,
 ):
     r"""
     Calculate the risk contribution for each factor based on the selected risk measure.
 
     Parameters
     ----------
-    w : DataFrame or Series of shape (n_assets, 1)
+    w : array_like of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
-    returns : DataFrame or nd-array of shape (n_samples, n_features)
+    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
         Features matrix, where n_samples is the number of samples and
         n_features is the number of features.
     factors : DataFrame or nd-array of shape (n_samples, n_factors)
         Factors matrix, where n_samples is the number of samples and
         n_factors is the number of factors.
-    cov : DataFrame of shape (n_assets, n_assets)
+    cov : array_like of shape (n_assets, n_assets)
         Covariance matrix, where n_assets is the number of assets.
     B : DataFrame of shape (n_assets, n_factors), optional
         Loadings matrix, where n_assets is the number assets and n_factors is
@@ -3801,12 +3826,12 @@ def Factors_Risk_Contribution(
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR, DaR, CDaR, EDaR, RLDaR and Tail Gini of losses.
         The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
@@ -3837,10 +3862,10 @@ def Factors_Risk_Contribution(
         - 'SIC': select the features based on lowest Schwarz Information Criterion.
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
-    threshold : scalar, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
-    n_components : int, float, None or str, optional
+    n_components : int or float, optional
         if 1 < n_components (int), it represents the number of components that
         will be keep. if 0 < n_components < 1 (float), it represents the
         percentage of variance that the is explained by the components kept.
@@ -3864,8 +3889,11 @@ def Factors_Risk_Contribution(
     if w_.shape[0] > 1 and w_.shape[1] > 1:
         raise ValueError("weights must have n_assets x 1 size")
 
-    if returns.index.tolist() != factors.index.tolist():
-        raise ValueError("returns and factors must have same dates.")
+    if isinstance(returns, (pd.DataFrame, pd.Series)) and isinstance(factors, (pd.DataFrame, pd.Series)):
+        if returns.index.tolist() != factors.index.tolist():
+            raise ValueError("returns and factors must have same dates.")
+    else:
+        raise TypeError("returns and factors be dataframes.")
 
     RM = Risk_Margin(
         w=w_,
@@ -3900,7 +3928,9 @@ def Factors_Risk_Contribution(
         raise TypeError("B must be a DataFrame")
 
     if const is True or factors.shape[1] + 1 == B.shape[1]:
-        B = B.iloc[:, 1:].to_numpy()
+        B_ = B.iloc[:, 1:].to_numpy()
+    else:
+        B_ = B_.to_numpy()
 
     if feature_selection == "PCR":
         scaler = StandardScaler()
@@ -3913,13 +3943,13 @@ def Factors_Risk_Contribution(
         pca.fit(factors_std)
         V_p = pca.components_.T
         std = np.array(np.std(factors, axis=0, ddof=1), ndmin=2)
-        B = (pinv(V_p) @ (B.T * std.T)).T
+        B0 = (pinv(V_p) @ (B_.T * std.T)).T
 
-    B1 = pinv(B.T)
-    B2 = pinv(null_space(B.T).T)
+    B1 = pinv(B0.T)
+    B2 = pinv(null_space(B0.T).T)
     B3 = pinv(B2.T)
 
-    RC_F = (B.T @ w_) * (B1.T @ RM)
+    RC_F = (B0.T @ w_) * (B1.T @ RM)
     RC_OF = np.array(((B2.T @ w_) * (B3.T @ RM)).sum(), ndmin=2)
     RC_F = np.vstack([RC_F, RC_OF]).ravel()
 
@@ -3927,14 +3957,14 @@ def Factors_Risk_Contribution(
 
 
 def BrinsonAttribution(
-    prices,
-    w,
-    wb,
-    start,
-    end,
-    asset_classes,
-    classes_col,
-    method="nearest",
+    prices: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    wb: pd.DataFrame | pd.Series,
+    start: str,
+    end: str,
+    asset_classes: pd.DataFrame,
+    classes_col: str | int,
+    method: str = "nearest",
 ):
     r"""
     Creates a DataFrame with the Brinson Performance Attribution per class and
@@ -3945,7 +3975,7 @@ def BrinsonAttribution(
     prices : DataFrame of shape (n_samples, n_assets)
         Assets prices DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    w : DataFrame  or Series of shape (n_assets, 1)
+    w : DataFrame or Series of shape (n_assets, 1)
         A portfolio specified by the user.
     wb : DataFrame  or Series of shape (n_assets, 1)
         A benchmark specified by the user.
