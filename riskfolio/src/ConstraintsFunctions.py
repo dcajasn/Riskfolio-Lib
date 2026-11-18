@@ -31,7 +31,10 @@ __all__ = [
 ]
 
 
-def assets_constraints(constraints, asset_classes):
+def assets_constraints(
+    constraints: pd.DataFrame,
+    asset_classes: pd.DataFrame,
+):
     r"""
     Create the linear constraints matrices A and B of the constraint
     :math:`Aw \leq B`.
@@ -48,11 +51,11 @@ def assets_constraints(constraints, asset_classes):
         - Set: (str) if Type is 'Classes', 'Each asset in a class' or 'All Classes' specified the name of the asset's classes set.
         - Position: (str) the name of the asset or asset class of the constraint.
         - Sign: (str) can be '>=' or '<='.
-        - Weight: (scalar) is the maximum or minimum weight of the absolute constraint.
+        - Weight: (float) is the maximum or minimum weight of the absolute constraint.
         - Type Relative: (str) can be 'Assets' or 'Classes'.
         - Relative Set: (str) if Type Relative is 'Classes' specified the name of the set of asset classes.
         - Relative: (str) the name of the asset or asset class of the relative constraint.
-        - Factor: (scalar) is the factor of the relative constraint.
+        - Factor: (float) is the factor of the relative constraint.
 
     asset_classes : DataFrame of shape (n_assets, n_cols)
         Asset's classes matrix, where n_assets is the number of assets and
@@ -62,10 +65,10 @@ def assets_constraints(constraints, asset_classes):
 
     Returns
     -------
-    A : nd-array
+    A : np.ndarray
         The matrix A of :math:`Aw \leq B`.
 
-    B : nd-array
+    B : np.ndarray
         The matrix B of :math:`Aw \leq B`.
 
     Raises
@@ -282,7 +285,10 @@ def assets_constraints(constraints, asset_classes):
     return A, B
 
 
-def factors_constraints(constraints, loadings):
+def factors_constraints(
+    constraints: pd.DataFrame,
+    loadings: pd.DataFrame,
+):
     r"""
     Create the factors constraints matrices C and D of the constraint
     :math:`Cw \leq D`.
@@ -297,17 +303,17 @@ def factors_constraints(constraints, loadings):
         - Disabled: (bool) indicates if the constraint is enable.
         - Factor: (str) the name of the factor of the constraint.
         - Sign: (str) can be '>=' or '<='.
-        - Value: (scalar) is the maximum or minimum value of the factor.
+        - Value: (float) is the maximum or minimum value of the factor.
 
     loadings : DataFrame of shape (n_assets, n_features)
         The loadings matrix.
 
     Returns
     -------
-    C : nd-array
+    C : np.ndarray
         The matrix C of :math:`Cw \leq D`.
 
-    D : nd-array
+    D : np.ndarray
         The matrix D of :math:`Cw \leq D`.
 
     Raises
@@ -391,7 +397,10 @@ def factors_constraints(constraints, loadings):
     return C, D
 
 
-def integer_constraints(constraints, asset_classes):
+def integer_constraints(
+    constraints: pd.DataFrame,
+    asset_classes: pd.DataFrame,
+):
     r"""
     Create the integer constraints matrices A, B, C, D, E, F associated to the
     constraints :math:`Ak \leq B`, :math:`Ck \leq D \odot k_{s}` and
@@ -711,7 +720,10 @@ def integer_constraints(constraints, asset_classes):
     return A, B, C, D, E, F
 
 
-def assets_views(views, asset_classes):
+def assets_views(
+    views: pd.DataFrame,
+    asset_classes: pd.DataFrame,
+):
     r"""
     Create the assets views matrices P and Q of the views :math:`Pw = Q`.
 
@@ -722,12 +734,12 @@ def assets_views(views, asset_classes):
         and n_fields is the number of fields of views DataFrame, the fields
         are:
 
-        - Disabled: (bool) indicates if the constraint is enable.
+        - Disabled: (bool) indicates if the view is enable.
         - Type: (str) can be: 'Assets' or 'Classes'.
         - Set: (str) if Type is 'Classes' specified the name of the set of asset classes.
         - Position: (str) the name of the asset or asset class of the view.
         - Sign: (str) can be '>=' or '<='.
-        - Return: (scalar) is the return of the view.
+        - Return: (float) is the return of the view.
         - Type Relative: (str) can be: 'Assets' or 'Classes'.
         - Relative Set: (str) if Type Relative is 'Classes' specified the name of the set of asset classes.
         - Relative: (str) the name of the asset or asset class of the relative view.
@@ -740,10 +752,10 @@ def assets_views(views, asset_classes):
 
     Returns
     -------
-    P : nd-array
+    P : np.ndarray
         The matrix P that shows the relation among assets in each view.
 
-    Q : nd-array
+    Q : np.ndarray
         The matrix Q that shows the expected return of each view.
 
     Raises
@@ -876,7 +888,11 @@ def assets_views(views, asset_classes):
     return P, Q
 
 
-def factors_views(views, loadings, const=True):
+def factors_views(
+    views: pd.DataFrame,
+    loadings: pd.DataFrame,
+    const: bool = True,
+):
     r"""
     Create the factors constraints matrices C and D of the constraint
     :math:`Cw \geq D`.
@@ -888,20 +904,23 @@ def factors_views(views, loadings, const=True):
         and n_fields is the number of fields of views DataFrame, the fields
         are:
 
-        - Disabled: (bool) indicates if the constraint is enable.
+        - Disabled: (bool) indicates if the view is enable.
         - Factor: (str) the name of the factor of the constraint.
         - Sign: (str) can be '>=' or '<='.
-        - Value: (scalar) is the maximum or minimum value of the factor.
+        - Value: (float) is the maximum or minimum value of the factor.
 
     loadings : DataFrame of shape (n_assets, n_features)
         The loadings matrix.
+    const : bool, optional
+        Indicates if the first column of loadings is the constant (intercept)
+        and must be excluded from the factors. The default is True.
 
     Returns
     -------
-    P : nd-array
+    P : np.ndarray
         The matrix P that shows the relation among factors in each factor view.
 
-    Q : nd-array
+    Q : np.ndarray
         The matrix Q that shows the expected return of each factor view.
 
     Raises
@@ -1001,30 +1020,30 @@ def entropy_pooling_views(
 
     Parameters
     ----------
-    views : pd.DataFrame of shape (n_views, n_fields)
+    views : DataFrame of shape (n_views, n_fields)
         views DataFrame, where n_views is the number of views
         and n_fields is the number of fields of views DataFrame, the fields
         are:
 
         - Disabled: (bool) indicates if the constraint is enable.
-        - Kind: (str) can be: 'Mean', 'Var', 'Covar', 'Corr', 'Skew' and 'Kurt'.
+        - Kind: (str) can be: 'Mean', 'Std', 'Covar', 'Corr', 'Skew' and 'Kurt'.
         - Type: (str) can be: 'Assets' or 'Classes'. Type 'Classes' is only available for kind 'Mean'.
         - Set: (str) if Type is 'Classes' specified the name of the set of asset classes.
         - Position: (str) the name of the asset or asset class of the view.
         - Sign: (str) can be '>=', '==' or '<='. Sign '<=' is only available for kind 'Mean'.
-        - Return: (scalar) is the return of the view.
+        - Return: (float) is the return of the view.
         - Type Relative: (str) can be: 'Assets' or 'Classes'. Type 'Classes' is only available for kind 'Mean'.
         - Relative Set: (str) if Type Relative is 'Classes' specified the name of the set of asset classes.
         - Relative: (str) the name of the asset or asset class of the relative view.
-        - Factor: (scalar) is the factor of the relative constraint.
+        - Factor: (float) is the factor of the relative constraint.
 
-    asset_classes : pd.DataFrame of shape (n_assets, n_cols)
+    asset_classes : DataFrame of shape (n_assets, n_cols)
         Asset's classes matrix, where n_assets is the number of assets and
         n_cols is the number of columns of the matrix where the first column
         is the asset list and the next columns are the different asset's
         classes sets.
 
-    returns : pd.DataFrame of shape (n_samples, n_assets)
+    returns : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
 
@@ -1063,7 +1082,7 @@ def entropy_pooling_views(
                  'Set': ['', '', '', '', '', '', '', ''],
                  'Position': ['BAC', 'BAC', 'BAC', 'BAC', 'BAC', 'BAC', 'BAC', 'BAC'],
                  'Sign': ['==', '>=', '>=', '==', '==', '==', '==', '=='],
-                 'Weight': [0.0006, 0.0008, 0.0008, 0.04, 0.0009, 0.7, 0.5, 4],
+                 'Return': [0.0006, 0.0008, 0.0008, 0.04, 0.0009, 0.7, 0.5, 4],
                  'Type Relative': ['', 'Assets', 'Classes', '', 'Assets', 'Assets', '', ''],
                  'Relative Set': ['', '', 'Class 2', '', '', '', '', ''],
                  'Relative': ['', 'TLT', 'Treasury', '', 'GOOGL', 'GOOGL', '', ''],
@@ -1417,17 +1436,17 @@ def entropy_pooling_views(
 
 
 def assets_clusters(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
 ):
     r"""
     Create asset classes based on hierarchical clustering.
@@ -1437,10 +1456,10 @@ def assets_clusters(
     returns : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
-    codependence : str, can be {'pearson', 'spearman', 'abs_pearson', 'abs_spearman', 'distance', 'mutual_info', 'tail' or 'custom_cov'}
+    codependence : str, optional
         The codependence or similarity matrix used to build the distance
         metric and clusters. The default is 'pearson'. Possible values are:
 
@@ -1457,7 +1476,7 @@ def assets_clusters(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    linkage : string, optional
+    linkage : str, optional
         Linkage method of hierarchical clustering, see `linkage <https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html?highlight=linkage#scipy.cluster.hierarchy.linkage>`_ for more details.
         The default is 'ward'. Possible values are:
 
@@ -1470,7 +1489,7 @@ def assets_clusters(
         - 'ward'.
         - 'DBHT'. Direct Bubble Hierarchical Tree.
 
-    opt_k_method : str
+    opt_k_method : str, optional
         Method used to calculate the optimum number of clusters.
         The default is 'twodiff'. Possible values are:
 
@@ -1484,7 +1503,7 @@ def assets_clusters(
     max_k : int, optional
         Max number of clusters used by the two difference gap statistic
         to find the optimal number of clusters. The default is 10.
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 
@@ -1585,7 +1604,10 @@ def assets_clusters(
     return clusters
 
 
-def hrp_constraints(constraints, asset_classes):
+def hrp_constraints(
+    constraints: pd.DataFrame,
+    asset_classes: pd.DataFrame,
+):
     r"""
     Create the upper and lower bounds constraints for hierarchical risk parity
     model.
@@ -1601,7 +1623,7 @@ def hrp_constraints(constraints, asset_classes):
         - Type: (str) can be: 'Assets', All Assets' and 'Each asset in a class'.
         - Position: (str) the name of the asset or asset class of the constraint.
         - Sign: (str) can be '>=' or '<='.
-        - Weight: (scalar) is the maximum or minimum weight of the absolute constraint.
+        - Weight: (float) is the maximum or minimum weight of the absolute constraint.
 
     asset_classes : DataFrame of shape (n_assets, n_cols)
         Asset's classes DataFrame, where n_assets is the number of assets and
@@ -1611,10 +1633,10 @@ def hrp_constraints(constraints, asset_classes):
 
     Returns
     -------
-    w_max : pd.Series
+    w_max : Series
         The upper bound of hierarchical risk parity weights constraints.
 
-    w_min : pd.Series
+    w_min : Series
         The lower bound of hierarchical risk parity weights constraints.
 
     Raises
@@ -1733,7 +1755,11 @@ def hrp_constraints(constraints, asset_classes):
     return w_max, w_min
 
 
-def risk_constraint(asset_classes, kind="vanilla", classes_col=None):
+def risk_constraint(
+    asset_classes: pd.DataFrame,
+    kind: str = "vanilla",
+    classes_col: str | int | None = None,
+):
     r"""
     Create the risk contribution constraint vector for the risk parity model.
 
@@ -1746,14 +1772,14 @@ def risk_constraint(asset_classes, kind="vanilla", classes_col=None):
         classes sets. It is only used when kind value is 'classes'. The default
         value is None.
 
-    kind : str
+    kind : str, optional
         Kind of risk contribution constraint vector. The default value is 'vanilla'.
         Possible values are:
 
         - 'vanilla': vector of equal risk contribution per asset.
         - 'classes': vector of equal risk contribution per class.
 
-    classes_col : str or int
+    classes_col : str or int, optional
         If value is str, it is the column name of the set of classes from
         asset_classes dataframe. If value is int, it is the column number of
         the set of classes from asset_classes dataframe. The default
@@ -1761,7 +1787,7 @@ def risk_constraint(asset_classes, kind="vanilla", classes_col=None):
 
     Returns
     -------
-    rb : nd-array
+    rb : np.ndarray
         The risk contribution constraint vector.
 
     Raises
@@ -1833,14 +1859,14 @@ def risk_constraint(asset_classes, kind="vanilla", classes_col=None):
 
 
 def connection_matrix(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    graph="MST",
-    walk_size=1,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    graph: str = "MST",
+    walk_size: int = 1,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
 ):
     r"""
     Create a connection matrix of walks of a specific size  based on :cite:`e-Cajas10` formula.
@@ -1850,10 +1876,10 @@ def connection_matrix(
     returns : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
-    codependence : str, can be {'pearson', 'spearman', 'abs_pearson', 'abs_spearman', 'distance', 'mutual_info', 'tail' or 'custom_cov'}
+    codependence : str, optional
         The codependence or similarity matrix used to build the distance
         metric and clusters. The default is 'pearson'. Possible values are:
 
@@ -1870,7 +1896,7 @@ def connection_matrix(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    graph : string, optional
+    graph : str, optional
         Graph used to build the adjacency matrix. The default is 'MST'.
         Possible values are:
 
@@ -1879,7 +1905,7 @@ def connection_matrix(
 
     walk_size : int, optional
         Size of the walk represented by the adjacency matrix. The default is 1.
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 
@@ -1968,14 +1994,14 @@ def connection_matrix(
 
 
 def centrality_vector(
-    returns,
-    measure="Degree",
-    custom_cov=None,
-    codependence="pearson",
-    graph="MST",
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
+    returns: pd.DataFrame,
+    measure: str = "Degree",
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    graph: str = "MST",
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
 ):
     r"""
     Create a centrality vector from the adjacency matrix of an asset network based on :cite:`e-Cajas10` formula.
@@ -1997,10 +2023,10 @@ def centrality_vector(
         - 'Subgraph': Subgraph centrality. See more in `subgraph_centrality <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.subgraph_centrality.html#subgraph-centrality>`_.
         - 'Laplacian': Laplacian centrality. See more in `laplacian_centrality <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.laplacian_centrality.html#laplacian-centrality>`_.
 
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
-    codependence : str, can be {'pearson', 'spearman', 'abs_pearson', 'abs_spearman', 'distance', 'mutual_info', 'tail' or 'custom_cov'}
+    codependence : str, optional
         The codependence or similarity matrix used to build the distance
         metric and clusters. The default is 'pearson'. Possible values are:
 
@@ -2017,14 +2043,14 @@ def centrality_vector(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    graph : string, optional
+    graph : str, optional
         Graph used to build the adjacency matrix. The default is 'MST'.
         Possible values are:
 
         - 'MST': Minimum Spanning Tree.
         - 'TMFG': Plannar Maximally Filtered Graph.
 
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 
@@ -2100,17 +2126,17 @@ def centrality_vector(
 
 
 def clusters_matrix(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
 ):
     r"""
     Creates an adjacency matrix that represents the clusters from the hierarchical
@@ -2121,10 +2147,10 @@ def clusters_matrix(
     returns : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
-    codependence : str, can be {'pearson', 'spearman', 'abs_pearson', 'abs_spearman', 'distance', 'mutual_info', 'tail' or 'custom_cov'}
+    codependence : str, optional
         The codependence or similarity matrix used to build the distance
         metric and clusters. The default is 'pearson'. Possible values are:
 
@@ -2141,7 +2167,7 @@ def clusters_matrix(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    linkage : string, optional
+    linkage : str, optional
         Linkage method of hierarchical clustering, see `linkage <https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html?highlight=linkage#scipy.cluster.hierarchy.linkage>`_ for more details.
         The default is 'ward'. Possible values are:
 
@@ -2154,7 +2180,7 @@ def clusters_matrix(
         - 'ward'.
         - 'DBHT'. Direct Bubble Hierarchical Tree.
 
-    opt_k_method : str
+    opt_k_method : str, optional
         Method used to calculate the optimum number of clusters.
         The default is 'twodiff'. Possible values are:
 
@@ -2168,7 +2194,7 @@ def clusters_matrix(
     max_k : int, optional
         Max number of clusters used by the two difference gap statistic
         to find the optimal number of clusters. The default is 10.
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 
@@ -2188,7 +2214,7 @@ def clusters_matrix(
 
     Returns
     -------
-    A_c : ndarray
+    A_c : np.ndarray
         Adjacency matrix of clusters.
 
     Raises
@@ -2244,15 +2270,15 @@ def clusters_matrix(
 
 
 def average_centrality(
-    returns,
-    w,
-    measure="Degree",
-    custom_cov=None,
-    codependence="pearson",
-    graph="MST",
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    measure: str = "Degree",
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    graph: str = "MST",
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
 ):
     r"""
     Calculates the average centrality of assets of the portfolio based on :cite:`e-Cajas10` formula.
@@ -2276,7 +2302,7 @@ def average_centrality(
         - 'Subgraph': Subgraph centrality. See more in `subgraph_centrality <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.subgraph_centrality.html#subgraph-centrality>`_.
         - 'Laplacian': Laplacian centrality. See more in `laplacian_centrality <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.laplacian_centrality.html#laplacian-centrality>`_.
 
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
     codependence : str, optional
@@ -2296,14 +2322,14 @@ def average_centrality(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    graph : string, optional
+    graph : str, optional
         Graph used to build the adjacency matrix. The default is 'MST'.
         Possible values are:
 
         - 'MST': Minimum Spanning Tree.
         - 'TMFG': Plannar Maximally Filtered Graph.
 
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 
@@ -2370,15 +2396,15 @@ def average_centrality(
 
 
 def connected_assets(
-    returns,
-    w,
-    custom_cov=None,
-    codependence="pearson",
-    graph="MST",
-    walk_size=1,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    graph: str = "MST",
+    walk_size: int = 1,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
 ):
     r"""
     Calculates the percentage invested in connected assets of the portfolio based on :cite:`e-Cajas10` formula.
@@ -2390,7 +2416,7 @@ def connected_assets(
         observations and n_assets is the number of assets.
     w : DataFrame or Series of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
     codependence : str, optional
@@ -2410,7 +2436,7 @@ def connected_assets(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    graph : string, optional
+    graph : str, optional
         Graph used to build the adjacency matrix. The default is 'MST'.
         Possible values are:
 
@@ -2419,7 +2445,7 @@ def connected_assets(
 
     walk_size : int, optional
         Size of the walk represented by the adjacency matrix. The default is 1.
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 
@@ -2488,18 +2514,18 @@ def connected_assets(
 
 
 def related_assets(
-    returns,
-    w,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
 ):
     r"""
     Calculates the percentage invested in related assets based of the portfolio on :cite:`e-Cajas11` formula.
@@ -2511,10 +2537,10 @@ def related_assets(
         observations and n_assets is the number of assets.
     w : DataFrame or Series of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
-    custom_cov : DataFrame or None, optional
+    custom_cov : DataFrame, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
-    codependence : str, can be {'pearson', 'spearman', 'abs_pearson', 'abs_spearman', 'distance', 'mutual_info', 'tail' or 'custom_cov'}
+    codependence : str, optional
         The codependence or similarity matrix used to build the distance
         metric and clusters. The default is 'pearson'. Possible values are:
 
@@ -2531,7 +2557,7 @@ def related_assets(
         - 'tail': lower tail dependence index matrix. Dissimilarity formula :math:`D_{i,j} = -\log{\lambda_{i,j}}`.
         - 'custom_cov': use custom correlation matrix based on the custom_cov parameter. Distance formula: :math:`D_{i,j} = \sqrt{0.5(1-\rho^{pearson}_{i,j})}`.
 
-    linkage : string, optional
+    linkage : str, optional
         Linkage method of hierarchical clustering, see `linkage <https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html?highlight=linkage#scipy.cluster.hierarchy.linkage>`_ for more details.
         The default is 'ward'. Possible values are:
 
@@ -2544,7 +2570,7 @@ def related_assets(
         - 'ward'.
         - 'DBHT'. Direct Bubble Hierarchical Tree.
 
-    opt_k_method : str
+    opt_k_method : str, optional
         Method used to calculate the optimum number of clusters.
         The default is 'twodiff'. Possible values are:
 
@@ -2558,7 +2584,7 @@ def related_assets(
     max_k : int, optional
         Max number of clusters used by the two difference gap statistic
         to find the optimal number of clusters. The default is 10.
-    bins_info: int or str
+    bins_info : int or str, optional
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
 

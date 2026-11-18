@@ -7,14 +7,17 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import matplotlib.dates as mdates
-import matplotlib.lines as mlines
-import matplotlib.ticker as mticker
-from matplotlib import colors
-from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
 import scipy.stats as st
 import scipy.cluster.hierarchy as hr
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
+from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
+from matplotlib.ticker import FixedLocator
+from matplotlib.lines import Line2D
+from matplotlib.dates import AutoDateLocator, DateFormatter
+from sklearn.neighbors import KernelDensity
 from scipy.spatial.distance import squareform
+from scipy.linalg import cholesky, solve_triangular
+from typing import Literal
 import networkx as nx
 import riskfolio.src.RiskFunctions as rk
 import riskfolio.src.AuxFunctions as af
@@ -40,6 +43,8 @@ __all__ = [
     "plot_clusters_network",
     "plot_clusters_network_allocation",
     "plot_BrinsonAttribution",
+    "plot_prior_posterior",
+    "plot_joint_kde",
 ]
 
 rm_names = [
@@ -104,6 +109,7 @@ rmeasures = [
     "UCI",
 ]
 
+ArrayLike = np.ndarray | pd.DataFrame | pd.Series
 
 def plot_series(returns, w, cmap="tab20", n_colors=20, height=6, width=10, ax=None):
     r"""
@@ -205,8 +211,8 @@ def plot_series(returns, w, cmap="tab20", n_colors=20, height=6, width=10, ax=No
 
         ax.plot(index, prices, "-", label=labels[i])
 
-    ax.xaxis.set_major_locator(mdates.AutoDateLocator(tz=None, minticks=5, maxticks=10))
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    ax.xaxis.set_major_locator(AutoDateLocator(tz=None, minticks=5, maxticks=10))
+    ax.xaxis.set_major_formatter(DateFormatter("%Y-%m"))
 
     ticks_loc = ax.get_yticks().tolist()
     ax.set_yticks(ax.get_yticks().tolist())
@@ -600,12 +606,12 @@ def plot_frontier(
         ]
 
         if isinstance(c, str):
-            colormap = np.array(colors.to_rgba(c)).reshape(1, -1)
+            colormap = np.array(to_rgba(c)).reshape(1, -1)
         elif c is None:
-            colormap = np.array(colors.to_rgba("red")).reshape(1, -1)
+            colormap = np.array(to_rgba("red")).reshape(1, -1)
 
         elif isinstance(c, list):
-            colormap = [list(colors.to_rgba(i)) for i in c]
+            colormap = [list(to_rgba(i)) for i in c]
             colormap = np.array(colormap)
 
         if len(label) != colormap.shape[0]:
@@ -2303,7 +2309,7 @@ def plot_range(
     # Func to draw line segment
     def newline(p1, p2, color="black"):
         ax = fig.gca()
-        l = mlines.Line2D([p1[0], p2[0]], [p1[1], p2[1]], color=color)
+        l = Line2D([p1[0], p2[0]], [p1[1], p2[1]], color=color)
         ax.add_line(l)
         return l
 
@@ -2585,8 +2591,8 @@ def plot_drawdown(
 
     ymin = np.min(DD) * 1.5
 
-    locator = mdates.AutoDateLocator(minticks=5, maxticks=10)
-    formatter = mdates.DateFormatter("%Y-%m")
+    locator = AutoDateLocator(minticks=5, maxticks=10)
+    formatter = DateFormatter("%Y-%m")
     for i in axes:
         i.clear()
         i.plot(index, data[j], "-", color=color1[j])
@@ -2752,7 +2758,7 @@ def plot_table(
         "Conditional Value at Risk (CVaR) (2)",
         "Entropic Value at Risk (EVaR) (2)",
         "Tail Gini of Losses (TG) (2)",
-        "Relativistic Value at Risk (RLVaR ) (2)",
+        "Relativistic Value at Risk (RLVaR) (2)",
         "Worst Realization (2)",
         "Skewness",
         "Kurtosis",
@@ -3292,7 +3298,7 @@ def plot_clusters(
             ax=ax1,
         )
         hr.set_link_color_palette(None)
-        ax1.xaxis.set_major_locator(mticker.FixedLocator(np.arange(codep.shape[0])))
+        ax1.xaxis.set_major_locator(FixedLocator(np.arange(codep.shape[0])))
         ax1.set_xticklabels(labels[permutation], rotation=90, ha="center")
 
         if show_clusters is True:
@@ -3339,7 +3345,7 @@ def plot_clusters(
         )
         hr.set_link_color_palette(None)
 
-        ax2.xaxis.set_major_locator(mticker.FixedLocator(np.arange(codep.shape[0])))
+        ax2.xaxis.set_major_locator(FixedLocator(np.arange(codep.shape[0])))
         ax2.set_xticklabels(labels[permutation], rotation=90, ha="center")
         ax2.set_ylim(ax2.get_ylim()[::-1])
 
@@ -5118,5 +5124,541 @@ def plot_BrinsonAttribution(
             fig.set_layout_engine(layout="constrained")
         except Exception as e:
             print(f"An error occurred: {e}")
+
+    return ax
+
+
+def plot_prior_posterior(
+    returns,
+    prior=None,
+    posterior=None,
+    alpha=0.05,
+    kappa=0.30,
+    solver="CLARABEL",
+    bins=50,
+    height=10,
+    width=11,
+    height_ratios=[5,3],
+    ax=None,
+):
+    r"""
+    Create a histogram of prior and posterior returns with a table with risk
+    measures that can be stressed using entropy pooling approach.
+
+    Parameters
+    ----------
+    returns : array_like of shape (n_samples, n_assets)
+        Assets returns DataFrame, where n_samples is the number of
+        observations and n_assets is the number of assets.
+    prior : array_like, optional
+        Prior probability of each scenario, must have Tx1 size.
+    posterior : array_like, optional
+        Posterior probability of each scenario, must have Tx1 size.
+    alpha : float, optional
+        Significance level of VaR, CVaR, EVaR, RLVaR and Tail Gini. The default is 0.05.
+    kappa : float, optional
+        Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
+    solver: str, optional
+        Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
+        The default value is 'CLARABEL'.
+    bins : float, optional
+        Number of bins of the histogram. The default is 50.
+    height : float, optional
+        Height of the image in inches. The default is 10.
+    width : float, optional
+        Width of the image in inches. The default is 11.
+    height_ratios : list or ndarray
+        Defines the relative heights of the rows. Each row gets a relative
+        height of height_ratios[i] / sum(height_ratios). The default value is
+        [5,3].
+    ax : matplotlib axis, optional
+        If provided, plot on this axis. The default is None.
+
+    Raises
+    ------
+    ValueError
+        When the value cannot be calculated.
+
+    Returns
+    -------
+    ax : matplotlib axis.
+        Returns the Axes object with the plot for further tweaking.
+
+    Example
+    -------
+    ::
+
+        ax = rp.plot_prior_posterior(returns=Y,
+                                     prior=prior,
+                                     posterior=posterior,
+                                     alpha=0.05,
+                                     kappa=0.30,
+                                     solver="CLARABEL",
+                                     bins=50,
+                                     height=10,
+                                     width=11,
+                                     height_ratios=[5,3],
+                                     ax=None)
+
+    .. image:: ../images/PriorPosterior.png
+
+
+    """
+
+    if not isinstance(returns, pd.DataFrame):
+        raise TypeError("returns must be a DataFrame")
+
+    if ax is None:
+        fig = plt.gcf()
+        ax = fig.gca()
+        ax.axis("off")
+        gs = GridSpec(nrows=2, ncols=1, figure=fig, height_ratios=height_ratios)
+        axes = []
+        axes.append(fig.add_subplot(gs[0]))
+        axes.append(fig.add_subplot(gs[1]))
+        fig.set_figwidth(width)
+        fig.set_figheight(height)
+    else:
+        if isinstance(ax, plt.Axes):
+            ax.axis("off")
+            fig = ax.get_figure()
+            if hasattr(ax, "get_subplotspec"):
+                subplot_spec = ax.get_subplotspec()
+                gs0 = subplot_spec.get_gridspec()
+                gs = GridSpecFromSubplotSpec(
+                    nrows=2, ncols=1, height_ratios=height_ratios, subplot_spec=gs0[0]
+                )
+            else:
+                gs = GridSpec(nrows=2, ncols=1, figure=fig, height_ratios=height_ratios)
+            axes = []
+            axes.append(fig.add_subplot(gs[0]))
+            axes.append(fig.add_subplot(gs[1]))
+        else:
+            raise TypeError("ax must be a matplotlib axes object")
+
+    a = np.array(returns, ndmin=2)
+
+    axes[0].set_title("Prior vs Posterior Returns Histogram")
+    n, bins1, patches = axes[0].hist(
+        a, int(bins), weights=prior, density=1, edgecolor="tab:blue", color="tab:blue", alpha=0.7, label='Prior Returns Distribution'
+    )
+
+    n2, bins2, patches2 = axes[0].hist(
+        a, int(bins), weights=posterior, density=1, edgecolor="orange", color="orange", alpha=0.5, label='Posterior Returns Distribution'
+    )
+
+    factor = (np.max(a) - np.min(a)) / bins
+
+    axes[0].xaxis.set_major_locator(plt.AutoLocator())
+    ticks_loc = axes[0].get_xticks().tolist()
+    ticks_loc = [round(i, 8) for i in ticks_loc]
+    ticks_loc = ticks_loc + [-i for i in ticks_loc[::-1]]
+    ticks_loc = list(set(ticks_loc))
+    ticks_loc.sort()
+    axes[0].set_xticks(np.array(ticks_loc))
+    axes[0].set_xticklabels(["{:3.2%}".format(x) for x in ticks_loc])
+    ticks_loc = axes[0].get_yticks().tolist()
+    axes[0].set_yticks(axes[0].get_yticks())
+    axes[0].set_yticklabels(["{:3.2%}".format(x * factor) for x in ticks_loc])
+    axes[0].legend(loc="upper right")  # , fontsize = 'x-small')
+    axes[0].grid(linestyle=":")
+    axes[0].set_ylabel("Probability Density")
+
+    data = rk.indicators_prior_posterior(
+        returns,
+        prior=prior,
+        posterior=posterior,
+        alpha=alpha,
+        kappa=kappa,
+        solver=solver,
+        )
+    data = data.to_numpy()
+
+    axes[1].set_axis_off()
+    axes[1].axis("tight")
+    axes[1].axis("off")
+
+    colLabels = ["Indicators", "Prior", "Posterior"]
+    colWidths = [0.85, 0.275, 0.275]
+    rowHeight = 0.07
+
+    table = axes[1].table(
+        cellText=data,
+        colLabels=colLabels,
+        colWidths=colWidths,
+        cellLoc="center",
+        loc="upper left",
+        bbox=[0, 0, 1, 1],
+    )
+
+    table.auto_set_font_size(False)
+
+    cellDict = table.get_celld()
+    k = 1
+
+    nrows, ncols = data.shape
+    rowHeight = 1 / nrows
+
+    for i in range(0, ncols):
+        cellDict[(0, i)].set_text_props(weight="semibold", color="white", size="x-large")
+        cellDict[(0, i)].set_facecolor("tab:blue")
+        cellDict[(0, i)].set_edgecolor("white")
+        cellDict[(0, i)].set_height(rowHeight)
+        for j in range(1, nrows + 1):
+            cellDict[(j, 0)].set_text_props(
+                weight="medium", color="black", size="x-large", ha="left"
+            )
+            cellDict[(j, i)].set_text_props(color="black", size="x-large")
+            cellDict[(j, 0)].set_edgecolor("white")
+            cellDict[(j, i)].set_edgecolor("white")
+            if k % 2 != 0:
+                cellDict[(j, 0)].set_facecolor("whitesmoke")
+                cellDict[(j, i)].set_facecolor("whitesmoke")
+            if j in [6, 20]:
+                cellDict[(j, 0)].set_facecolor("white")
+                cellDict[(j, i)].set_facecolor("white")
+            k += 1
+
+            cellDict[(j, i)].set_height(rowHeight)
+
+    for i in range(1, ncols):
+        for j in range(1, nrows+1):
+            text = cellDict[(j, i)].get_text().get_text()
+            value = float(text)
+            if j in [3,4]:
+                cellDict[(j, i)].get_text().set_text(f"{value:.4}")
+            else:
+                cellDict[(j, i)].get_text().set_text(f"{value:.4%}")
+
+    return ax
+
+
+def plot_joint_kde(
+    returns: pd.DataFrame,
+    prior: ArrayLike | None = None,
+    posterior: ArrayLike | None = None,
+    thresh: float = 0.05,
+    levels: int = 6,
+    kernel: str = 'gaussian',
+    bw_method: float | Literal["scott", "silverman"] = 'scott',
+    n_grid: int = 200,
+    color_prior: str = 'tab:blue',
+    color_posterior: str = 'tab:orange',
+    cmap_prior: str = 'Blues',
+    cmap_posterior: str = 'Oranges',
+    width: int = 10,
+    height: int = 8,
+    width_ratios: list = [4,1],
+    height_ratios: list = [1,4],
+    ax: plt.Axes | None = None,
+    ):
+    r"""
+    Create a joint kernel density estimation plot of prior and posterior
+    returns with marginal densities.
+
+    Parameters
+    ----------
+    returns : array_like
+        Assets returns DataFrame, must have Tx2 size.
+    prior : array_like, optional
+        Prior probability of each scenario, must have Tx1 size.
+    posterior : array_like, optional
+        Posterior probability of each scenario, must have Tx1 size.
+    thresh : float, optional
+        Threshold of probabilities that will be considered in the marginals and
+        join plots. The default is 0.05.
+    levels : int, optional
+        Number of levels of the joint density plot. The default is 6.
+    kernel: {'gaussian', 'tophat', 'epanechnikov', 'exponential', 'linear', \
+                 'cosine'}, optional
+        The kernel to use. The default value is 'gaussian'.
+    bw_method : float or {"scott", "silverman"}, optional
+        The bandwidth of the kernel. If bandwidth is a float, it defines the
+        bandwidth of the kernel. If bandwidth is a string, one of the estimation
+        methods is implemented. The default is 'scott'.
+    n_grid : int, optional
+        Number of points to simulate the marginals and join density. The default is 200.
+    color_prior : cmap, optional
+        Color of contour of levels of the density density of prior joint distribution.
+        The default is 'tab:blue'.
+    color_posterior : cmap, optional
+        Color of contour of levels of the density density of posterior joint distribution.
+        The default is 'tab:orange'.
+    cmap_prior : cmap, optional
+        Color used to build the colorscale that represent the levels of the density of prior joint distribution.
+        The default is 'Blues'.
+    cmap_posterior : cmap, optional
+        Color used to build the colorscale that represent the levels of the density density of posterior joint distribution.
+        The default is 'Orange'.
+    width_ratios : list, optional
+        Defines the relative width of the columns. Each column gets a relative
+        width of width_ratios[i] / sum(width_ratios). The default value is
+        [4,1].
+    height_ratios : list, optional
+        Defines the relative heights of the rows. Each row gets a relative
+        height of height_ratios[i] / sum(height_ratios). The default value is
+        [1,4].
+    width : float, optional
+        Width of the image in inches. The default is 8.
+    height : float, optional
+        Height of the image in inches. The default is 10.
+    ax : matplotlib axis, optional
+        If provided, plot on this axis. The default is None.
+
+    Raises
+    ------
+    ValueError
+        When the value cannot be calculated.
+
+    Returns
+    -------
+    ax : matplotlib axis.
+        Returns the Axes object with the plot for further tweaking.
+
+    Example
+    -------
+    ::
+
+        ax = rp.plot_joint_kde(returns=Y,
+                               prior=None,
+                               posterior=None,
+                               thresh=0.05,
+                               levels=10,
+                               kernel='gaussian',
+                               bw_method='scott',
+                               ax=None)
+
+    .. image:: ../images/JointKDE.png
+
+
+    """
+
+    if ax is None:
+        fig = plt.gcf()
+        ax = fig.gca()
+        ax.axis("off")
+        gs = GridSpec(nrows=2, ncols=2, figure=fig, width_ratios=width_ratios, height_ratios=height_ratios, hspace=0.05,
+        wspace=0.05)
+        axes = []
+        axes.append(fig.add_subplot(gs[0, 0]))
+        axes.append(fig.add_subplot(gs[1, 0], sharex=axes[0]))
+        axes.append(fig.add_subplot(gs[1, 1], sharey=axes[1]))
+        fig.set_figwidth(width)
+        fig.set_figheight(height)
+    else:
+        if isinstance(ax, plt.Axes):
+            ax.axis("off")
+            fig = ax.get_figure()
+            if hasattr(ax, "get_subplotspec"):
+                subplot_spec = ax.get_subplotspec()
+                gs0 = subplot_spec.get_gridspec()
+                gs = GridSpecFromSubplotSpec(
+                    nrows=2, ncols=2, width_ratios=width_ratios, height_ratios=height_ratios, hspace=0.05,
+                    wspace=0.05, subplot_spec=gs0[0]
+                )
+            else:
+                gs = GridSpec(nrows=2, ncols=2, figure=fig, height_ratios=height_ratios)
+            axes = []
+            axes.append(fig.add_subplot(gs[0, 0]))
+            axes.append(fig.add_subplot(gs[1, 0], sharex=axes[0]))
+            axes.append(fig.add_subplot(gs[1, 1], sharey=axes[1]))
+
+        else:
+            raise TypeError("ax must be a matplotlib axes object")
+
+    a = np.array(returns, ndmin=2)
+    if a.shape[0] == 2 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 2 and a.shape[1] > 2:
+        raise ValueError("returns must have Tx2 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    if isinstance(bw_method, (int, float)) and bw_method <= 0:
+        raise ValueError("bw_method must be positive.")
+
+    cols = returns.columns.tolist()
+
+    x_ = a[:,0].flatten()
+    y_ = a[:,1].flatten()
+
+    prior_ = np.array(prior).flatten()
+    posterior_ = np.array(posterior).flatten()
+
+    xmin, xmax = x_.min(), x_.max()
+    ymin, ymax = y_.min(), y_.max()
+
+    xmargin = 0.15 * (xmax - xmin)
+    ymargin = 0.15 * (ymax - ymin)
+
+    xmin -= xmargin
+    xmax += xmargin
+
+    ymin -= ymargin
+    ymax += ymargin
+
+    # Colormaps
+    def truncate_colormap(cmap_name, minval=0.35, maxval=0.80, n=256):
+        cmap = plt.get_cmap(cmap_name)
+        new_colors = cmap(np.linspace(minval, maxval, n))
+        return LinearSegmentedColormap.from_list(
+            f'truncated_{cmap_name}',
+            new_colors
+        )
+
+    cmap_prior_ = truncate_colormap(
+        cmap_prior,
+        minval=0.35,
+        maxval=0.9
+    )
+
+    cmap_posterior_ = truncate_colormap(
+        cmap_posterior,
+        minval=0.2,
+        maxval=0.8
+    )
+
+    # KDE functions
+    def weighted_kde_1d(data, weights, grid, kernel='gaussian', bw_method='scott'):
+
+        kde_scipy = st.gaussian_kde(
+            data,
+            bw_method=bw_method,
+            weights=weights
+        )
+
+        # Extract actual bandwidth
+        bandwidth = np.sqrt(kde_scipy.covariance[0, 0])
+
+        kde = KernelDensity(bandwidth=bandwidth,
+                            kernel=kernel,
+                            # algorithm='ball_tree'
+                            )
+
+        kde.fit(X=data.reshape((-1,1), order='F'),
+                sample_weight=weights)
+
+        Z = np.exp(kde.score_samples(grid.reshape((-1,1), order='F'))).flatten()
+
+        return Z
+
+    def weighted_kde_2d(x, y, weights, X, Y, kernel='gaussian', bw_method='scott'):
+        if kernel == 'gaussian':
+            kde = st.gaussian_kde(
+                np.vstack([x, y]),
+                bw_method=bw_method,
+                weights=weights
+            )
+            Z = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape)
+        else:
+            data = np.vstack([x, y])
+            grid = np.vstack([X.ravel(), Y.ravel()])
+
+            kde_scipy = st.gaussian_kde(
+                data,
+                bw_method=bw_method,
+                weights=weights
+            )
+
+            L = cholesky(kde_scipy.covariance, lower=True)
+            data_white = solve_triangular(L, data, lower=True).T
+            grid_white = solve_triangular(L, grid, lower=True).T
+
+            kde = KernelDensity(bandwidth=1,
+                                kernel=kernel,
+                                )
+            kde.fit(data_white, sample_weight=weights)
+
+            Z = (np.exp(kde.score_samples(grid_white) - np.log(np.diag(L)).sum())).reshape(X.shape)
+
+        return Z
+
+    # Evaluation grids
+    x_grid = np.linspace(xmin, xmax, n_grid)
+    y_grid = np.linspace(ymin, ymax, n_grid)
+    X_, Y_ = np.meshgrid(x_grid, y_grid)
+
+    # Marginal KDEs
+    kx_prior = weighted_kde_1d(x_, prior_, x_grid, kernel=kernel, bw_method=bw_method)
+    ky_prior = weighted_kde_1d(y_, prior_, y_grid, kernel=kernel, bw_method=bw_method)
+
+    kx_post = weighted_kde_1d(x_, posterior_, x_grid, kernel=kernel, bw_method=bw_method)
+    ky_post = weighted_kde_1d(y_, posterior_, y_grid, kernel=kernel, bw_method=bw_method)
+
+    # Joint KDEs
+    Z_prior = weighted_kde_2d(x_, y_, prior_, X_, Y_, kernel=kernel, bw_method=bw_method)
+    Z_post = weighted_kde_2d(x_, y_, posterior_, X_, Y_,kernel=kernel, bw_method=bw_method)
+
+    # Top marginal: x
+    axes[0].fill_between(x_grid, kx_post, color=color_posterior, alpha=0.2)
+    axes[0].plot(x_grid, kx_post, color=color_posterior, linewidth=0.8)
+    axes[0].fill_between(x_grid, kx_prior, color=color_prior, alpha=0.2)
+    axes[0].plot(x_grid, kx_prior, color=color_prior, linewidth=0.8)
+
+    # Right marginal: y
+    axes[2].fill_betweenx(y_grid, ky_post, color=color_posterior, alpha=0.2)
+    axes[2].plot(ky_post, y_grid, color=color_posterior, linewidth=0.8)
+    axes[2].fill_betweenx(y_grid, ky_prior, color=color_prior, alpha=0.2)
+    axes[2].plot(ky_prior, y_grid, color=color_prior, linewidth=0.8)
+
+    # Joint KDE contours
+    contour_levels = np.linspace(thresh * Z_post.max(), Z_post.max(), levels)
+    axes[1].contourf(X_, Y_, Z_post, levels=contour_levels, cmap=cmap_posterior_, alpha=0.5, extend='neither')
+    axes[1].contour(X_, Y_, Z_post, levels=contour_levels, colors=color_posterior, linewidths=0.5, alpha=0.8, label='Posterior Density')
+
+    contour_levels = np.linspace(thresh * Z_prior.max(), Z_prior.max(), levels)
+    axes[1].contourf(X_, Y_, Z_prior, levels=contour_levels, cmap=cmap_prior_, alpha=0.5, extend='neither')
+    axes[1].contour(X_, Y_, Z_prior, levels=contour_levels, colors=color_prior, linewidths=0.5, alpha=0.8, label='Prior Density')
+
+    # Axes formatting
+    axes[1].set_xlim(xmin, xmax)
+    axes[1].set_ylim(ymin, ymax)
+    axes[1].grid(True, alpha=0.3, linestyle='--')
+
+    axes[1].set_xlabel(cols[0])
+    axes[1].set_ylabel(cols[1])
+
+    # Marginal axes
+    axes[0].set_xlim(xmin, xmax)
+    axes[2].set_ylim(ymin, ymax)
+
+    axes[0].tick_params(axis='x', labelbottom=False)
+    axes[2].tick_params(axis='y', labelleft=False)
+
+    axes[0].get_yaxis().set_visible(False)
+    axes[0].set_ylim(0)
+    axes[0].spines['right'].set_visible(False)
+    axes[0].spines['left'].set_visible(False)
+    axes[0].spines['top'].set_visible(False)
+    axes[0].spines['bottom'].set_zorder(0)
+
+    axes[2].get_xaxis().set_visible(False)
+    axes[2].set_xlim(0)
+    axes[2].spines['right'].set_visible(False)
+    axes[2].spines['bottom'].set_visible(False)
+    axes[2].spines['top'].set_visible(False)
+    axes[2].spines['left'].set_zorder(0)
+
+    # Legend
+    legend_elements = [
+        Line2D(
+            [0], [0],
+            color=color_prior,
+            linewidth=1,
+            alpha=0.6,
+            label='Prior Density'
+        ),
+        Line2D(
+            [0], [0],
+            color=color_posterior,
+            linewidth=1,
+            alpha=0.6,
+            label='Posterior Density'
+        )
+    ]
+    axes[1].legend(handles=legend_elements, loc='upper right')
+
+    title = ('Joint KDE using ' + kernel.capitalize() + ' Kernel')
+    axes[0].set_title(title)
 
     return ax

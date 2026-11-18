@@ -1456,6 +1456,15 @@ def augmented_black_litterman(
     if w.shape[0] > 1 and w.shape[1] > 1:
         raise TypeError("w must be a column DataFrame")
 
+    if all(i is None for i in (P, Q, P_f, Q_f)):
+        raise ValueError("At least one pair (P, Q) or (P_f, Q_f) must be provided.")
+
+    if (P is None) != (Q is None):
+        raise ValueError("P and Q must be provided together.")
+
+    if (P_f is None) != (Q_f is None):
+        raise ValueError("P_f and Q_f must be provided together.")
+
     assets = X.columns.tolist()
     N = len(assets)
 
@@ -1504,17 +1513,17 @@ def augmented_black_litterman(
             PI_a_ = mu_vstack - rf
 
     elif P is not None and Q is not None and P_f is not None and Q_f is not None:
-        P = np.array(P, ndmin=2)
-        Q = np.array(Q, ndmin=2)
-        P_f = np.array(P_f, ndmin=2)
-        Q_f = np.array(Q_f, ndmin=2)
-        zeros_1 = np.zeros((P_f.shape[0], S.shape[1]))
-        zeros_2 = np.zeros((P.shape[0], S_f.shape[1]))
-        P_a = np.bmat([[P, zeros_2], [zeros_1, P_f]])
-        Q_a = np.vstack((Q, Q_f))
+        P_ = np.array(P, ndmin=2)
+        Q_ = np.array(Q, ndmin=2)
+        P_f_ = np.array(P_f, ndmin=2)
+        Q_f_ = np.array(Q_f, ndmin=2)
+        zeros_1 = np.zeros((P_f_.shape[0], S.shape[1]))
+        zeros_2 = np.zeros((P_.shape[0], S_f.shape[1]))
+        P_a = np.bmat([[P_, zeros_2], [zeros_1, P_f_]])
+        Q_a = np.vstack((Q_, Q_f_))
 
-        Omega = np.array(np.diag(np.diag(P @ (tau * S) @ P.T)), ndmin=2)
-        Omega_f = np.array(np.diag(np.diag(P_f @ (tau * S_f) @ P_f.T)), ndmin=2)
+        Omega = np.array(np.diag(np.diag(P_ @ (tau * S) @ P_.T)), ndmin=2)
+        Omega_f = np.array(np.diag(np.diag(P_f_ @ (tau * S_f) @ P_f_.T)), ndmin=2)
         zeros_3 = np.zeros((Omega.shape[0], Omega_f.shape[0]))
         Omega_a = np.bmat([[Omega, zeros_3], [zeros_3.T, Omega_f]])
 
@@ -1681,10 +1690,10 @@ def black_litterman_bayesian(
     assets = X.columns.tolist()
 
     if B is not None:
-        B = np.array(B, ndmin=2)
+        B_ = np.array(B, ndmin=2)
         if const is True:
-            alpha = B[:, :1]
-            B = B[:, 1:]
+            alpha = B_[:, :1]
+            B_ = B_[:, 1:]
 
     mu_f = np.array(mean_vector(F, method=method_mu, **dict_mu), ndmin=2)
     mu_f = (mu_f - rf).T
@@ -1692,28 +1701,32 @@ def black_litterman_bayesian(
     tau = 1 / X.shape[0]
 
     S_f = np.array(covar_matrix(F, method=method_cov, **dict_cov), ndmin=2)
-    S = B @ S_f @ B.T
+    S = B_ @ S_f @ B_.T
 
     D = X.to_numpy() - F @ B.T
     D = np.diag(D.var())
     S = S + D
 
-    Omega_f = np.array(np.diag(np.diag(P_f @ (tau * S_f) @ P_f.T)), ndmin=2)
+    P_f_ = np.array(P_f, ndmin=2)
+    Q_f_ = np.array(Q_f, ndmin=2)
 
-    S_hat = inv(inv(S_f) + P_f.T @ inv(Omega_f) @ P_f)
+    Omega_f = np.array(np.diag(np.diag(P_f_ @ (tau * S_f) @ P_f_.T)), ndmin=2)
 
-    Pi_hat = S_hat @ (inv(S_f) @ mu_f + P_f.T @ inv(Omega_f) @ Q_f)
+    S_hat = inv(inv(S_f) + P_f_.T @ inv(Omega_f) @ P_f_)
 
-    S_blb = inv(inv(S) - inv(S) @ B @ inv(inv(S_hat) + B.T @ inv(S) @ B) @ B.T @ inv(S))
+    Pi_hat = S_hat @ (inv(S_f) @ mu_f + P_f_.T @ inv(Omega_f) @ Q_f_)
+
+    S_blb = inv(inv(S) - inv(S) @ B_ @ inv(inv(S_hat) + B_.T @ inv(S) @ B_) @ B_.T @ inv(S))
 
     Pi_blb = (
-        S_blb @ inv(S) @ B @ inv(inv(S_hat) + B.T @ inv(S) @ B) @ inv(S_hat) @ Pi_hat
+        S_blb @ inv(S) @ B_ @ inv(inv(S_hat) + B_.T @ inv(S) @ B_) @ inv(S_hat) @ Pi_hat
     )
 
     mu = Pi_blb + rf
 
     if const is True:
         mu = mu + alpha
+
     mu = mu.T
     cov = S_blb
     w = inv(delta * cov) @ Pi_blb
@@ -1726,11 +1739,13 @@ def black_litterman_bayesian(
 
 
 def entropy_pooling(
-    X: pd.DataFrame,
-    P_eq: np.ndarray | None = None,
-    Q_eq: np.ndarray | None = None,
-    P_in: np.ndarray | None = None,
-    Q_in: np.ndarray | None = None,
+    X: ArrayLike,
+    prior: ArrayLike | None = None,
+    P_eq: ArrayLike | None = None,
+    Q_eq: ArrayLike | None = None,
+    P_in: ArrayLike | None = None,
+    Q_in: ArrayLike | None = None,
+    tail_views: pd.DataFrame | None = None,
     higher_comoments: bool = False,
     solver : str = 'CLARABEL',
 ):
@@ -1758,16 +1773,29 @@ def entropy_pooling(
     X : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    P_eq : np.ndarray, optional
+    P_eq : array_like, optional
         Matrix P of views that can be expressed as equality constraints.
-    Q_eq : np.ndarray, optional
+    Q_eq : array_like, optional
         Matrix Q of views that can be expressed as equality constraints.
-    P_in : np.ndarray, optional
+    P_in : array_like, optional
         Matrix P of views that can be expressed as inequality constraints.
-    Q_in : np.ndarray, optional
+    Q_in : array_like, optional
         Matrix Q of views that can be expressed as inequality constraints.
+    tail_views : pd.DataFrame of shape (n_views, n_fields)
+        views DataFrame, where n_views is the number of views
+        and n_fields is the number of fields of views DataFrame, the fields
+        are:
+
+        - Disabled: (bool) indicates if the view is enable.
+        - Kind: (str) can be: 'VaR', 'CVaR', 'EVaR' and 'RLVaR'.
+        - Position: (str) the name of the asset of the view.
+        - Sign: (str) can be '>=' or '=='.
+        - Return: (float) is the return of the view.
+        - Alpha: (float) is the significance level of the tail risk measure.
+        - Kappa: (float) is the deformation parameter of the RLVaR view.
+
     higher_comoments : bool, optional
-        If True calculate coskewness tensor and cokurtosis square matrix.
+        If True, calculate coskewness tensor and cokurtosis square matrix.
     solver : str, optional
         Solver used to solve the Entropy Pooling problem. The default is value 'CLARABEL'.
 
@@ -1787,8 +1815,31 @@ def entropy_pooling(
     """
 
     X_ = np.array(X, ndmin=2)
+    if all(x is None for x in (P_eq, Q_eq, P_in, Q_in)):
+        raise ValueError("At least one pair (P_eq, Q_eq) or (P_in, Q_in) must be provided.")
+
+    if (P_eq is None) != (Q_eq is None):
+        raise ValueError("P_eq and Q_eq must be provided together.")
+
+    if (P_in is None) != (Q_in is None):
+        raise ValueError("P_in and Q_in must be provided together.")
+
+    T, N = X_.shape
+    if prior is None:
+        prior_ = np.ones((T,1))/T
+    else:
+        prior_ = np.array(prior, ndmin=2)
+        if prior_.shape[0] == 1 and prior_.shape[1] > 1:
+            prior_ = prior_.T
+        if prior_.shape[0] > 1 and prior_.shape[1] > 1:
+            raise ValueError("prior must have Tx1 size")
+        if np.sum(prior_) <= 0.9999:
+            raise ValueError("prior must sum one")
+        if not np.all(np.isfinite(prior_)):
+            raise ValueError("prior must not contain NaN or infinite values")
+
+    cols = X.columns.tolist()
     T, n = X_.shape
-    ones = np.ones((T, 1)) / T
 
     # Variable
     Z = cp.Variable((T, 1))
@@ -1800,16 +1851,100 @@ def entropy_pooling(
         Z <= 1,
     ]
     if P_eq is not None and Q_eq is not None:
+        P_eq_ = np.array(P_eq, ndmin=2)
+        Q_eq_ = np.array(Q_eq, ndmin=2)
         constraints += [
-            P_eq @ Z == Q_eq,
+            P_eq_ @ Z == Q_eq_,
         ]
     if P_in is not None and Q_in is not None:
+        P_in_ = np.array(P_in, ndmin=2)
+        Q_in_ = np.array(Q_in, ndmin=2)
         constraints += [
-            P_in @ Z >= Q_in,
+            P_in_ @ Z >= Q_in_,
         ]
 
+    if tail_views is not None:
+
+        def ln_k(x, kappa=0.3):
+            return (x**kappa - x**(-kappa))/(2 * kappa)
+
+        p_1, p_2, p_3, = {}, {}, {}
+        t_2, u_3, v_3 = {}, {}, {}
+        tail_risk = ['VaR', 'CVaR', 'EVaR', 'RLVaR']
+
+        tail_views0 = tail_views.values.tolist()
+        for tail_view in tail_views0:
+            error_message = "Tail view |" + "|".join(str(x) for x in tail_view) + "| is not well designed"
+            if tail_view[0] is False:
+                if tail_view[1] not in tail_risk:
+                    raise ValueError(error_message)
+                elif tail_view[2] not in cols:
+                    raise ValueError(error_message)
+                elif tail_view[2] in cols and isinstance(tail_view[4], float) and isinstance(tail_view[5], float):
+                    key = tail_view[2]
+                    target = tail_view[4]
+                    alpha = tail_view[5]
+                    item = cols.index(key)
+                    index = np.where(-X_[:,item] >= target)[0]
+                    if tail_view[1] == 'VaR':
+                        if tail_view[6] != '':
+                            raise ValueError(error_message)
+                        else:
+                            if tail_view[3] == '==':
+                                constraints += [cp.sum(Z[index]) * 1000 == alpha * 1000]
+                            elif tail_view[3] == '>=':
+                                constraints += [cp.sum(Z[index]) * 1000 >= alpha * 1000]
+                            else:
+                                raise ValueError(error_message)
+                    elif tail_view[1] == 'CVaR':
+                        if tail_view[6] != '':
+                            raise ValueError(error_message)
+                        else:
+                            p_1[key] = cp.Variable((T, 1), nonneg=True)
+                            constraints += [p_1[key] <= Z/alpha]
+                            constraints += [cp.sum(p_1[key]) == 1]
+                            if tail_view[3] == '==':
+                                constraints += [p_1[key].T @ -X_[:,item:item+1] * 1000 == target * 1000]
+                            elif tail_view[3] == '>=':
+                                constraints += [p_1[key].T @ -X_[:,item:item+1] * 1000 >= target * 1000]
+                            else:
+                                raise ValueError(error_message)
+                    elif tail_view[1] == 'EVaR':
+                        if tail_view[6] != '':
+                            raise ValueError(error_message)
+                        else:
+                            p_2[key] = cp.Variable((T, 1), nonneg=True)
+                            t_2[key] = cp.Variable((T, 1))
+                            constraints += [cp.sum(t_2[key]) <= np.log(1/(alpha))]
+                            constraints += [cp.ExpCone(-t_2[key], p_2[key], Z)]
+                            constraints += [cp.sum(p_2[key]) == 1]
+                            if tail_view[3] == '==':
+                                constraints += [p_2[key].T @ -X_[:,item:item+1] * 1000 == target * 1000]
+                            elif tail_view[3] == '>=':
+                                constraints += [p_2[key].T @ -X_[:,item:item+1] * 1000 >= target * 1000]
+                    elif tail_view[1] == 'RLVaR':
+                        if tail_view[6] == '':
+                            raise ValueError(error_message)
+                        else:
+                            kappa = tail_view[6]
+                            p_3[key] = cp.Variable((T, 1), nonneg=True)
+                            u_3[key] = cp.Variable((T, 1))
+                            v_3[key] = cp.Variable((T, 1))
+                            constraints += [cp.sum(u_3[key] - v_3[key])/(2 * kappa) <= ln_k(1/(alpha * T), kappa=kappa)]
+                            constraints += [cp.PowCone3D(Z * T, u_3[key], p_3[key], kappa/(1+kappa))]
+                            constraints += [cp.PowCone3D(Z * T, p_3[key], v_3[key], kappa)]
+                            constraints += [cp.sum(p_3[key]) == 1]
+                            if tail_view[3] == '==':
+                                constraints += [p_3[key].T @ -X_[:,item:item+1] * 1000 == target * 1000]
+                            elif tail_view[3] == '>=':
+                                constraints += [p_3[key].T @ -X_[:,item:item+1] * 1000 >= target * 1000]
+                            else:
+                                raise ValueError(error_message)
+                else:
+                    raise ValueError(error_message)
+
     # Objective function
-    entropy = -cp.sum(cp.entr(Z)) - Z.T @ np.log(ones)
+    entropy = -cp.sum(cp.entr(Z)) - Z.T @ np.log(prior_)
     objective = cp.Minimize(entropy)
 
     # Solving the problem

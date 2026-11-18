@@ -7,6 +7,7 @@
 import numpy as np
 import pandas as pd
 import cvxpy as cp
+import scipy.stats as st
 import riskfolio.src.OwaWeights as owa
 import riskfolio.src.ParamsEstimation as pe
 import riskfolio.external.cppfunctions as cf
@@ -63,6 +64,7 @@ __all__ = [
     "Risk_Margin",
     "Factors_Risk_Contribution",
     "BrinsonAttribution",
+    "indicators_prior_posterior",
 ]
 
 
@@ -3956,6 +3958,11 @@ def Factors_Risk_Contribution(
     return RC_F
 
 
+###############################################################################
+# Performance Attribution
+###############################################################################
+
+
 def BrinsonAttribution(
     prices: pd.DataFrame,
     w: pd.DataFrame | pd.Series,
@@ -4136,3 +4143,134 @@ def BrinsonAttribution(
     end_ = prices_.index.tolist()[end_.item()].strftime("%Y-%m-%d")
 
     return BrinAttr, (start_, end_)
+
+
+###############################################################################
+# Prior vs Posterior Indicators
+###############################################################################
+
+
+def indicators_prior_posterior(
+    X,
+    prior: ArrayLike | None = None,
+    posterior: ArrayLike | None = None,
+    alpha: float | list = 0.05,
+    kappa: float = 0.30,
+    solver: str = "CLARABEL",
+    ):
+
+    a = np.array(X, ndmin=2)
+    if a.shape[0] == 1 and a.shape[1] > 1:
+        a = a.T
+    if a.shape[0] > 1 and a.shape[1] > 1:
+        raise ValueError("returns must have Tx1 size")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("returns must not contain NaN or infinite values")
+
+    T, N = a.shape
+    if prior is not None:
+        prior_ = np.array(prior, ndmin=2)
+        if prior_.shape[0] == 1 and prior_.shape[1] > 1:
+            prior_ = prior_.T
+        if prior_.shape[0] > 1 and prior_.shape[1] > 1:
+            raise ValueError("prior must have Tx1 size")
+        if np.sum(prior_) <= 0.9999:
+            raise ValueError("prior must sum one")
+        if not np.all(np.isfinite(prior_)):
+            raise ValueError("prior must not contain NaN or infinite values")
+
+    if posterior is not None:
+        posterior_ = np.array(posterior, ndmin=2)
+        if posterior_.shape[0] == 1 and posterior_.shape[1] > 1:
+            posterior_ = posterior_.T
+        if posterior_.shape[0] > 1 and posterior_.shape[1] > 1:
+            raise ValueError("posterior must have Tx1 size")
+        if np.sum(posterior_) <= 0.9999:
+            raise ValueError("posterior must sum one")
+        if not np.all(np.isfinite(posterior_)):
+            raise ValueError("posterior must not contain NaN or infinite values")
+
+    if isinstance(alpha, list):
+        if len(alpha) == 4:
+            alphas = [i for i in alpha]
+        else:
+            raise ValueError("when alpha is a list, must have 4 elements")
+    else:
+        alphas = [alpha]*4
+
+    rowLabels = [
+        "Mean Return",
+        "Standard Deviation",
+        "Skewness",
+        "Kurtosis",
+        "Value at Risk (VaR)" + " $\\alpha=$" + "{0:.2%}".format(alphas[0]),
+        "Conditional VaR (CVaR)" + " $\\alpha=$" + "{0:.2%}".format(alphas[1]),
+        "Entropic VaR (EVaR)" + " $\\alpha=$" + "{0:.2%}".format(alphas[2]),
+        "Relativistic VaR (RLVaR)"+ " $\\alpha=$" + "{0:.2%}".format(alphas[3]) + ", $\\kappa=$" + "{0:.2}".format(kappa),
+    ]
+
+    if prior is None:
+        indicators_prior = [np.average(a, axis=0).item()]
+    else:
+        indicators_prior = [np.average(a, axis=0, weights=prior).item()]
+
+    if posterior is None:
+        indicators_posterior = [np.average(a, axis=0).item()]
+    else:
+        indicators_posterior = [np.average(a, axis=0, weights=posterior).item()]
+
+    indicators = ['Mean', 'MV', 'Skew', 'Kurt', 'VaR', 'CVaR', 'EVaR', 'RLVaR']
+
+    for i in indicators:
+        if i not in ['Skew', 'Kurt', 'Mean']:
+            indicators_prior += [
+                Sharpe_Risk(
+                    returns=a,
+                    w=np.ones((1,1)),
+                    rm=i,
+                    alpha=alpha,
+                    kappa=kappa,
+                    probs=prior,
+                    solver=solver,
+                    )
+                ]
+            indicators_posterior += [
+                Sharpe_Risk(
+                    returns=a,
+                    w=np.ones((1,1)),
+                    rm=i,
+                    alpha=alpha,
+                    kappa=kappa,
+                    probs=posterior,
+                    solver=solver,
+                    )
+                ]
+        elif i == 'Skew':
+            mean_prior, std_prior = indicators_prior[0], indicators_prior[1]
+            mean_posterior, std_posterior = indicators_posterior[0], indicators_posterior[1]
+            if prior is None:
+                indicators_prior += [st.skew(a).item()]
+            else:
+                indicators_prior += [np.average((a - mean_prior)**3, axis=0, weights=prior).item()/std_prior**3]
+
+            if posterior is None:
+                indicators_posterior += [st.skew(a).item()]
+            else:
+                indicators_posterior += [np.average((a - mean_posterior)**3, axis=0, weights=posterior).item()/std_posterior**3]
+        elif i == 'Kurt':
+            mean_prior, std_prior = indicators_prior[0], indicators_prior[1]
+            mean_posterior, std_posterior = indicators_posterior[0], indicators_posterior[1]
+            if prior is None:
+                indicators_prior += [st.kurtosis(a).item()]
+            else:
+                indicators_prior += [np.average((a - mean_prior)**4, axis=0, weights=prior).item()/std_prior**4 - 3]
+
+            if posterior is None:
+                indicators_posterior += [st.kurtosis(a).item()]
+            else:
+                indicators_posterior += [np.average((a - mean_posterior)**4, axis=0, weights=posterior).item()/std_posterior**4 - 3]
+
+    data = pd.DataFrame({"A": rowLabels, "B": indicators_prior, "C": indicators_posterior})
+
+    return data
+
