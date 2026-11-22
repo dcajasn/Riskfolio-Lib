@@ -17,7 +17,6 @@ from matplotlib.dates import AutoDateLocator, DateFormatter
 from sklearn.neighbors import KernelDensity
 from scipy.spatial.distance import squareform
 from scipy.linalg import cholesky, solve_triangular
-from typing import Literal
 import networkx as nx
 import riskfolio.src.RiskFunctions as rk
 import riskfolio.src.AuxFunctions as af
@@ -111,7 +110,15 @@ rmeasures = [
 
 ArrayLike = np.ndarray | pd.DataFrame | pd.Series
 
-def plot_series(returns, w, cmap="tab20", n_colors=20, height=6, width=10, ax=None):
+def plot_series(
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    cmap: str = "tab20",
+    n_colors: int = 20,
+    height: float = 6,
+    width: float = 10,
+    ax: plt.Axes | None = None,
+):
     r"""
     Create a chart with the compounded cumulative of the portfolios.
 
@@ -228,33 +235,33 @@ def plot_series(returns, w, cmap="tab20", n_colors=20, height=6, width=10, ax=No
 
 
 def plot_frontier(
-    w_frontier,
-    returns,
-    mu=None,
-    cov=None,
-    rm="MV",
-    kelly=False,
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.30,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    probs=None,
-    solver="CLARABEL",
-    cmap="viridis",
-    w=None,
-    label="Portfolio",
-    marker="*",
-    s=16,
-    c="r",
-    height=6,
-    width=10,
-    t_factor=252,
-    ax=None,
+    w_frontier: pd.DataFrame,
+    returns: pd.DataFrame,
+    mu: pd.DataFrame | pd.Series | None = None,
+    cov: pd.DataFrame | None = None,
+    rm: str = "MV",
+    kelly: bool = False,
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.30,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    probs: ArrayLike | list[float] | None = None,
+    solver: str = "CLARABEL",
+    cmap: str = "viridis",
+    w: pd.DataFrame | pd.Series | None = None,
+    label: str | list[str] | None = "Portfolio",
+    marker: str = "*",
+    s: float = 16,
+    c: str | list[str] | None = "r",
+    height: float = 6,
+    width: float = 10,
+    t_factor: float = 252,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Creates a plot of the efficient frontier for a risk measure specified by
@@ -311,12 +318,12 @@ def plot_frontier(
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR, DaR, CDaR, EDaR, RLDaR and Tail Gini of losses.
         The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
@@ -328,6 +335,9 @@ def plot_frontier(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
@@ -692,15 +702,15 @@ def plot_frontier(
 
 
 def plot_pie(
-    w,
-    title="",
-    others=0.05,
-    nrow=25,
-    cmap="tab20",
-    n_colors=20,
-    height=6,
-    width=8,
-    ax=None,
+    w: pd.DataFrame | pd.Series,
+    title: str = "",
+    others: float = 0.05,
+    nrow: int = 25,
+    cmap: str = "tab20",
+    n_colors: int = 20,
+    height: float = 6,
+    width: float = 8,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a pie chart with portfolio weights.
@@ -723,9 +733,9 @@ def plot_pie(
         than n_colors, the chart is going to start to repeat the color cycle.
         The default is 20.
     height : float, optional
-        Height of the image in inches. The default is 10.
+        Height of the image in inches. The default is 6.
     width : float, optional
-        Width of the image in inches. The default is 10.
+        Width of the image in inches. The default is 8.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
@@ -875,17 +885,17 @@ def plot_pie(
 
 
 def plot_bar(
-    w,
-    title="",
-    kind="v",
-    others=0.05,
-    nrow=25,
-    cpos="tab:green",
-    cneg="darkorange",
-    cothers="dodgerblue",
-    height=6,
-    width=10,
-    ax=None,
+    w: pd.DataFrame | pd.Series,
+    title: str = "",
+    kind: str = "v",
+    others: float = 0.05,
+    nrow: int = 25,
+    cpos: str = "tab:green",
+    cneg: str = "darkorange",
+    cothers: str = "dodgerblue",
+    height: float = 6,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a bar chart with portfolio weights.
@@ -910,7 +920,7 @@ def plot_bar(
     cothers : str, optional
         Color for others bar. The default is 'dodgerblue'.
     height : float, optional
-        Height of the image in inches. The default is 10.
+        Height of the image in inches. The default is 6.
     width : float, optional
         Width of the image in inches. The default is 10.
     ax : matplotlib axis, optional
@@ -1123,7 +1133,13 @@ def plot_bar(
 
 
 def plot_frontier_area(
-    w_frontier, nrow=25, cmap="tab20", n_colors=20, height=6, width=10, ax=None
+    w_frontier: pd.DataFrame,
+    nrow: int = 25,
+    cmap: str = "tab20",
+    n_colors: int = 20,
+    height: float = 6,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a chart with the asset composition of the efficient frontier.
@@ -1239,30 +1255,30 @@ def plot_frontier_area(
 
 
 def plot_risk_con(
-    w,
-    returns,
-    cov=None,
-    asset_classes=None,
-    classes_col=None,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.30,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    solver="CLARABEL",
-    percentage=False,
-    erc_line=True,
-    color="tab:blue",
-    erc_linecolor="r",
-    height=6,
-    width=10,
-    t_factor=252,
-    ax=None,
+    w: pd.DataFrame | pd.Series,
+    returns: pd.DataFrame,
+    cov: pd.DataFrame | None = None,
+    asset_classes: pd.DataFrame | None = None,
+    classes_col: str | int | None = None,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.30,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    solver: str = "CLARABEL",
+    percentage: bool = False,
+    erc_line: bool = True,
+    color: str = "tab:blue",
+    erc_linecolor: str = "r",
+    height: float = 6,
+    width: float = 10,
+    t_factor: float = 252,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a chart with the risk contribution per asset of the portfolio.
@@ -1280,13 +1296,11 @@ def plot_risk_con(
         Asset's classes DataFrame, where n_assets is the number of assets and
         n_cols is the number of columns of the DataFrame where the first column
         is the asset list and the next columns are the different asset's
-        classes sets. It is only used when kind value is 'classes'. The default
-        value is None.
+        classes sets.
     classes_col : str or int
         If value is str, it is the column name of the set of classes from
-        asset_classes dataframe. If value is int, it is the column number of
-        the set of classes from asset_classes dataframe. The default
-        value is None.
+        asset_classes dataframe. If value is int, it is the column position of
+        the set of classes from asset_classes dataframe.
     rm : str, optional
         Risk measure used to estimate risk contribution.
         The default is 'MV'. Possible values are:
@@ -1322,12 +1336,12 @@ def plot_risk_con(
         Risk free rate or minimum acceptable return. The default is 0.
     alpha : float, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR, RLVaR, CDaR, EDaR and RLDaR. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
@@ -1346,7 +1360,7 @@ def plot_risk_con(
         If risk contribution per asset is expressed as percentage or as a value. The default is False.
     erc_line : bool, optional
         If equal risk contribution line is plotted.
-        The default is False.
+        The default is True.
     color : str, optional
         Color used to plot each asset risk contribution.
         The default is 'tab:blue'.
@@ -1582,36 +1596,36 @@ def plot_risk_con(
 
 
 def plot_factor_risk_con(
-    w,
-    returns,
-    factors,
-    cov=None,
-    B=None,
-    const=True,
-    rm="MV",
-    rf=0,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.30,
-    kappa_g=None,
-    p_em=2,
-    p_esm=2,
-    solver="CLARABEL",
-    feature_selection="stepwise",
-    stepwise="Forward",
-    criterion="pvalue",
-    threshold=0.05,
-    n_components=0.95,
-    percentage=False,
-    erc_line=True,
-    color="tab:orange",
-    erc_linecolor="r",
-    height=6,
-    width=10,
-    t_factor=252,
-    ax=None,
+    w: pd.DataFrame | pd.Series,
+    returns: pd.DataFrame,
+    factors: pd.DataFrame | np.ndarray,
+    cov: pd.DataFrame | None = None,
+    B: pd.DataFrame | np.ndarray | None = None,
+    const: bool = True,
+    rm: str = "MV",
+    rf: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.30,
+    kappa_g: float | None = None,
+    p_em: int = 2,
+    p_esm: int = 2,
+    solver: str = "CLARABEL",
+    feature_selection: str = "stepwise",
+    stepwise: str = "Forward",
+    criterion: str = "pvalue",
+    threshold: float = 0.05,
+    n_components: float = 0.95,
+    percentage: bool = False,
+    erc_line: bool = True,
+    color: str = "tab:orange",
+    erc_linecolor: str = "r",
+    height: float = 6,
+    width: float = 10,
+    t_factor: float = 252,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a chart with the risk contribution per risk factor of the portfolio.
@@ -1628,13 +1642,13 @@ def plot_factor_risk_con(
     factors : DataFrame or nd-array of shape (n_samples, n_factors)
         Risk factors returns DataFrame, where n_samples is the number of samples and
         n_factors is the number of factors.
-    B : DataFrame of shape (n_assets, n_factors), optional
+    B : DataFrame or ndarray of shape (n_assets, n_factors), optional
         Loadings matrix, where n_assets is the number assets and n_factors is
         the number of risk factors. If is not specified, is estimated using
         stepwise regression. The default is None.
     const : bool, optional
         Indicate if the loadings matrix has a constant.
-        The default is False.
+        The default is True.
     rm : str, optional
         Risk measure used to estimate risk contribution.
         The default is 'MV'. Possible values are:
@@ -1670,12 +1684,12 @@ def plot_factor_risk_con(
         Risk free rate or minimum acceptable return. The default is 0.
     alpha : float, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR, RLVaR, CDaR, EDaR and RLDaR. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
@@ -1718,7 +1732,7 @@ def plot_factor_risk_con(
         If risk contribution per asset is expressed as percentage or as a value. The default is False.
     erc_line : bool, optional
         If equal risk contribution line is plotted.
-        The default is False.
+        The default is True.
     color : str, optional
         Color used to plot each asset risk contribution.
         The default is 'tab:orange'.
@@ -1964,16 +1978,16 @@ def plot_factor_risk_con(
 
 
 def plot_hist(
-    returns,
-    w,
-    alpha=0.05,
-    a_sim=100,
-    kappa=0.30,
-    solver="CLARABEL",
-    bins=50,
-    height=6,
-    width=10,
-    ax=None,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    kappa: float = 0.30,
+    solver: str = "CLARABEL",
+    bins: int = 50,
+    height: float = 6,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a histogram of portfolio returns with the risk measures.
@@ -1987,14 +2001,14 @@ def plot_hist(
         Portfolio weights, where n_assets is the number of assets.
     alpha : float, optional
         Significance level of VaR, CVaR, EVaR, RLVaR and Tail Gini. The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
-    bins : float, optional
+    bins : int, optional
         Number of bins of the histogram. The default is 50.
     height : float, optional
         Height of the image in inches. The default is 6.
@@ -2164,19 +2178,19 @@ def plot_hist(
 
 
 def plot_range(
-    returns,
-    w,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None,
-    kappa=0.3,
-    kappa_g=0.3,
-    solver="CLARABEL",
-    bins=50,
-    height=6,
-    width=10,
-    ax=None,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    beta: float | None = None,
+    b_sim: int | None = None,
+    kappa: float = 0.3,
+    kappa_g: float = 0.3,
+    solver: str = "CLARABEL",
+    bins: int = 50,
+    height: float = 6,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a histogram of portfolio returns with the range risk measures.
@@ -2191,15 +2205,21 @@ def plot_range(
     alpha : float, optional
         Significance level of CVaR and Tail Gini of losses.
         The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : float, optional
+    b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
-    bins : float, optional
+    kappa : float, optional
+        Deformation parameter of RLVaR, must be between 0 and 1. The default is 0.3.
+    kappa_g : float, optional
+        Deformation parameter of RLVaR for gains, must be between 0 and 1. The default is 0.3.
+    solver : str, optional
+        Solver available for CVXPY that supports power cone programming. The default is 'CLARABEL'.
+    bins : int, optional
         Number of bins of the histogram. The default is 50.
     height : float, optional
         Height of the image in inches. The default is 6.
@@ -2426,15 +2446,15 @@ def plot_range(
 
 
 def plot_drawdown(
-    returns,
-    w,
-    alpha=0.05,
-    kappa=0.30,
-    solver="CLARABEL",
-    height=8,
-    width=10,
-    height_ratios=[2, 3],
-    ax=None,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    alpha: float = 0.05,
+    kappa: float = 0.30,
+    solver: str = "CLARABEL",
+    height: float = 8,
+    width: float = 10,
+    height_ratios: list[int | float] | np.ndarray = [2, 3],
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a chart with the evolution of portfolio prices and drawdown.
@@ -2620,19 +2640,19 @@ def plot_drawdown(
 
 
 def plot_table(
-    returns,
-    w,
-    MAR=0,
-    alpha=0.05,
-    a_sim=100,
-    kappa=0.30,
-    solver="CLARABEL",
-    height=9,
-    width=12,
-    t_factor=252,
-    ini_days=1,
-    days_per_year=252,
-    ax=None,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    MAR: float = 0,
+    alpha: float = 0.05,
+    a_sim: int = 100,
+    kappa: float = 0.30,
+    solver: str = "CLARABEL",
+    height: float = 9,
+    width: float = 12,
+    t_factor: float = 252,
+    ini_days: float = 1,
+    days_per_year: float = 252,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a table with information about risk measures and risk adjusted
@@ -2650,7 +2670,7 @@ def plot_table(
     alpha : float, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR, RLVaR, CDaR, EDaR and RLDaR.
         The default is 0.05.
-    a_sim : float, optional
+    a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
@@ -2902,25 +2922,25 @@ def plot_table(
 
 
 def plot_clusters(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
-    show_clusters=True,
-    dendrogram=True,
-    cmap="RdYlBu",
-    linecolor="fuchsia",
-    title="",
-    height=11,
-    width=12,
-    ax=None,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
+    show_clusters: bool = True,
+    dendrogram: bool = True,
+    cmap: str = "RdYlBu",
+    linecolor: str | None = "fuchsia",
+    title: str = "",
+    height: float = 11,
+    width: float = 12,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a clustermap plot based on the selected codependence measure.
@@ -2999,14 +3019,14 @@ def plot_clusters(
     dendrogram : bool, optional
         Indicates if the plot has or not a dendrogram. The default is True.
     cmap : str or cmap, optional
-        Colormap used to plot the pcolormesh plot. The default is 'viridis'.
-    linecolor : str, optional
+        Colormap used to plot the pcolormesh plot. The default is 'RdYlBu'.
+    linecolor : str or None, optional
         Color used to identify the clusters in the pcolormesh plot.
-        The default is fuchsia'.
+        If None, the default cluster color is used. The default is 'fuchsia'.
     title : str, optional
         Title of the chart. The default is "".
     height : float, optional
-        Height of the image in inches. The default is 12.
+        Height of the image in inches. The default is 11.
     width : float, optional
         Width of the image in inches. The default is 12.
     ax : matplotlib axis, optional
@@ -3401,22 +3421,22 @@ def plot_clusters(
 
 
 def plot_dendrogram(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
-    show_clusters=True,
-    title="",
-    height=5,
-    width=12,
-    ax=None,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
+    show_clusters: bool = True,
+    title: str = "",
+    height: float = 5,
+    width: float = 12,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a dendrogram based on the selected codependence measure.
@@ -3661,27 +3681,27 @@ def plot_dendrogram(
 
 
 def plot_network(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
-    kind="spring",
-    seed=0,
-    node_labels=True,
-    node_size=1400,
-    node_alpha=0.7,
-    font_size=10,
-    title="",
-    height=8,
-    width=10,
-    ax=None,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
+    kind: str = "spring",
+    seed: int = 0,
+    node_labels: bool = True,
+    node_size: float = 1400,
+    node_alpha: float = 0.7,
+    font_size: float = 10,
+    title: str = "",
+    height: float = 8,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a network plot. The Planar Maximally Filtered Graph (PMFG) for DBHT
@@ -3770,11 +3790,11 @@ def plot_network(
     node_labels : bool, optional
         Specify if node lables are visible. The default value is True.
     node_size : float, optional
-        Size of the nodes. The default value is 1600.
+        Size of the nodes. The default value is 1400.
     node_alpha : float, optional
         Alpha parameter or transparency of nodes. The default value is 0.7.
     font_size : float, optional
-        Font size of node labels. The default value is 12.
+        Font size of node labels. The default value is 10.
     title : str, optional
         Title of the chart. The default is "".
     height : float, optional
@@ -3955,28 +3975,28 @@ def plot_network(
 
 
 def plot_network_allocation(
-    returns,
-    w,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
-    kind="spring",
-    seed=0,
-    node_labels=True,
-    max_node_size=2000,
-    color_lng="tab:blue",
-    color_sht="tab:red",
-    label_v=0.08,
-    label_h=0,
-    font_size=10,
-    title="",
-    height=8,
-    width=10,
-    ax=None,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
+    kind: str = "spring",
+    seed: int = 0,
+    node_labels: bool = True,
+    max_node_size: float = 2000,
+    color_lng: str = "tab:blue",
+    color_sht: str = "tab:red",
+    label_v: float = 0.08,
+    label_h: float = 0,
+    font_size: float = 10,
+    title: str = "",
+    height: float = 8,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a network plot with node size of the nodes and color represents the
@@ -4066,7 +4086,7 @@ def plot_network_allocation(
     label_h : float, optional
         Horizontal distance the label is offset from the center. The default value is 0.
     font_size : float, optional
-        Font size of node labels. The default value is 12.
+        Font size of node labels. The default value is 10.
     title : str, optional
         Title of the chart. The default is "".
     height : float, optional
@@ -4281,28 +4301,28 @@ def plot_network_allocation(
 
 
 def plot_clusters_network(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
-    seed=0,
-    node_labels=True,
-    node_size=2000,
-    node_alpha=0.7,
-    scale=10,
-    subscale=5,
-    font_size=10,
-    title="",
-    height=8,
-    width=10,
-    ax=None,
+    returns: pd.DataFrame,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
+    seed: int = 0,
+    node_labels: bool = True,
+    node_size: float = 2000,
+    node_alpha: float = 0.7,
+    scale: float = 10,
+    subscale: float = 5,
+    font_size: float = 10,
+    title: str = "",
+    height: float = 8,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a network plot that show each cluster obtained from the dendrogram as an independent graph.
@@ -4389,7 +4409,7 @@ def plot_clusters_network(
     subscale : float, optional
         Scale of clusters. The default value is 5.
     font_size : float, optional
-        Font size of node labels. The default value is 12.
+        Font size of node labels. The default value is 10.
     title : str, optional
         Title of the chart. The default is "".
     height : float, optional
@@ -4571,32 +4591,32 @@ def plot_clusters_network(
 
 
 def plot_clusters_network_allocation(
-    returns,
-    w,
-    custom_cov=None,
-    codependence="pearson",
-    linkage="ward",
-    opt_k_method="twodiff",
-    k=None,
-    max_k=10,
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-    leaf_order=True,
-    seed=0,
-    node_labels=True,
-    max_node_size=2000,
-    color_lng="tab:blue",
-    color_sht="tab:red",
-    scale=10,
-    subscale=5,
-    label_v=1.5,
-    label_h=0,
-    font_size=10,
-    title="",
-    height=8,
-    width=10,
-    ax=None,
+    returns: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    custom_cov: pd.DataFrame | None = None,
+    codependence: str = "pearson",
+    linkage: str = "ward",
+    opt_k_method: str = "twodiff",
+    k: int | None = None,
+    max_k: int = 10,
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    leaf_order: bool = True,
+    seed: int = 0,
+    node_labels: bool = True,
+    max_node_size: float = 2000,
+    color_lng: str = "tab:blue",
+    color_sht: str = "tab:red",
+    scale: float = 10,
+    subscale: float = 5,
+    label_v: float = 1.5,
+    label_h: float = 0,
+    font_size: float = 10,
+    title: str = "",
+    height: float = 8,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a network plot that show each cluster obtained from the dendrogram as
@@ -4643,6 +4663,15 @@ def plot_clusters_network_allocation(
         - 'ward'.
         - 'DBHT': Direct Bubble Hierarchical Tree.
 
+    opt_k_method : str
+        Method used to calculate the optimum number of clusters.
+        The default is 'twodiff'.
+    k : int, optional
+        Number of clusters. If None, the optimal number is estimated.
+        The default is None.
+    max_k : int, optional
+        Maximum number of clusters considered when estimating the optimal count.
+        The default is 10.
     bins_info: int or str
         Number of bins used to calculate variation of information. The default
         value is 'KN'. Possible values are:
@@ -4920,18 +4949,18 @@ def plot_clusters_network_allocation(
 
 
 def plot_BrinsonAttribution(
-    prices,
-    w,
-    wb,
-    start,
-    end,
-    asset_classes,
-    classes_col,
-    method="nearest",
-    sector="Total",
-    height=6,
-    width=10,
-    ax=None,
+    prices: pd.DataFrame,
+    w: pd.DataFrame | pd.Series,
+    wb: pd.DataFrame | pd.Series,
+    start: str,
+    end: str,
+    asset_classes: pd.DataFrame,
+    classes_col: str | int,
+    method: str = "nearest",
+    sector: str = "Total",
+    height: float = 6,
+    width: float = 10,
+    ax: plt.Axes | None = None,
 ):
     r"""
     Creates a plot with the Brinson Performance Attribution specified by the
@@ -4971,7 +5000,7 @@ def plot_BrinsonAttribution(
         of classes specified by classes_col parameter and 'Total' for aggregate
         performance attribution. Default value is 'Total'.
     height : float, optional
-        Height of the image in inches. The default is 8.
+        Height of the image in inches. The default is 6.
     width : float, optional
         Width of the image in inches. The default is 10.
     ax : matplotlib axis, optional
@@ -5129,17 +5158,17 @@ def plot_BrinsonAttribution(
 
 
 def plot_prior_posterior(
-    returns,
-    prior=None,
-    posterior=None,
-    alpha=0.05,
-    kappa=0.30,
-    solver="CLARABEL",
-    bins=50,
-    height=10,
-    width=11,
-    height_ratios=[5,3],
-    ax=None,
+    returns: pd.DataFrame,
+    prior: ArrayLike | list[float] | None = None,
+    posterior: ArrayLike | list[float] | None = None,
+    alpha: float = 0.05,
+    kappa: float = 0.30,
+    solver: str = "CLARABEL",
+    bins: int = 50,
+    height: float = 10,
+    width: float = 11,
+    height_ratios: list[int | float] | np.ndarray = [5, 3],
+    ax: plt.Axes | None = None,
 ):
     r"""
     Create a histogram of prior and posterior returns with a table with risk
@@ -5147,7 +5176,7 @@ def plot_prior_posterior(
 
     Parameters
     ----------
-    returns : array_like of shape (n_samples, n_assets)
+    returns : DataFrame of shape (n_samples, n_assets)
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
     prior : array_like, optional
@@ -5161,7 +5190,7 @@ def plot_prior_posterior(
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
-    bins : float, optional
+    bins : int, optional
         Number of bins of the histogram. The default is 50.
     height : float, optional
         Height of the image in inches. The default is 10.
@@ -5335,21 +5364,21 @@ def plot_prior_posterior(
 
 def plot_joint_kde(
     returns: pd.DataFrame,
-    prior: ArrayLike | None = None,
-    posterior: ArrayLike | None = None,
+    prior: ArrayLike | list[float] | None = None,
+    posterior: ArrayLike | list[float] | None = None,
     thresh: float = 0.05,
     levels: int = 6,
     kernel: str = 'gaussian',
-    bw_method: float | Literal["scott", "silverman"] = 'scott',
+    bw_method: float | str = 'scott',
     n_grid: int = 200,
     color_prior: str = 'tab:blue',
     color_posterior: str = 'tab:orange',
     cmap_prior: str = 'Blues',
     cmap_posterior: str = 'Oranges',
-    width: int = 10,
-    height: int = 8,
-    width_ratios: list = [4,1],
-    height_ratios: list = [1,4],
+    width: float = 10,
+    height: float = 8,
+    width_ratios: list[int | float] = [4, 1],
+    height_ratios: list[int | float] = [1, 4],
     ax: plt.Axes | None = None,
     ):
     r"""
@@ -5358,8 +5387,8 @@ def plot_joint_kde(
 
     Parameters
     ----------
-    returns : array_like
-        Assets returns DataFrame, must have Tx2 size.
+    returns : DataFrame of shape (n_samples, 2)
+        Returns of the two assets used to estimate the joint density.
     prior : array_like, optional
         Prior probability of each scenario, must have Tx1 size.
     posterior : array_like, optional
@@ -5369,10 +5398,9 @@ def plot_joint_kde(
         join plots. The default is 0.05.
     levels : int, optional
         Number of levels of the joint density plot. The default is 6.
-    kernel: {'gaussian', 'tophat', 'epanechnikov', 'exponential', 'linear', \
-                 'cosine'}, optional
+    kernel: str, optional
         The kernel to use. The default value is 'gaussian'.
-    bw_method : float or {"scott", "silverman"}, optional
+    bw_method : float or str, optional
         The bandwidth of the kernel. If bandwidth is a float, it defines the
         bandwidth of the kernel. If bandwidth is a string, one of the estimation
         methods is implemented. The default is 'scott'.
@@ -5389,7 +5417,7 @@ def plot_joint_kde(
         The default is 'Blues'.
     cmap_posterior : cmap, optional
         Color used to build the colorscale that represent the levels of the density density of posterior joint distribution.
-        The default is 'Orange'.
+        The default is 'Oranges'.
     width_ratios : list, optional
         Defines the relative width of the columns. Each column gets a relative
         width of width_ratios[i] / sum(width_ratios). The default value is
@@ -5399,9 +5427,9 @@ def plot_joint_kde(
         height of height_ratios[i] / sum(height_ratios). The default value is
         [1,4].
     width : float, optional
-        Width of the image in inches. The default is 8.
+        Width of the image in inches. The default is 10.
     height : float, optional
-        Height of the image in inches. The default is 10.
+        Height of the image in inches. The default is 8.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
@@ -5432,7 +5460,7 @@ def plot_joint_kde(
 
 
     """
-
+    #{'gaussian', 'tophat', 'epanechnikov', 'exponential', 'linear', 'cosine'}
     if ax is None:
         fig = plt.gcf()
         ax = fig.gca()

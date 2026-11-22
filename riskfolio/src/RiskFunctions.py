@@ -76,16 +76,20 @@ def MAD(
     Calculate the Mean Absolute Deviation (MAD) of a returns series.
 
     .. math::
-        \text{MAD}(X) = \frac{1}{T}\sum_{t=1}^{T}
-        | X_{t} - \mathbb{E}(X_{t}) |
+        \text{MAD}(X) = \sum_{t=1}^{T}
+        q_{t}| X_{t} - \mathbb{E}(X_{t}) |
+    
+    Where:
 
+    :math:`q_{t}` is the probability of the t-th return scenario.
+        
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
-
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
+        
     Returns
     -------
     value : float
@@ -132,15 +136,19 @@ def SemiDeviation(
     Calculate the Semi Deviation of a returns series.
 
     .. math::
-        \text{SemiDev}(X) = \left [ \frac{1}{T-1}\sum_{t=1}^{T}
-        \min (X_{t} - \mathbb{E}(X_{t}), 0)^2 \right ]^{1/2}
+        \text{SemiDev}(X) = \left [\frac{T}{T-1}\sum_{t=1}^{T}
+        q_{t} \min (X_{t} - \mathbb{E}(X_{t}), 0)^2 \right ]^{1/2}
+
+    Where:
+
+    :math:`q_{t}` is the probability of the t-th return scenario.
 
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -192,15 +200,19 @@ def Kurtosis(
     Calculate the Square Root Kurtosis of a returns series.
 
     .. math::
-        \text{Kurt}(X) = \left [ \frac{1}{T}\sum_{t=1}^{T}
-        (X_{t} - \mathbb{E}(X_{t}))^{4} \right ]^{1/2}
+        \text{Kurt}(X) = \left [ \sum_{t=1}^{T}
+        q_{t} (X_{t} - \mathbb{E}(X_{t}))^{4} \right ]^{1/2}
+
+    Where:
+
+    :math:`q_{t}` is the probability of the t-th return scenario.
 
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -252,15 +264,19 @@ def SemiKurtosis(
     Calculate the Semi Square Root Kurtosis of a returns series.
 
     .. math::
-        \text{SemiKurt}(X) = \left [ \frac{1}{T}\sum_{t=1}^{T}
-        \min (X_{t} - \mathbb{E}(X_{t}), 0)^{4} \right ]^{1/2}
+        \text{SemiKurt}(X) = \left [ \sum_{t=1}^{T}
+        q_{t} \min (X_{t} - \mathbb{E}(X_{t}), 0)^{4} \right ]^{1/2}
 
+    Where:
+
+    :math:`q_{t}` is the probability of the t-th return scenario.
+        
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -313,17 +329,22 @@ def EvenMoment(
     Calculate the p-th Root of Even Moment of order 2 * p of a returns series.
 
     .. math::
-        \text{EM}_{p}(X) = \left [ \frac{1}{T}\sum_{t=1}^{T}
-        (X_{t} - \mathbb{E}(X_{t}))^{2p} \right ]^{1/p}
+        \text{EM}_{p}(X) = \left [\sum_{t=1}^{T}
+        q_{t} (X_{t} - \mathbb{E}(X_{t}))^{2p} \right ]^{1/p}
+
+    Where:
+
+    :math:`p` is the order of the Even Moment.
+    :math:`q_{t}` is the probability of the t-th return scenario.
 
     Parameters
-    ----------
+    ---------
     X : array_like
         Returns series, must have Tx1 size.
     p : int
         Order of the Even Moment. It must be higher equal than 2.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -378,9 +399,13 @@ def EvenSemiMoment(
     Calculate the p-th Root of Semi Even Moment of order 2 * p of a returns series.
 
     .. math::
-        \text{ESM}_{p}(X) = \left [ \frac{1}{T}\sum_{t=1}^{T}
-        \min (X_{t} - \mathbb{E}(X_{t}), 0)^{2p} \right ]^{1/p}
+        \text{ESM}_{p}(X) = \left [ \sum_{t=1}^{T}
+        q_{t} \min (X_{t} - \mathbb{E}(X_{t}), 0)^{2p} \right ]^{1/p}
 
+    Where:
+
+    :math:`q_{t}` is the probability of the t-th return scenario.
+    
     Parameters
     ----------
     X : array_like
@@ -388,7 +413,7 @@ def EvenSemiMoment(
     p : int
         Order of the Semi Even Moment. It must be higher equal than 2.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -453,7 +478,7 @@ def VaR_Hist(
     alpha : float, optional
         Significance level of VaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -507,8 +532,12 @@ def CVaR_Hist(
 
     .. math::
         \text{CVaR}_{\alpha}(X) = \text{VaR}_{\alpha}(X) +
-        \frac{1}{\alpha T} \sum_{t=1}^{T} \max(-X_{t} -
+        \frac{1}{\alpha} \sum_{t=1}^{T} q_{t} \max(-X_{t} -
         \text{VaR}_{\alpha}(X), 0)
+
+    Where:
+
+    :math:`q_{t}` is the probability of the t-th return scenario.
 
     Parameters
     ----------
@@ -517,7 +546,7 @@ def CVaR_Hist(
     alpha : float, optional
         Significance level of CVaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -607,19 +636,19 @@ def LPM(
     probs: ArrayLike | None = None,
 ):
     r"""
-    Calculate the First or Second Lower Partial Moment of a returns series.
+    Calculate the First, Second or p-th Lower Partial Moment of a returns series.
 
     .. math::
-        \text{LPM}(X, \text{MAR}, 1) &= \frac{1}{T}\sum_{t=1}^{T}
+        \text{LPM}(X, \text{MAR}, 1) &= \sum_{t=1}^{T} q_{t}
         \max(\text{MAR} - X_{t}, 0) \\
-        \text{LPM}(X, \text{MAR}, 2) &= \left [ \frac{1}{T-1}\sum_{t=1}^{T}
+        \text{LPM}(X, \text{MAR}, 2) &= \left [ \sum_{t=1}^{T} q_{t}
         \max(\text{MAR} - X_{t}, 0)^{2} \right ]^{\frac{1}{2}} \\
-
 
     Where:
 
     :math:`\text{MAR}` is the minimum acceptable return.
     :math:`p` is the order of the :math:`\text{LPM}`.
+    :math:`q_{t}` is the probability of the t-th return scenario.
 
     Parameters
     ----------
@@ -627,10 +656,10 @@ def LPM(
         Returns series, must have Tx1 size.
     MAR : float, optional
         Minimum acceptable return. The default is 0.
-    p : float, optional can be {1,2}
-        order of the :math:`\text{LPM}`. The default is 1.
+    p : float, optional
+        order of the :math:`\text{LPM}`. The default is 2.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -695,7 +724,7 @@ def Entropic_RM(
     Where:
 
     :math:`M_X(z)` is the moment generating function of X.
-
+    
     Parameters
     ----------
     X : array_like
@@ -705,7 +734,7 @@ def Entropic_RM(
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -807,7 +836,7 @@ def EVaR_Hist(
     alpha : float, optional
         Significance level of EVaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
         Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
@@ -920,7 +949,7 @@ def RLVaR_Hist(
     .. math::
         \text{RLVaR}^{\kappa}_{\alpha}(X) & = \left \{
         \begin{array}{ll}
-        \underset{z, t, \psi, \theta,  \varepsilon, \omega}{\text{inf}} & t + z \ln_{\kappa} \left ( \frac{1}{\alpha T} \right ) + \sum^T_{i=1} \left ( \psi_{i} + \theta_{i}  \right ) \\
+        \underset{z, t, \psi, \theta,  \varepsilon, \omega}{\text{inf}} & t + z \ln_{\kappa} \left ( \frac{1}{\alpha T} \right ) + \sum^T_{i=1} q_{i} T \left ( \psi_{i} + \theta_{i}  \right ) \\
         \text{s.t.} & -X  - t + \varepsilon + \omega \leq 0\\
         & z \geq 0 \\
         & \left ( z \left ( \frac{1+\kappa}{2\kappa} \right ), \psi_{i} \left ( \frac{1+\kappa}{\kappa} \right ), \varepsilon_{i} \right) \in \mathcal{P}_3^{1/(1+\kappa),\, \kappa/(1+\kappa)} \\
@@ -930,8 +959,8 @@ def RLVaR_Hist(
     Where:
 
     :math:`\mathcal{P}_3^{\alpha,\, 1-\alpha}` is the power cone 3D.
-
     :math:`\kappa` is the deformation parameter.
+    :math:`q_{i}` is the probability of the i-th return scenario.
 
     Parameters
     ----------
@@ -942,7 +971,7 @@ def RLVaR_Hist(
     kappa : float, optional
         Deformation parameter of RLVaR, must be between 0 and 1. The default is 0.3.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
         to calculate RLVaR and RLDaR. The default value is 'CLARABEL'.
@@ -1122,8 +1151,9 @@ def MDD_Abs(
     using uncompounded cumulative returns.
 
     .. math::
-        \text{MDD}(X) = \max_{j \in (0,T)} \left [\max_{t \in (0,j)}
-        \left ( \sum_{i=0}^{t}X_{i} \right ) - \sum_{i=0}^{j}X_{i}  \right ]
+        \text{MDD}(X) & = \max_{k \in (0,T)} \left (\text{DD}(X,k) \right ) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
 
     Parameters
     ----------
@@ -1165,15 +1195,20 @@ def ADD_Abs(
     using uncompounded cumulative returns.
 
     .. math::
-        \text{ADD}(X) = \frac{1}{T}\sum_{j=0}^{T}\left [ \max_{t \in (0,j)}
-        \left ( \sum_{i=0}^{t}X_{i} \right ) - \sum_{i=0}^{j}X_{i} \right ]
+        \text{ADD}(X) & = \sum_{k=0}^{T} q_{k} \text{DD}(X,k) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
 
+    Where: 
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
+        
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1225,11 +1260,15 @@ def DaR_Abs(
     using uncompounded cumulative returns.
 
     .. math::
-        \text{DaR}_{\alpha}(X) & = \max_{j \in (0,T)} \left \{ \text{DD}(X,j)
-        \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,j) \right )< 1-\alpha
+        \text{DaR}_{\alpha}(X) & = \max_{k \in (0,T)} \left \{ \text{DD}(X,k)
+        \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,k) \right )< 1-\alpha
         \right \} \\
-        \text{DD}(X,j) & = \max_{t \in (0,j)} \left ( \sum_{i=0}^{t}X_{i}
-        \right )- \sum_{i=0}^{j}X_{i}
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
+    
+    Where: 
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
@@ -1238,7 +1277,7 @@ def DaR_Abs(
     alpha : float, optional
         Significance level of DaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1290,15 +1329,16 @@ def CDaR_Abs(
     using uncompounded cumulative returns.
 
     .. math::
-        \text{CDaR}_{\alpha}(X) = \text{DaR}_{\alpha}(X) + \frac{1}{\alpha T}
-        \sum_{j=0}^{T} \max \left [ \max_{t \in (0,j)}
-        \left ( \sum_{i=0}^{t}X_{i} \right ) - \sum_{i=0}^{j}X_{i}
-        - \text{DaR}_{\alpha}(X), 0 \right ]
+        \text{CDaR}_{\alpha}(X) & = \text{DaR}_{\alpha}(X) + \frac{1}{\alpha}
+        \sum_{k=0}^{T} q_{k} \max \left ( \text{DD}(X,k) - \text{DaR}_{\alpha}(X), 0 \right ) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
 
     Where:
 
     :math:`\text{DaR}_{\alpha}` is the Drawdown at Risk of an uncompounded
     cumulated return series :math:`X`.
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
@@ -1307,7 +1347,7 @@ def CDaR_Abs(
     alpha : float, optional
         Significance level of CDaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1362,8 +1402,12 @@ def EDaR_Abs(
     .. math::
         \text{EDaR}_{\alpha}(X) & = \inf_{z>0} \left \{ z
         \ln \left (\frac{M_{\text{DD}(X)}(z^{-1})}{\alpha} \right ) \right \}  \\
-        \text{DD}(X,j) & = \max_{t \in (0,j)} \left ( \sum_{i=0}^{t}X_{i}
-        \right )- \sum_{i=0}^{j}X_{i} \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
+
+    Where: 
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
@@ -1372,7 +1416,7 @@ def EDaR_Abs(
     alpha : float, optional
         Significance level of EDaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
         Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
@@ -1431,9 +1475,13 @@ def RLDaR_Abs(
 
     .. math::
         \text{RLDaR}^{\kappa}_{\alpha}(X) & = \text{RLVaR}^{\kappa}_{\alpha}(\text{DD}(X)) \\
-        \text{DD}(X,j) & = \max_{t \in (0,j)} \left ( \sum_{i=0}^{t}X_{i}
-        \right )- \sum_{i=0}^{j}X_{i} \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
 
+    Where: 
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
+        
     Parameters
     ----------
     X : array_like
@@ -1443,7 +1491,7 @@ def RLDaR_Abs(
     kappa : float, optional
         Deformation parameter of RLDaR, must be between 0 and 1. The default is 0.3.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
         to calculate RLVaR, RVRG and RLDaR. The default value is 'CLARABEL'.
@@ -1497,16 +1545,20 @@ def UCI_Abs(
     using uncompounded cumulative returns.
 
     .. math::
-        \text{UCI}(X) =\sqrt{\frac{1}{T}\sum_{j=0}^{T} \left [ \max_{t \in
-        (0,j)} \left ( \sum_{i=0}^{t}X_{i} \right ) - \sum_{i=0}^{j}X_{i}
-        \right ] ^2}
+        \text{UCI}(X) =\sqrt{\sum_{j=0}^{T} q_{k} \left (\text{DD}(X,k)\right )^2}
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \right )- \sum_{i=0}^{k}X_{i} \\
+
+    Where: 
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1600,10 +1652,10 @@ def MDD_Rel(
     using cumpounded cumulative returns.
 
     .. math::
-        \text{MDD}(X) = \max_{j \in (0,T)}\left[\max_{t \in (0,j)}
-        \left ( \prod_{i=0}^{t}(1+X_{i}) \right ) - \prod_{i=0}^{j}(1+X_{i})
-        \right]
-
+         \text{MDD}(X) & = \max_{j \in (0,T)}\left ( \text{DD}(X,k) \right) \\
+        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
+        - \prod_{i=0}^{j}(1+X_{i}) \\
+    
     Parameters
     ----------
     X : array_like
@@ -1653,7 +1705,7 @@ def ADD_Rel(
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1705,11 +1757,15 @@ def DaR_Rel(
     using cumpounded cumulative returns.
 
     .. math::
-        \text{DaR}_{\alpha}(X) & = \max_{j \in (0,T)} \left \{ \text{DD}(X,j)
-        \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,j) \right )< 1 - \alpha
+        \text{DaR}_{\alpha}(X) & = \max_{k \in (0,T)} \left \{ \text{DD}(X,k)
+        \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,k) \right )< 1 - \alpha
         \right \} \\
-        \text{DD}(X,j) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i})
-        \right )- \prod_{i=0}^{j}(1+X_{i})
+        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
+        - \prod_{i=0}^{j}(1+X_{i}) \\
+
+    Where: 
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
@@ -1718,7 +1774,7 @@ def DaR_Rel(
     alpha : float, optional
         Significance level of DaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1770,16 +1826,17 @@ def CDaR_Rel(
     using cumpounded cumulative returns.
 
     .. math::
-        \text{CDaR}_{\alpha}(X) = \text{DaR}_{\alpha}(X) + \frac{1}{\alpha T}
-        \sum_{i=0}^{T} \max \left [ \max_{t \in (0,T)}
-        \left ( \prod_{i=0}^{t}(1+X_{i}) \right )- \prod_{i=0}^{j}(1+X_{i})
-        - \text{DaR}_{\alpha}(X), 0 \right ]
+        \text{CDaR}_{\alpha}(X) & = \text{DaR}_{\alpha}(X) + \frac{1}{\alpha}
+        \sum_{k=0}^{T} q_{k} \max \left (\text{DD}(X,k) - \text{DaR}_{\alpha}(X), 0 \right ) \\
+        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
+        - \prod_{i=0}^{j}(1+X_{i}) \\
 
     Where:
 
     :math:`\text{DaR}_{\alpha}` is the Drawdown at Risk of a cumpound
     cumulated return series :math:`X`.
-
+    :math:`q_{k}` is the probability of the k-th return scenario.
+    
     Parameters
     ----------
     X : array_like
@@ -1787,7 +1844,7 @@ def CDaR_Rel(
     alpha : float, optional
         Significance level of CDaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -1842,8 +1899,12 @@ def EDaR_Rel(
     .. math::
         \text{EDaR}_{\alpha}(X) & = \inf_{z>0} \left \{ z
         \ln \left (\frac{M_{\text{DD}(X)}(z^{-1})}{\alpha} \right ) \right \}  \\
-        \text{DD}(X,j) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i})
-        \right )- \prod_{i=0}^{j}(1+X_{i})
+        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
+        - \prod_{i=0}^{j}(1+X_{i}) \\
+
+    Where:
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
@@ -1852,7 +1913,7 @@ def EDaR_Rel(
     alpha : float, optional
         Significance level of EDaR. The default is 0.05.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports exponential cone programming.
         Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
@@ -1911,8 +1972,12 @@ def RLDaR_Rel(
 
     .. math::
         \text{RLDaR}^{\kappa}_{\alpha}(X) & = \text{RLVaR}^{\kappa}_{\alpha}(\text{DD}(X)) \\
-        \text{DD}(X,j) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i})
-        \right )- \prod_{i=0}^{j}(1+X_{i}) \\
+        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
+        - \prod_{i=0}^{j}(1+X_{i}) \\
+
+    Where:
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
@@ -1923,7 +1988,7 @@ def RLDaR_Rel(
     kappa : float, optional
         Deformation parameter of RLDaR, must be between 0 and 1. The default is 0.3.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used
         to calculate RLVaR, RVRG and RLDaR. The default value is 'CLARABEL'.
@@ -1977,16 +2042,20 @@ def UCI_Rel(
     using cumpounded cumulative returns.
 
     .. math::
-        \text{UCI}(X) =\sqrt{\frac{1}{T}\sum_{j=0}^{T} \left [ \max_{t \in
-        (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )- \prod_{i=0}^{j}
-        (1+X_{i}) \right ] ^2}
+        \text{UCI}(X) =\sqrt{\sum_{k=0}^{T} q_{k}\left ( \text{DD}(X,k) \right ) ^2}
+        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
+        - \prod_{i=0}^{j}(1+X_{i}) \\
+
+    Where:
+
+    :math:`q_{k}` is the probability of the k-th return scenario.
 
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -2039,6 +2108,8 @@ def GMD(
     ----------
     X : array_like
         Returns series, must have Tx1 size.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -2101,6 +2172,8 @@ def TG(
         Significance level of Tail Gini. The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini. The default is 100.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -2110,7 +2183,7 @@ def TG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        Tail Gini of a returns series.
 
     """
 
@@ -2165,7 +2238,7 @@ def RG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        Range of a returns series.
 
     """
 
@@ -2211,7 +2284,7 @@ def VRG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        VaR Range of a returns series.
 
     """
 
@@ -2275,7 +2348,7 @@ def CVRG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        CVaR Range of a returns series.
 
     """
 
@@ -2329,6 +2402,8 @@ def TGRG(
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of Tail Gini of losses. The default is 0.05.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     beta : float, optional
@@ -2346,7 +2421,7 @@ def TGRG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        Tail Gini Range of a returns series.
 
     """
 
@@ -2418,7 +2493,7 @@ def EVRG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        EVaR Range of a returns series.
 
     """
 
@@ -2482,6 +2557,8 @@ def RVRG(
     kappa_g : float, optional
         Deformation parameter of RLVaR for gains, must be between 0 and 1.
         The default is None.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming.
         Used to calculate EVaR, EVRG and EDaR. The default value is 'CLARABEL'.
@@ -2494,7 +2571,7 @@ def RVRG(
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        RLVaR Range of a returns series.
 
     """
 
@@ -2554,6 +2631,8 @@ def L_Moment(
         Returns series, must have Tx1 size.
     k : int
         Order of the l-moment. Must be an integer higher or equal than 1.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
     Raises
     ------
@@ -2807,7 +2886,7 @@ def Sharpe_Risk(
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports exponential and power cone
         programming. Used to calculate RLVaR and RLDaR. The default value is
@@ -3060,7 +3139,7 @@ def Sharpe(
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
     probs : array_like, optional
-        Probability of each scenario, must have Tx1 size.
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is None.
@@ -3248,6 +3327,8 @@ def Risk_Contribution(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is None.
@@ -3539,6 +3620,8 @@ def Risk_Margin(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports exponential and power cone
         programming. Used to calculate EVaR, EVRG, EDaR, RLVaR, RVRG and RLDaR.
@@ -3846,9 +3929,11 @@ def Factors_Risk_Contribution(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : array_like, optional
+        Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
-        The default value is None.
+        The default value is 'CLARABEL'.
     feature_selection: str 'stepwise' or 'PCR', optional
         Indicate the method used to estimate the loadings matrix.
         The default is 'stepwise'.
@@ -4019,24 +4104,6 @@ def BrinsonAttribution(
     (start_, end_) : tuple
         Start and end dates calculated using get_indexer method in string format.
 
-
-    Example
-    -------
-    ::
-
-        BrinAttr, (start, end) = BrinsonAttribution(
-            prices=data,
-            w=w,
-            wb=wb,
-            start='2019-01-07',
-            end='2019-12-06',
-            asset_classes=asset_classes,
-            classes_col='Industry',
-            )
-
-    .. image:: ../images/BrinAttr.png
-
-
     """
 
     if not isinstance(prices, pd.DataFrame):
@@ -4158,6 +4225,38 @@ def indicators_prior_posterior(
     kappa: float = 0.30,
     solver: str = "CLARABEL",
     ):
+    r"""
+    Calculate the indicators for the prior and posterior distributions that can be directly 
+    modified using the Entropy Pooling approach.
+
+    Parameters
+    ----------
+    X : array_like
+        Returns series, must have Tx1 size.
+    prior : array_like, optional
+        Prior probability of each scenario, must have Tx1 size.
+    posterior : array_like, optional
+        Posterior probability of each scenario, must have Tx1 size.
+    alpha : float, optional
+        Significance level of VaR, CVaR, EVaR and RLVaR. The default is 0.05.
+    kappa : float, optional
+        Deformation parameter of RLVaR for losses, must be between 0 and 1.
+        The default is 0.3.
+    solver: str, optional
+        Solver available for CVXPY that supports power cone programming.
+        Used to calculate RLVaR. The default value is 'CLARABEL'.
+
+    Raises
+    ------
+    ValueError
+        When the value cannot be calculated.
+
+    Returns
+    -------
+    value : DataFrame
+        DataFrame with indicators of the prior and posterior distributions.
+
+    """
 
     a = np.array(X, ndmin=2)
     if a.shape[0] == 1 and a.shape[1] > 1:
@@ -4273,4 +4372,3 @@ def indicators_prior_posterior(
     data = pd.DataFrame({"A": rowLabels, "B": indicators_prior, "C": indicators_posterior})
 
     return data
-
