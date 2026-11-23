@@ -76,12 +76,11 @@ def MAD(
     Calculate the Mean Absolute Deviation (MAD) of a returns series.
 
     .. math::
-        \text{MAD}(X) = \sum_{t=1}^{T}
-        q_{t}| X_{t} - \mathbb{E}(X_{t}) |
+        \text{MAD}(X) = \sum_{i=1}^{T} q_{i}| X_{i} - \mathbb{E}(X) |
     
     Where:
 
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
         
     Parameters
     ----------
@@ -136,12 +135,12 @@ def SemiDeviation(
     Calculate the Semi Deviation of a returns series.
 
     .. math::
-        \text{SemiDev}(X) = \left [\frac{T}{T-1}\sum_{t=1}^{T}
-        q_{t} \min (X_{t} - \mathbb{E}(X_{t}), 0)^2 \right ]^{1/2}
+        \text{SemiDev}(X) = \left [\frac{T}{T-1}\sum_{i=1}^{T}
+        q_{i} \min (X_{i} - \mathbb{E}(X), 0)^2 \right ]^{1/2}
 
     Where:
 
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
 
     Parameters
     ----------
@@ -200,12 +199,12 @@ def Kurtosis(
     Calculate the Square Root Kurtosis of a returns series.
 
     .. math::
-        \text{Kurt}(X) = \left [ \sum_{t=1}^{T}
-        q_{t} (X_{t} - \mathbb{E}(X_{t}))^{4} \right ]^{1/2}
+        \text{Kurt}(X) = \left [ \sum_{i=1}^{T}
+        q_{i} (X_{i} - \mathbb{E}(X))^{4} \right ]^{1/2}
 
     Where:
 
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
 
     Parameters
     ----------
@@ -264,12 +263,12 @@ def SemiKurtosis(
     Calculate the Semi Square Root Kurtosis of a returns series.
 
     .. math::
-        \text{SemiKurt}(X) = \left [ \sum_{t=1}^{T}
-        q_{t} \min (X_{t} - \mathbb{E}(X_{t}), 0)^{4} \right ]^{1/2}
+        \text{SemiKurt}(X) = \left [ \sum_{i=1}^{T}
+        q_{i} \min (X_{i} - \mathbb{E}(X), 0)^{4} \right ]^{1/2}
 
     Where:
 
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
         
     Parameters
     ----------
@@ -329,13 +328,13 @@ def EvenMoment(
     Calculate the p-th Root of Even Moment of order 2 * p of a returns series.
 
     .. math::
-        \text{EM}_{p}(X) = \left [\sum_{t=1}^{T}
-        q_{t} (X_{t} - \mathbb{E}(X_{t}))^{2p} \right ]^{1/p}
+        \text{EM}_{p}(X) = \left [\sum_{i=1}^{T}
+        q_{i} (X_{i} - \mathbb{E}(X))^{2p} \right ]^{1/p}
 
     Where:
 
     :math:`p` is the order of the Even Moment.
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
 
     Parameters
     ---------
@@ -402,12 +401,12 @@ def EvenSemiMoment(
     Calculate the p-th Root of Semi Even Moment of order 2 * p of a returns series.
 
     .. math::
-        \text{ESM}_{p}(X) = \left [ \sum_{t=1}^{T}
-        q_{t} \min (X_{t} - \mathbb{E}(X_{t}), 0)^{2p} \right ]^{1/p}
+        \text{ESM}_{p}(X) = \left [ \sum_{i=1}^{T}
+        q_{i} \min (X_{i} - \mathbb{E}(X), 0)^{2p} \right ]^{1/p}
 
     Where:
 
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
     
     Parameters
     ----------
@@ -474,8 +473,8 @@ def VaR_Hist(
     Calculate the Value at Risk (VaR) of a returns series.
 
     .. math::
-        \text{VaR}_{\alpha}(X) = -\inf_{t \in (0,T)} \left \{ X_{t} \in
-        \mathbb{R}: F_{X}(X_{t})>\alpha \right \}
+        \text{VaR}_{\alpha}(X) = -\inf_{i \in (0,T)} \left \{ X_{i} \in
+        \mathbb{R}: F_{X}(X_{i})>\alpha \right \}
 
     Parameters
     ----------
@@ -538,12 +537,12 @@ def CVaR_Hist(
 
     .. math::
         \text{CVaR}_{\alpha}(X) = \text{VaR}_{\alpha}(X) +
-        \frac{1}{\alpha} \sum_{t=1}^{T} q_{t} \max(-X_{t} -
+        \frac{1}{\alpha} \sum_{i=1}^{T} q_{i} \max(-X_{i} -
         \text{VaR}_{\alpha}(X), 0)
 
     Where:
 
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
 
     Parameters
     ----------
@@ -645,16 +644,14 @@ def LPM(
     Calculate the First, Second or p-th Lower Partial Moment of a returns series.
 
     .. math::
-        \text{LPM}(X, \text{MAR}, 1) &= \sum_{t=1}^{T} q_{t}
-        \max(\text{MAR} - X_{t}, 0) \\
-        \text{LPM}(X, \text{MAR}, 2) &= \left [ \sum_{t=1}^{T} q_{t}
-        \max(\text{MAR} - X_{t}, 0)^{2} \right ]^{\frac{1}{2}} \\
+        \text{LPM}(X, \text{MAR}, p) &= \left [ \sum_{i=1}^{T} q_{i}
+        \max(\text{MAR} - X_{i}, 0)^{p} \right ]^{\frac{1}{p}} \\
 
     Where:
 
     :math:`\text{MAR}` is the minimum acceptable return.
     :math:`p` is the order of the :math:`\text{LPM}`.
-    :math:`q_{t}` is the probability of the t-th return scenario.
+    :math:`q_{i}` is the probability of the i-th return scenario.
 
     Parameters
     ----------
@@ -1572,7 +1569,7 @@ def UCI_Abs(
     using uncompounded cumulative returns.
 
     .. math::
-        \text{UCI}(X) =\sqrt{\sum_{j=0}^{T} q_{k} \left (\text{DD}(X,k)\right )^2}
+        \text{UCI}(X) =\sqrt{\sum_{k=0}^{T} q_{k} \left (\text{DD}(X,k)\right )^2}
         \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
         \right )- \sum_{i=0}^{k}X_{i} \\
 
@@ -1679,9 +1676,9 @@ def MDD_Rel(
     using cumpounded cumulative returns.
 
     .. math::
-         \text{MDD}(X) & = \max_{j \in (0,T)}\left ( \text{DD}(X,k) \right) \\
-        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
-        - \prod_{i=0}^{j}(1+X_{i}) \\
+         \text{MDD}(X) & = \max_{k \in (0,T)}\left ( \text{DD}(X,k) \right) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
     
     Parameters
     ----------
@@ -1723,10 +1720,10 @@ def ADD_Rel(
     using cumpounded cumulative returns.
 
     .. math::
-        \text{ADD}(X) = \frac{1}{T}\sum_{j=0}^{T} \left [ \max_{t \in (0,j)}
-        \left ( \prod_{i=0}^{t}(1+X_{i}) \right )- \prod_{i=0}^{j}(1+X_{i})
-        \right ]
-
+        \text{ADD}(X) & = \sum_{k=0}^{T} q_{k} \text{DD}(X,k) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
+        
     Parameters
     ----------
     X : array_like
@@ -1787,8 +1784,8 @@ def DaR_Rel(
         \text{DaR}_{\alpha}(X) & = \max_{k \in (0,T)} \left \{ \text{DD}(X,k)
         \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,k) \right )< 1 - \alpha
         \right \} \\
-        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
-        - \prod_{i=0}^{j}(1+X_{i}) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
 
     Where: 
 
@@ -1855,8 +1852,8 @@ def CDaR_Rel(
     .. math::
         \text{CDaR}_{\alpha}(X) & = \text{DaR}_{\alpha}(X) + \frac{1}{\alpha}
         \sum_{k=0}^{T} q_{k} \max \left (\text{DD}(X,k) - \text{DaR}_{\alpha}(X), 0 \right ) \\
-        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
-        - \prod_{i=0}^{j}(1+X_{i}) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
 
     Where:
 
@@ -1926,8 +1923,8 @@ def EDaR_Rel(
     .. math::
         \text{EDaR}_{\alpha}(X) & = \inf_{z>0} \left \{ z
         \ln \left (\frac{M_{\text{DD}(X)}(z^{-1})}{\alpha} \right ) \right \}  \\
-        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
-        - \prod_{i=0}^{j}(1+X_{i}) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
 
     Where:
 
@@ -1999,8 +1996,8 @@ def RLDaR_Rel(
 
     .. math::
         \text{RLDaR}^{\kappa}_{\alpha}(X) & = \text{RLVaR}^{\kappa}_{\alpha}(\text{DD}(X)) \\
-        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
-        - \prod_{i=0}^{j}(1+X_{i}) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
 
     Where:
 
@@ -2070,8 +2067,8 @@ def UCI_Rel(
 
     .. math::
         \text{UCI}(X) =\sqrt{\sum_{k=0}^{T} q_{k}\left ( \text{DD}(X,k) \right ) ^2}
-        \text{DD}(X,k) & = \max_{t \in (0,j)} \left ( \prod_{i=0}^{t}(1+X_{i}) \right )
-        - \prod_{i=0}^{j}(1+X_{i}) \\
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
+        - \prod_{i=0}^{k}(1+X_{i}) \\
 
     Where:
 
@@ -3638,10 +3635,9 @@ def Risk_Margin(
     beta : float or None, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR and RLVaR of gains. If
         None it duplicates alpha value. The default is None.
-    b_sim : int, optional
+    b_sim : int or None, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it
-        duplicates a_sim value.
-        The default is None.
+        duplicates a_sim value. The default is None.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.

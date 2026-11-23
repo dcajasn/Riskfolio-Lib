@@ -10,9 +10,9 @@ import numpy as np
 from pybind11.setup_helpers import Pybind11Extension, build_ext
 from setuptools import setup
 
-MAJOR = 7
-MINOR = 4
-MICRO = 1
+MAJOR = 8
+MINOR = 0
+MICRO = 0
 VERSION = '%d.%d.%d' % (MAJOR, MINOR, MICRO)
 
 def write_version_py(filename='riskfolio/version.py'):

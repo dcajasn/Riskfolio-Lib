@@ -65,12 +65,9 @@ def mean_vector(
         - 'JS': James-Stein estimator. For more information see :cite:`b-Meucci2005` and :cite:`b-Feng2016`.
         - 'BS': Bayes-Stein estimator. For more information see :cite:`b-Jorion1986`.
         - 'BOP': BOP estimator. For more information see :cite:`b-Bodnar2019`.
-
-    d : float, optional
     d : float, optional
         The smoothing factor of ewma methods.
         The default is 0.94.
-
     target : str, optional
         The target mean vector. The default value is 'b1'.
         Possible values are:
@@ -184,8 +181,6 @@ def covar_matrix(
         - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
         - 'gerber1': use the Gerber statistic 1. For more information see: :cite:`b-Gerber2021`.
         - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`b-Gerber2021`.
-
-    d : float, optional
     d : float, optional
         The smoothing factor of ewma methods. The default is 0.94.
     alpha : float, optional
@@ -198,7 +193,6 @@ def covar_matrix(
         cannot be inverted.
     mkt_comp : int, optional
         Number of first components that will be removed using the detone method.
-    threshold : float, optional
     threshold : float, optional
         Threshold for 'gerber1' and 'gerber2' methods is between 0 and 1.
 
@@ -388,8 +382,6 @@ def forward_regression(
         - 'SIC': select the features based on lowest Schwarz Information Criterion.
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
-
-    threshold : float, optional
     threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
@@ -479,7 +471,6 @@ def forward_regression(
                 print(
                     "Add {} with p-value {:.6}".format(pvalues.idxmax(), pvalues.max())
                 )
-
     else:
         excluded = X.columns.tolist()
         flag = False
@@ -578,7 +569,6 @@ def backward_regression(
         - 'SIC': select the features based on lowest Schwarz Information Criterion.
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
-    threshold : float, optional
     threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
@@ -827,7 +817,6 @@ def loadings_matrix(
 
         - 'stepwise': use stepwise regression to select the best factors and estimate coefficients.
         - 'PCR': use principal components regression to estimate coefficients.
-    stepwise : str, optional
     stepwise : str, optional
         Indicate the method used for stepwise regression.
         The default is 'Forward'.
@@ -1779,7 +1768,7 @@ def entropy_pooling(
 
     .. math::
         \begin{align}
-        \min_{Z} & \quad \sum^{T}_{i=1}Z_{i} \ln (Z_{i}) - Z_{i} ln \left ( \frac{1}{T} \right) \\
+        \min_{Z} & \quad \sum^{T}_{i=1}Z_{i} \ln (Z_{i}) - Z_{i} ln \left ( p_{i} \right) \\
         \text{s. t.} & \quad Z \geq 0\\
         & \quad Z \leq 1\\
         & \quad \mathbf{1}^{\prime}_{T} Z = 1\\
@@ -1790,6 +1779,7 @@ def entropy_pooling(
     Where:
 
     :math:`Z` are the scenario weights.
+    :math:`p_{i}` are the prior scenario probabilities.
 
     Parameters
     ----------
