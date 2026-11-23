@@ -67,6 +67,7 @@ def mean_vector(
         - 'BOP': BOP estimator. For more information see :cite:`b-Bodnar2019`.
 
     d : float, optional
+    d : float, optional
         The smoothing factor of ewma methods.
         The default is 0.94.
 
@@ -185,6 +186,7 @@ def covar_matrix(
         - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`b-Gerber2021`.
 
     d : float, optional
+    d : float, optional
         The smoothing factor of ewma methods. The default is 0.94.
     alpha : float, optional
         The shrinkage factor of the 'shrunk' and 'shrink' methods. The default is 0.1.
@@ -196,6 +198,7 @@ def covar_matrix(
         cannot be inverted.
     mkt_comp : int, optional
         Number of first components that will be removed using the detone method.
+    threshold : float, optional
     threshold : float, optional
         Threshold for 'gerber1' and 'gerber2' methods is between 0 and 1.
 
@@ -387,6 +390,7 @@ def forward_regression(
         - 'R2_A': select the features based on highest Adjusted R Squared.
 
     threshold : float, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     verbose : bool, optional
@@ -575,6 +579,7 @@ def backward_regression(
         - 'R2': select the features based on highest R Squared.
         - 'R2_A': select the features based on highest Adjusted R Squared.
     threshold : float, optional
+    threshold : float, optional
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     verbose : bool, optional
@@ -737,12 +742,11 @@ def PCR(
         Risk factors returns matrix, where n_samples is the number of samples
         and n_factors is the number of risk factors.
     y : DataFrame or Series of shape (n_samples, 1)
-        Asset returns column DataFrame or Series, where n_samples is the number
-        of samples.
+        Asset returns, where n_samples is the number of samples.
     n_components : int or float, optional
-        if 1 < n_components (int), it represents the number of components that
-        will be keep. if 0 < n_components < 1 (float), it represents the
-        percentage of variance that the is explained by the components kept.
+        If between 0 and 1, specifies the fraction of variance to retain. If
+        greater than or equal to 1, it is converted to an integer number of
+        components. Values greater than 0 are required.
         See `PCA <https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html>`_
         for more details. The default is 0.95.
 
@@ -824,6 +828,7 @@ def loadings_matrix(
         - 'stepwise': use stepwise regression to select the best factors and estimate coefficients.
         - 'PCR': use principal components regression to estimate coefficients.
     stepwise : str, optional
+    stepwise : str, optional
         Indicate the method used for stepwise regression.
         The default is 'Forward'.
     criterion : str, optional
@@ -839,9 +844,9 @@ def loadings_matrix(
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     n_components : int or float, optional
-        if 1 < n_components (int), it represents the number of components that
-        will be keep. if 0 < n_components < 1 (float), it represents the
-        percentage of variance that the is explained by the components kept.
+        If between 0 and 1, specifies the fraction of variance to retain. If
+        greater than or equal to 1, it is converted to an integer number of
+        components. Values greater than 0 are required.
         See `PCA <https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html>`_
         for more details. The default is 0.95.
     verbose : bool, optional
@@ -970,11 +975,11 @@ def risk_factors(
         observations and n_assets is the number of assets.
     B : DataFrame of shape (n_assets, n_factors), optional
         Loadings matrix, where n_assets is the number assets and n_factors is
-        the number of risk factors. If is not specified, is estimated using
+        the number of risk factors. If not specified, it is estimated using
         stepwise regression. The default is None.
     const : bool, optional
         Indicate if the loadings matrix has a constant.
-        The default is False.
+        The default is True.
     method_mu : str, optional
         The method used to estimate the expected returns of factors.
         The default value is 'hist'. Possible values are:
@@ -1033,9 +1038,9 @@ def risk_factors(
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     n_components : int or float, optional
-        if 1 < n_components (int), it represents the number of components that
-        will be keep. if 0 < n_components < 1 (float), it represents the
-        percentage of variance that the is explained by the components kept.
+        If between 0 and 1, specifies the fraction of variance to retain. If
+        greater than or equal to 1, it is converted to an integer number of
+        components. Values greater than 0 are required.
         See `PCA <https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html>`_
         for more details. The default is 0.95.
     higher_comoments : bool, optional
@@ -1249,17 +1254,16 @@ def black_litterman(
         When the value cannot be calculated.
 
     """
-    if not isinstance(X, pd.DataFrame) or not isinstance(w, pd.DataFrame):
-        raise TypeError("X and w must be DataFrames")
-
-    if w.shape[0] > 1 and w.shape[1] > 1:
-        raise TypeError("w must be a column DataFrame")
+    if not isinstance(X, pd.DataFrame):
+        raise TypeError("X must be a DataFrame")
 
     assets = X.columns.tolist()
 
     w = np.array(w, ndmin=2)
     if w.shape[0] == 1:
         w = w.T
+    if w.ndim != 2 or w.shape[1] != 1 or w.shape[0] != len(assets):
+        raise ValueError("w must contain one weight per asset")
 
     mu = np.array(mean_vector(X, method=method_mu, **dict_mu), ndmin=2)
     S = np.array(covar_matrix(X, method=method_cov, **dict_cov), ndmin=2)
@@ -1379,17 +1383,21 @@ def augmented_black_litterman(
     F : DataFrame of shape (n_samples, n_factors)
         Risk factors returns DataFrame, where n_samples is the number of samples
         and n_factors is the number of risk factors.
-    B : DataFrame of shape (n_assets, n_factors), optional
+    B : DataFrame of shape (n_assets, n_factors)
         Loadings matrix, where n_assets is the number assets and n_factors is
         the number of risk factors.
     P : array_like of shape (n_views, n_assets), optional
-        Analyst's views matrix, can be relative or absolute.
+        Analyst's views matrix, can be relative or absolute.  Supply together
+        with Q.
     Q : array_like of shape (n_views, 1), optional
-        Expected returns of analyst's views.
+        Expected returns of analyst's views. Supply together
+        with P.
     P_f : array_like of shape (n_views, n_factors), optional
-        Analyst's factors views matrix, can be relative or absolute.
+        Analyst's factors views matrix, can be relative or absolute.  Supply together
+        with Q_f.
     Q_f : array_like of shape (n_views, 1), optional
-        Expected returns of analyst's factors views.
+        Expected returns of analyst's factors views. Supply together
+        with P_f.
     delta : float, optional
         Risk aversion factor. The default value is 1.
     rf : float, optional
@@ -1447,8 +1455,8 @@ def augmented_black_litterman(
         When the value cannot be calculated.
 
     """
-    if not isinstance(X, pd.DataFrame) or not isinstance(w, (pd.Series, pd.DataFrame)):
-        raise TypeError("X and w must be DataFrames")
+    if not isinstance(X, pd.DataFrame):
+        raise TypeError("X must be a DataFrame")
 
     if not isinstance(F, pd.DataFrame) or not isinstance(B, pd.DataFrame):
         raise TypeError("F must be a Series or a DataFrame and B must be a DataFrame")
@@ -1471,6 +1479,8 @@ def augmented_black_litterman(
     w_ = np.array(w, ndmin=2)
     if w_.shape[0] == 1:
         w_ = w_.T
+    if w_.ndim != 2 or w_.shape[1] != 1:
+        raise ValueError("w must contain one weight per asset")
 
     if B is not None:
         B_ = np.array(B, ndmin=2)
@@ -1490,10 +1500,19 @@ def augmented_black_litterman(
     mu_vstack = np.vstack((mu.T, mu_f.T))
     S_vstack = np.vstack((S, S_f @ B_.T))
 
+    if P is not None:
+        P_ = np.array(P, ndmin=2)
+    if Q is not None:
+        Q_ = np.array(Q, ndmin=2)
+    if P_f is not None:
+        P_f_ = np.array(P_f, ndmin=2)
+    if Q_f is not None:
+        Q_f_ = np.array(Q_f, ndmin=2)
+
     if P is not None and Q is not None and P_f is None and Q_f is None:
         zeros_2 = np.zeros((P.shape[0], S_f.shape[1]))
-        P_a = np.bmat([np.array(P, ndmin=2), zeros_2])
-        Q_a = np.array(Q, ndmin=2)
+        P_a = np.bmat([P_, zeros_2])
+        Q_a = Q_
         Omega_a = np.array(np.diag(np.diag(P_a @ (tau * S_a) @ P_a.T)), ndmin=2)
 
         if eq is True:
@@ -1503,8 +1522,8 @@ def augmented_black_litterman(
 
     elif P is None and Q is None and P_f is not None and Q_f is not None:
         zeros_1 = np.zeros((P_f.shape[0], S.shape[1]))
-        P_a = np.bmat([zeros_1, np.array(P_f, ndmin=2)])
-        Q_a = np.array(Q_f, ndmin=2)
+        P_a = np.bmat([zeros_1, P_f_])
+        Q_a = Q_f_
         Omega_a = np.array(np.diag(np.diag(P_a @ (tau * S_a) @ P_a.T)), ndmin=2)
 
         if eq is True:
@@ -1620,7 +1639,7 @@ def black_litterman_bayesian(
     F : DataFrame of shape (n_samples, n_factors)
         Risk factors returns DataFrame, where n_samples is the number of samples
         and n_factors is the number of risk factors.
-    B : DataFrame of shape (n_assets, n_factors), optional
+    B : DataFrame of shape (n_assets, n_factors)
         Loadings matrix, where n_assets is the number assets and n_factors is
         the number of risk factors. The default is None.
     P_f : array_like of shape (n_views, n_factors)
@@ -1684,10 +1703,14 @@ def black_litterman_bayesian(
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X must be a DataFrame")
 
-    if not isinstance(F, (pd.Series, pd.DataFrame)) or not isinstance(B, pd.DataFrame):
-        raise TypeError("F must be a Series or a DataFrame and B must be a DataFrame")
+    if not isinstance(F, pd.DataFrame) or not isinstance(B, pd.DataFrame):
+        raise TypeError("F and B must be DataFrames")
 
     assets = X.columns.tolist()
+    X_ = np.array(X, ndmin=2)
+    F_ = np.array(F, ndmin=2)
+    P_f_ = np.array(P_f, ndmin=2)
+    Q_f_ = np.array(Q_f, ndmin=2)
 
     if B is not None:
         B_ = np.array(B, ndmin=2)
@@ -1703,9 +1726,9 @@ def black_litterman_bayesian(
     S_f = np.array(covar_matrix(F, method=method_cov, **dict_cov), ndmin=2)
     S = B_ @ S_f @ B_.T
 
-    D = X.to_numpy() - F @ B.T
-    D = np.diag(D.var())
-    S = S + D
+    e = X_ - F_ @ B_.T
+    S_e = np.diag(np.var(np.array(e), ddof=1, axis=0))
+    S = S + S_e
 
     P_f_ = np.array(P_f, ndmin=2)
     Q_f_ = np.array(Q_f, ndmin=2)
@@ -1774,13 +1797,17 @@ def entropy_pooling(
         Assets returns DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
     P_eq : array_like, optional
-        Matrix P of views that can be expressed as equality constraints.
+        Matrix P of views that can be expressed as equality constraints. Supply together
+        with Q_eq.
     Q_eq : array_like, optional
-        Matrix Q of views that can be expressed as equality constraints.
+        Matrix Q of views that can be expressed as equality constraints. Supply together
+        with Q_eq.
     P_in : array_like, optional
-        Matrix P of views that can be expressed as inequality constraints.
-    Q_in : array_like, optional
-        Matrix Q of views that can be expressed as inequality constraints.
+        Matrix P of views that can be expressed as inequality constraints. Supply together
+        with Q_in.
+    Q_in : np.array, optional
+        Matrix Q of views that can be expressed as inequality constraints. Supply together
+        with P_in.
     tail_views : pd.DataFrame of shape (n_views, n_fields)
         views DataFrame, where n_views is the number of views
         and n_fields is the number of fields of views DataFrame, the fields
@@ -1797,7 +1824,8 @@ def entropy_pooling(
     higher_comoments : bool, optional
         If True, calculate coskewness tensor and cokurtosis square matrix.
     solver : str, optional
-        Solver used to solve the Entropy Pooling problem. The default is value 'CLARABEL'.
+        CVXPY solver used to solve the Entropy Pooling problem. The default is
+        'CLARABEL'.
 
     Returns
     -------

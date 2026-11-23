@@ -381,11 +381,14 @@ def EvenMoment(
         if not np.all(np.isfinite(probs_)):
             raise ValueError("probs must not contain NaN or infinite values")
 
+    if p < 2 or isinstance(p, int) is False:
+        raise ValueError("p must be an integer higher equal than 2")
+
     mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
     value = np.average(np.power(value, int(2 * p)), axis=0, weights=probs_)
-    value = np.power(value, 1 / p).item()
+    value = np.power(value, 1 / int(p)).item()
 
     return value
 
@@ -450,11 +453,14 @@ def EvenSemiMoment(
         if not np.all(np.isfinite(probs_)):
             raise ValueError("probs must not contain NaN or infinite values")
 
+    if p < 2 or isinstance(p, int) is False:
+        raise ValueError("p must be an integer higher equal than 2")
+
     mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
     value = np.average(np.power(np.where(value >= 0, value, 0), int(2 * p)), axis=0, weights=probs_)
-    value = np.power(value, 1 / p).item()
+    value = np.power(value, 1 / int(p)).item()
 
     return value
 
@@ -657,7 +663,7 @@ def LPM(
     MAR : float, optional
         Minimum acceptable return. The default is 0.
     p : float, optional
-        order of the :math:`\text{LPM}`. The default is 2.
+        Order of the :math:`\text{LPM}`. The default is 2.
     probs : array_like, optional
         Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
@@ -697,14 +703,17 @@ def LPM(
         if not np.all(np.isfinite(probs_)):
             raise ValueError("probs must not contain NaN or infinite values")
 
+    if p < 2 or isinstance(p, int) is False:
+        raise ValueError("p must be an integer higher equal than 1")
+
     if p == 2:
         factor = T / (T - 1)
     else:
         factor = 1
 
     value = MAR - a
-    value = np.average(np.power(np.where(value >= 0, value, 0), p), axis=0, weights=probs_) * factor
-    value = np.power(value, 1 / p).item()
+    value = np.average(np.power(np.where(value >= 0, value, 0), int(p)), axis=0, weights=probs_) * factor
+    value = np.power(value, 1 / int(p)).item()
 
     return value
 
@@ -782,7 +791,25 @@ def _Entropic_RM(
     X: ArrayLike,
     alpha: float = 0.05,
     probs: ArrayLike | None = None,
-):
+    ):
+    r"""
+    Evaluate the entropic risk objective for a returns series.
+
+    Parameters
+    ----------
+    z : float or array_like
+        Positive risk aversion parameter. A one-element array-like is accepted
+        when called by the optimizer. The default is 1.
+    X : array_like
+        Returns series, must have Tx1 size.
+    alpha : float, optional
+        Significance level. The default is 0.05.
+
+    Returns
+    -------
+    value : float
+        Entropic risk measure.
+    """
     a = np.array(X, ndmin=2)
     if a.shape[0] == 1 and a.shape[1] > 1:
         a = a.T
@@ -890,11 +917,11 @@ def EVaR_Hist(
         _Entropic_RM, [1], args=(a, alpha, probs_), method="SLSQP", bounds=bnd, tol=1e-12
     )
 
-    if result.success is True:
+    if bool(result.success) is True:
         t = result.x
         t = t.item()
         value = _Entropic_RM(t, a, alpha, probs_)
-    elif result.success is False:
+    elif bool(result.success) is False:
         t = None
         value = None
 
@@ -2272,7 +2299,7 @@ def VRG(
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of VaR of losses. The default is 0.05.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of VaR of gains. If None it duplicates alpha value.
         The default is None.
 
@@ -2336,7 +2363,7 @@ def CVRG(
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of CVaR of losses. The default is 0.05.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of CVaR of gains. If None it duplicates alpha value.
         The default is None.
 
@@ -2409,7 +2436,7 @@ def TGRG(
     beta : float, optional
         Significance level of Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : int, optional
+    b_sim : int or None, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
 
@@ -2478,7 +2505,7 @@ def EVRG(
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of EVaR of losses. The default is 0.05.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of EVaR of gains. If None it duplicates alpha value.
         The default is None.
     solver: str, optional
@@ -2548,13 +2575,13 @@ def RVRG(
         Returns series, must have Tx1 size.
     alpha : float, optional
         Significance level of RLVaR of losses. The default is 0.05.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of RLVaR of gains. If None it duplicates alpha value.
         The default is None.
     kappa : float, optional
         Deformation parameter of RLVaR for losses, must be between 0 and 1.
         The default is 0.3.
-    kappa_g : float, optional
+    kappa_g : float or None, optional
         Deformation parameter of RLVaR for gains, must be between 0 and 1.
         The default is None.
     probs : array_like, optional
@@ -2630,7 +2657,8 @@ def L_Moment(
     X : array_like
         Returns series, must have Tx1 size.
     k : int
-        Order of the l-moment. Must be an integer higher or equal than 1.
+        Order of the l-moment. Must be an integer greater than or equal to 1.
+        The default is 2.
     probs : array_like, optional
         Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
 
@@ -2694,8 +2722,9 @@ def L_Moment_CRM(
     ----------
     X : array_like
         Returns series, must have Tx1 size.
-    k : int
-        Order of the l-moment. Must be an integer higher or equal than 2.
+    k : int, optional
+        Order of the l-moment. Must be an integer greater than or equal to 2.
+        The default is 4.
     method : str, optional
         Method to calculate the weights used to combine the l-moments with
         order higher than 2. The default value is 'MSD'. Possible values are:
@@ -2712,7 +2741,7 @@ def L_Moment_CRM(
         The default is 0.5.
     solver: str, optional
         Solver available for CVXPY. Used to calculate 'ME', 'MSS' and 'MSD' weights.
-        The default value is None.
+        The default value is 'CLARABEL'.
 
     Raises
     ------
@@ -2814,13 +2843,14 @@ def Sharpe_Risk(
 
     Parameters
     ----------
-    w : array_like of shape (n_assets, 1)
-        Weights matrix, where n_assets is the number of assets.
-    cov : array_like of shape (n_assets, n_assets)
-        Covariance matrix, where n_assets is the number of assets.
-    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
-        Features matrix, where n_samples is the number of samples and
-        n_features is the number of features.
+    returns : array_like of shape (n_samples, n_assets)
+        Returns matrix, where n_samples is the number of samples and n_assets is the number of assets.
+    w : array_like of shape (n_assets, 1), optional
+        Portfolio weights vector. Required when returns has more than one column, otherwise it
+        defaults to a single weight of 1.
+    cov : array_like of shape (n_assets, n_assets), optional
+        Covariance matrix of the returns matrix. If None, it is
+        estimated from returns parameter. The default is None.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
         'MV'. Possible values are:
@@ -2869,16 +2899,16 @@ def Sharpe_Risk(
         and Tail Gini of losses. The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of CVaR and Tail Gini of gains. If None it
         duplicates alpha value. The default is None.
-    b_sim : int, optional
+    b_sim : int or None, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it
         duplicates a_sim value. The default is None.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.
-    kappa_g : float, optional
+    kappa_g : float or None, optional
         Deformation parameter of RLVaR and RLDaR for gains, must be between 0 and 1.
         The default is None.
     p_em : int, optional
@@ -3065,15 +3095,17 @@ def Sharpe(
     Parameters
     ----------
 
-    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
-        Features matrix, where n_samples is the number of samples and
-        n_features is the number of features.
-    w : array_like of shape (n_assets, 1)
-        Weights matrix, where n_assets is the number of assets.
-    mu : array_like of shape (1, n_assets)
-        Vector of expected returns, where n_assets is the number of assets.
-    cov : array_like of shape (n_assets, n_assets)
-        Covariance matrix, where n_assets is the number of assets.
+    returns : array_like of shape (n_samples, n_assets)
+        Returns matrix, where n_samples is the number of samples and n_assets is the number of assets.
+    w : array_like of shape (n_assets, 1), optional
+        Portfolio weights vector. Required when returns has more than one column, otherwise it
+        defaults to a single weight of 1.
+    mu : array_like of shape (1, n_assets), optional
+        Vector of expected returns, If None, it is
+        estimated from returns parameter. The default is None.
+    cov : array_like of shape (n_assets, n_assets), optional
+        Covariance matrix of the returns matrix. If None, it is
+        estimated from returns parameter. The default is None.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
         'MV'. Possible values are:
@@ -3122,16 +3154,16 @@ def Sharpe(
         The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : int, optional
+    b_sim : int or None, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.
-    kappa_g : float, optional
+    kappa_g : float or None, optional
         Deformation parameter of RLVaR and RLDaR for gains, must be between 0 and 1.
         The default is None.
     p_em : int, optional
@@ -3142,7 +3174,7 @@ def Sharpe(
         Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
-        The default value is None.
+        The default value is 'CLARABEL'.
 
     Raises
     ------
@@ -3258,12 +3290,12 @@ def Risk_Contribution(
     Parameters
     ----------
     w : array_like of shape (n_assets, 1)
-        Portfolio weights, where n_assets is the number of assets.
-    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
-        Features matrix, where n_samples is the number of samples and
-        n_features is the number of features.
-    cov : array_like of shape (n_assets, n_assets)
-        Covariance matrix, where n_assets is the number of assets.
+        Portfolio weights vector, where n_assets is the number of assets.
+    returns : array_like of shape (n_samples, n_assets)
+        Returns matrix, where n_samples is the number of samples.
+    cov : array_like of shape (n_assets, n_assets), optional
+        Covariance matrix of the returns matrix. If None, it is
+        estimated from returns parameter. The default is None.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
         'MV'. Possible values are:
@@ -3311,16 +3343,16 @@ def Risk_Contribution(
         The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : int, optional
+    b_sim : int or None, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.
-    kappa_g : float, optional
+    kappa_g : float or None, optional
         Deformation parameter of RLVaR and RLDaR for gains, must be between 0 and 1.
         The default is None.
     p_em : int, optional
@@ -3331,7 +3363,7 @@ def Risk_Contribution(
         Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
-        The default value is None.
+        The default value is 'CLARABEL'.
 
     Raises
     ------
@@ -3550,12 +3582,12 @@ def Risk_Margin(
     Parameters
     ----------
     w : array_like of shape (n_assets, 1)
-        Portfolio weights, where n_assets is the number of assets.
-    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
-        Features matrix, where n_samples is the number of samples and
-        n_features is the number of features.
-    cov : array_like of shape (n_assets, n_assets)
-        Covariance matrix, where n_assets is the number of assets.
+        Portfolio weights vector, where n_assets is the number of assets.
+    returns : array_like of shape (n_samples, n_assets)
+        Returns matrix, where n_samples is the number of samples.
+    cov : array_like of shape (n_assets, n_assets), optional
+        Covariance matrix of the returns matrix. If None, it is
+        estimated from returns parameter. The default is None.
     rm : str, optional
         Risk measure used in the denominator of the ratio. The default is
         'MV'. Possible values are:
@@ -3603,7 +3635,7 @@ def Risk_Margin(
         and Tail Gini of losses. The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR and RLVaR of gains. If
         None it duplicates alpha value. The default is None.
     b_sim : int, optional
@@ -3613,7 +3645,7 @@ def Risk_Margin(
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.
-    kappa_g : float, optional
+    kappa_g : float or None, optional
         Deformation parameter of RLVaR and RLDaR for gains, must be between 0 and 1.
         The default is None.
     p_em : int, optional
@@ -3625,7 +3657,7 @@ def Risk_Margin(
     solver: str, optional
         Solver available for CVXPY that supports exponential and power cone
         programming. Used to calculate EVaR, EVRG, EDaR, RLVaR, RVRG and RLDaR.
-        The default value is None.
+        The default value is 'CLARABEL'.
 
     Raises
     ------
@@ -3850,19 +3882,19 @@ def Factors_Risk_Contribution(
     Parameters
     ----------
     w : array_like of shape (n_assets, 1)
-        Portfolio weights, where n_assets is the number of assets.
-    returns : DataFrame, Series or array_like of shape (n_samples, n_features)
-        Features matrix, where n_samples is the number of samples and
-        n_features is the number of features.
-    factors : DataFrame or nd-array of shape (n_samples, n_factors)
-        Factors matrix, where n_samples is the number of samples and
-        n_factors is the number of factors.
-    cov : array_like of shape (n_assets, n_assets)
-        Covariance matrix, where n_assets is the number of assets.
+        Portfolio weights vector, where n_assets is the number of assets.
+    returns : array_like of shape (n_samples, n_assets)
+        Returns matrix, where n_samples is the number of samples.
+    factors : array_like of shape (n_samples, n_factors)
+        Risk factors matrix, where n_factors is the number of factors.
+    cov : array_like of shape (n_assets, n_assets), optional
+        Covariance matrix of the returns matrix. If None, it is
+        estimated from returns parameter. The default is None.
     B : DataFrame of shape (n_assets, n_factors), optional
         Loadings matrix, where n_assets is the number assets and n_factors is
-        the number of risk factors. If is not specified, is estimated using
-        stepwise regression. The default is None.
+        the number of risk factors (with an optional constant column). If not
+        specified, it is estimated using the selected feature method. The
+        default is None.
     const : bool, optional
         Indicate if the loadings matrix has a constant.
         The default is False.
@@ -3913,16 +3945,16 @@ def Factors_Risk_Contribution(
         The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
-    beta : float, optional
+    beta : float or None, optional
         Significance level of CVaR and Tail Gini of gains. If None it duplicates alpha value.
         The default is None.
-    b_sim : int, optional
+    b_sim : int or None, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.
-    kappa_g : float, optional
+    kappa_g : float or None, optional
         Deformation parameter of RLVaR and RLDaR for gains, must be between 0 and 1.
         The default is None.
     p_em : int, optional
@@ -3934,12 +3966,12 @@ def Factors_Risk_Contribution(
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
-    feature_selection: str 'stepwise' or 'PCR', optional
+    feature_selection : str, optional
         Indicate the method used to estimate the loadings matrix.
-        The default is 'stepwise'.
-    stepwise: str 'Forward' or 'Backward', optional
+        The default is 'stepwise'. Supported values are 'stepwise' and 'PCR'.
+    stepwise : str, optional
         Indicate the method used for stepwise regression.
-        The default is 'Forward'.
+        The default is 'Forward'. Supported values are 'Forward' and 'Backward'.
     criterion : str, optional
         The default is 'pvalue'. Possible values of the criterion used to select
         the best features are:
@@ -3953,9 +3985,9 @@ def Factors_Risk_Contribution(
         Is the maximum p-value for each variable that will be
         accepted in the model. The default is 0.05.
     n_components : int or float, optional
-        if 1 < n_components (int), it represents the number of components that
-        will be keep. if 0 < n_components < 1 (float), it represents the
-        percentage of variance that the is explained by the components kept.
+        If between 0 and 1, specifies the fraction of variance to retain. If
+        greater than or equal to 1, it is converted to an integer number of
+        components. Values greater than 0 are required.
         See `PCA <https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html>`_
         for more details. The default is 0.95.
 
@@ -4067,28 +4099,27 @@ def BrinsonAttribution(
     prices : DataFrame of shape (n_samples, n_assets)
         Assets prices DataFrame, where n_samples is the number of
         observations and n_assets is the number of assets.
-    w : DataFrame or Series of shape (n_assets, 1)
-        A portfolio specified by the user.
-    wb : DataFrame  or Series of shape (n_assets, 1)
-        A benchmark specified by the user.
-    start : str
-        Start date in format 'YYYY-MM-DD' specified by the user.
-    end : str
-        End date in format 'YYYY-MM-DD' specified by the user.
+    w : DataFrame or Series
+        Portfolio weights.
+    wb : DataFrame or Series
+        Benchmark portfolio weights.
+    start : str or datetime-like
+        Start date, usually in 'YYYY-MM-DD' format.
+    end : str or datetime-like
+        End date, usually in 'YYYY-MM-DD' format.
     asset_classes : DataFrame of shape (n_assets, n_cols)
         Asset's classes DataFrame, where n_assets is the number of assets and
         n_cols is the number of columns of the DataFrame where the first column
         is the asset list and the next columns are the different asset's
-        classes sets. It is only used when kind value is 'classes'. The default
-        value is None.
+        classes sets. This parameter must be a pandas DataFrame.
     classes_col : str or int
         If value is str, it is the column name of the set of classes from
         asset_classes dataframe. If value is int, it is the column number of
-        the set of classes from asset_classes dataframe. The default
-        value is None.
-    method : str
-        Method used to calculate the nearest start or end dates in case one of
-        them is not in prices DataFrame. The default value is 'nearest'.
+        the set of classes from asset_classes DataFrame.
+    method : str or None, optional
+        Matching method used to locate the start and end dates when an exact
+        match is unavailable. The default is 'nearest'; None requires an exact
+        match.
         See `get_indexer <https://pandas.pydata.org/docs/reference/api/pandas.Index.get_indexer.html#pandas.Index.get_indexer>`__ for more details.
 
     Raises
