@@ -77,18 +77,18 @@ def MAD(
 
     .. math::
         \text{MAD}(X) = \sum_{i=1}^{T} q_{i}| X_{i} - \mathbb{E}(X) |
-    
+
     Where:
 
     :math:`q_{i}` is the probability of the i-th return scenario.
-        
+
     Parameters
     ----------
     X : array_like
         Returns series, must have Tx1 size.
     probs : array_like, optional
         Probability of each return scenario. The default is None, which assigns equal probability to each scenario.
-        
+
     Returns
     -------
     value : float
@@ -269,7 +269,7 @@ def SemiKurtosis(
     Where:
 
     :math:`q_{i}` is the probability of the i-th return scenario.
-        
+
     Parameters
     ----------
     X : array_like
@@ -407,7 +407,7 @@ def EvenSemiMoment(
     Where:
 
     :math:`q_{i}` is the probability of the i-th return scenario.
-    
+
     Parameters
     ----------
     X : array_like
@@ -730,7 +730,7 @@ def Entropic_RM(
     Where:
 
     :math:`M_X(z)` is the moment generating function of X.
-    
+
     Parameters
     ----------
     X : array_like
@@ -1176,7 +1176,7 @@ def MDD_Abs(
 
     .. math::
         \text{MDD}(X) & = \max_{k \in (0,T)} \left (\text{DD}(X,k) \right ) \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
 
     Parameters
@@ -1220,13 +1220,13 @@ def ADD_Abs(
 
     .. math::
         \text{ADD}(X) & = \sum_{k=0}^{T} q_{k} \text{DD}(X,k) \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
 
-    Where: 
+    Where:
 
     :math:`q_{k}` is the probability of the k-th return scenario.
-        
+
     Parameters
     ----------
     X : array_like
@@ -1287,10 +1287,10 @@ def DaR_Abs(
         \text{DaR}_{\alpha}(X) & = \max_{k \in (0,T)} \left \{ \text{DD}(X,k)
         \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,k) \right )< 1-\alpha
         \right \} \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
-    
-    Where: 
+
+    Where:
 
     :math:`q_{k}` is the probability of the k-th return scenario.
 
@@ -1355,7 +1355,7 @@ def CDaR_Abs(
     .. math::
         \text{CDaR}_{\alpha}(X) & = \text{DaR}_{\alpha}(X) + \frac{1}{\alpha}
         \sum_{k=0}^{T} q_{k} \max \left ( \text{DD}(X,k) - \text{DaR}_{\alpha}(X), 0 \right ) \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
 
     Where:
@@ -1426,10 +1426,10 @@ def EDaR_Abs(
     .. math::
         \text{EDaR}_{\alpha}(X) & = \inf_{z>0} \left \{ z
         \ln \left (\frac{M_{\text{DD}(X)}(z^{-1})}{\alpha} \right ) \right \}  \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
 
-    Where: 
+    Where:
 
     :math:`q_{k}` is the probability of the k-th return scenario.
 
@@ -1499,13 +1499,13 @@ def RLDaR_Abs(
 
     .. math::
         \text{RLDaR}^{\kappa}_{\alpha}(X) & = \text{RLVaR}^{\kappa}_{\alpha}(\text{DD}(X)) \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
 
-    Where: 
+    Where:
 
     :math:`q_{k}` is the probability of the k-th return scenario.
-        
+
     Parameters
     ----------
     X : array_like
@@ -1570,10 +1570,10 @@ def UCI_Abs(
 
     .. math::
         \text{UCI}(X) =\sqrt{\sum_{k=0}^{T} q_{k} \left (\text{DD}(X,k)\right )^2}
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i} 
+        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
 
-    Where: 
+    Where:
 
     :math:`q_{k}` is the probability of the k-th return scenario.
 
@@ -1679,7 +1679,7 @@ def MDD_Rel(
          \text{MDD}(X) & = \max_{k \in (0,T)}\left ( \text{DD}(X,k) \right) \\
         \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
         - \prod_{i=0}^{k}(1+X_{i}) \\
-    
+
     Parameters
     ----------
     X : array_like
@@ -1723,7 +1723,7 @@ def ADD_Rel(
         \text{ADD}(X) & = \sum_{k=0}^{T} q_{k} \text{DD}(X,k) \\
         \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
         - \prod_{i=0}^{k}(1+X_{i}) \\
-        
+
     Parameters
     ----------
     X : array_like
@@ -1787,7 +1787,7 @@ def DaR_Rel(
         \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
         - \prod_{i=0}^{k}(1+X_{i}) \\
 
-    Where: 
+    Where:
 
     :math:`q_{k}` is the probability of the k-th return scenario.
 
@@ -1860,7 +1860,7 @@ def CDaR_Rel(
     :math:`\text{DaR}_{\alpha}` is the Drawdown at Risk of a cumpound
     cumulated return series :math:`X`.
     :math:`q_{k}` is the probability of the k-th return scenario.
-    
+
     Parameters
     ----------
     X : array_like
@@ -2965,7 +2965,7 @@ def Sharpe_Risk(
 
     if cov is None:
         if probs is None:
-            cov_ = np.array(np.cov(returns_, rowvar=False), ndmin=2)
+            cov_ = np.array(np.cov(returns_, rowvar=False, ddof=1), ndmin=2)
         else:
             cov_ = cf.covariance_matrix(returns_, probs_)
     else:
@@ -4253,7 +4253,7 @@ def indicators_prior_posterior(
     solver: str = "CLARABEL",
     ):
     r"""
-    Calculate the indicators for the prior and posterior distributions that can be directly 
+    Calculate the indicators for the prior and posterior distributions that can be directly
     modified using the Entropy Pooling approach.
 
     Parameters

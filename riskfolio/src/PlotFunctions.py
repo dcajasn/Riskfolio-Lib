@@ -250,7 +250,7 @@ def plot_frontier(
     kappa_g: float | None = None,
     p_em: int = 2,
     p_esm: int = 2,
-    probs: ArrayLike | list[float] | None = None,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     cmap: str = "viridis",
     w: pd.DataFrame | pd.Series | None = None,
@@ -445,10 +445,7 @@ def plot_frontier(
         raise TypeError("mu must be a DataFrame or Series")
 
     if cov is None:
-        if probs is None:
-            cov = returns.cov()
-        else:
-            cov = returns.cov()
+        pass
     elif isinstance(cov, pd.DataFrame):
         if cov.index.tolist() != cov.columns.tolist():
             raise TypeError(
@@ -1270,6 +1267,7 @@ def plot_risk_con(
     kappa_g: float | None = None,
     p_em: int = 2,
     p_esm: int = 2,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     percentage: bool = False,
     erc_line: bool = True,
@@ -1353,6 +1351,9 @@ def plot_risk_con(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
@@ -1436,7 +1437,7 @@ def plot_risk_con(
         raise ValueError("returns and w must have same assets")
 
     if cov is None:
-        cov = returns.cov()
+        pass
     elif isinstance(cov, pd.DataFrame):
         if cov.index.tolist() != cov.columns.tolist():
             raise ValueError(
@@ -1533,6 +1534,7 @@ def plot_risk_con(
         kappa_g=kappa_g,
         p_em=p_em,
         p_esm=p_esm,
+        probs=probs,
         solver=solver,
     )
 
@@ -1577,6 +1579,7 @@ def plot_risk_con(
                 kappa_g=kappa_g,
                 p_em=p_em,
                 p_esm=p_esm,
+                probs=probs,
                 solver=solver,
             )
 
@@ -1612,6 +1615,7 @@ def plot_factor_risk_con(
     kappa_g: float | None = None,
     p_em: int = 2,
     p_esm: int = 2,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     feature_selection: str = "stepwise",
     stepwise: str = "Forward",
@@ -1701,6 +1705,9 @@ def plot_factor_risk_con(
         Order of the Even Moment of order 2 * p_em. It must be an integer higher equal than 2. The default value is 2.
     p_esm : int, optional
         Order of the Even Semi Moment of order 2 * p_esm. It must be an integer higher equal than 2. The default value is 2.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
@@ -1828,7 +1835,7 @@ def plot_factor_risk_con(
         raise ValueError("returns and w must have same assets")
 
     if cov is None:
-        cov = returns.cov()
+        pass
     elif isinstance(cov, pd.DataFrame):
         if cov.index.tolist() != cov.columns.tolist():
             raise ValueError(
@@ -1910,6 +1917,7 @@ def plot_factor_risk_con(
         kappa_g=kappa_g,
         p_em=p_em,
         p_esm=p_esm,
+        probs=probs,
         solver=solver,
         feature_selection=feature_selection,
         stepwise=stepwise,
@@ -1959,6 +1967,7 @@ def plot_factor_risk_con(
                 kappa_g=kappa_g,
                 p_em=p_em,
                 p_esm=p_esm,
+                probs=probs,
                 solver=solver,
             )
 
@@ -1983,6 +1992,7 @@ def plot_hist(
     alpha: float = 0.05,
     a_sim: int = 100,
     kappa: float = 0.30,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     bins: int = 50,
     height: float = 6,
@@ -2005,6 +2015,9 @@ def plot_hist(
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
@@ -2074,20 +2087,21 @@ def plot_hist(
     a = returns.to_numpy() @ w_.to_numpy()
     ax.set_title("Portfolio Returns Histogram")
     n, bins1, patches = ax.hist(
-        a, int(bins), density=1, edgecolor="skyblue", color="skyblue", alpha=0.5
+        a, int(bins), density=True, weights=probs, edgecolor="skyblue", color="skyblue", alpha=0.5
     )
-    mu = np.mean(a)
-    sigma = np.std(a, axis=0, ddof=1).item()
+    T = a.shape[0]
+    mu = np.average(a, axis=0, weights=probs).item()
+    sigma = (np.average((a - mu)**2, axis=0, weights=probs).item() * T/(T-1))**0.5
     risk = [
         mu,
         mu - sigma,
-        mu - rk.MAD(a),
-        mu - rk.GMD(a),
-        -rk.VaR_Hist(a, alpha=alpha),
-        -rk.CVaR_Hist(a, alpha=alpha),
-        -rk.TG(a, alpha=alpha, a_sim=a_sim),
-        -rk.EVaR_Hist(a, alpha=alpha)[0],
-        -rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, solver=solver),
+        mu - rk.MAD(a, probs=probs),
+        mu - rk.GMD(a, probs=probs),
+        -rk.VaR_Hist(a, alpha=alpha, probs=probs),
+        -rk.CVaR_Hist(a, alpha=alpha, probs=probs),
+        -rk.TG(a, alpha=alpha, a_sim=a_sim, probs=probs),
+        -rk.EVaR_Hist(a, alpha=alpha, probs=probs)[0],
+        -rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, probs=probs, solver=solver),
         -rk.WR(a),
     ]
     label = [
@@ -2104,19 +2118,19 @@ def plot_hist(
         + "{0:.2%}".format(-risk[3] + mu)
         + "): "
         + "{0:.2%}".format(risk[3]),
-        "{0:.2%}".format((1 - alpha)) + " Confidence VaR: " + "{0:.2%}".format(risk[4]),
-        "{0:.2%}".format((1 - alpha))
+        "{0:.1%}".format((1 - alpha)) + " Confidence VaR: " + "{0:.2%}".format(risk[4]),
+        "{0:.1%}".format((1 - alpha))
         + " Confidence CVaR: "
         + "{0:.2%}".format(risk[5]),
-        "{0:.2%}".format((1 - alpha))
+        "{0:.1%}".format((1 - alpha))
         + " Confidence Tail Gini: "
         + "{0:.2%}".format(risk[6]),
-        "{0:.2%}".format((1 - alpha))
+        "{0:.1%}".format((1 - alpha))
         + " Confidence EVaR: "
         + "{0:.2%}".format(risk[7]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence RLVaR("
-        + "{0:.3}".format(kappa)
+        + "{0:.2}".format(kappa)
         + "): "
         + "{0:.2%}".format(risk[8]),
         "Worst Realization: " + "{0:.2%}".format(risk[9]),
@@ -2152,15 +2166,14 @@ def plot_hist(
         + r"{0:.2%}".format(sigma),
     )
 
+    y_max = np.ceil(n.max())
+    ax.set(ylim=(0, y_max * 1.1))
+
     factor = (np.max(a) - np.min(a)) / bins
 
     ax.xaxis.set_major_locator(plt.AutoLocator())
     ticks_loc = ax.get_xticks().tolist()
-    ticks_loc = [round(i, 8) for i in ticks_loc]
-    ticks_loc = ticks_loc + [-i for i in ticks_loc[::-1]]
-    ticks_loc = list(set(ticks_loc))
-    ticks_loc.sort()
-    ax.set_xticks(np.array(ticks_loc))
+    ax.set_xticks(ax.get_xticks())
     ax.set_xticklabels(["{:3.2%}".format(x) for x in ticks_loc])
     ticks_loc = ax.get_yticks().tolist()
     ax.set_yticks(ax.get_yticks())
@@ -2185,7 +2198,8 @@ def plot_range(
     beta: float | None = None,
     b_sim: int | None = None,
     kappa: float = 0.3,
-    kappa_g: float = 0.3,
+    kappa_g: float = None,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     bins: int = 50,
     height: float = 6,
@@ -2217,6 +2231,9 @@ def plot_range(
         Deformation parameter of RLVaR, must be between 0 and 1. The default is 0.3.
     kappa_g : float, optional
         Deformation parameter of RLVaR for gains, must be between 0 and 1. The default is 0.3.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver : str, optional
         Solver available for CVXPY that supports power cone programming. The default is 'CLARABEL'.
     bins : int, optional
@@ -2308,18 +2325,18 @@ def plot_range(
         upper=[],
     )
 
-    df["lower"].append(-rk.VaR_Hist(a, alpha=alpha))
-    df["lower"].append(-rk.CVaR_Hist(a, alpha=alpha))
-    df["lower"].append(-rk.TG(a, alpha=alpha, a_sim=a_sim))
-    df["lower"].append(-rk.EVaR_Hist(a, alpha=alpha, solver=solver)[0])
-    df["lower"].append(-rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, solver=solver))
+    df["lower"].append(-rk.VaR_Hist(a, alpha=alpha, probs=probs))
+    df["lower"].append(-rk.CVaR_Hist(a, alpha=alpha, probs=probs))
+    df["lower"].append(-rk.TG(a, alpha=alpha, a_sim=a_sim, probs=probs))
+    df["lower"].append(-rk.EVaR_Hist(a, alpha=alpha, probs=probs, solver=solver)[0])
+    df["lower"].append(-rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, probs=probs, solver=solver))
     df["lower"].append(np.min(a))
-    df["upper"].append(rk.VaR_Hist(-a, alpha=beta))
-    df["upper"].append(rk.CVaR_Hist(-a, alpha=beta))
-    df["upper"].append(rk.TG(-a, alpha=beta, a_sim=b_sim))
-    df["upper"].append(rk.EVaR_Hist(-a, alpha=beta, solver=solver)[0])
+    df["upper"].append(rk.VaR_Hist(-a, alpha=beta, probs=probs))
+    df["upper"].append(rk.CVaR_Hist(-a, alpha=beta, probs=probs))
+    df["upper"].append(rk.TG(-a, alpha=beta, a_sim=b_sim, probs=probs))
+    df["upper"].append(rk.EVaR_Hist(-a, alpha=beta, probs=probs, solver=solver)[0])
     df["upper"].append(
-        rk.RLVaR_Hist(-a * 100, alpha=beta, kappa=kappa_g, solver=solver) / 100
+        rk.RLVaR_Hist(-a, alpha=beta, kappa=kappa_g, probs=probs, solver=solver)
     )
     df["upper"].append(-np.min(-a))
 
@@ -2333,14 +2350,14 @@ def plot_range(
         ax.add_line(l)
         return l
 
-    n, _, _ = ax.hist(a, bins=int(bins), density=True, color="darkgrey", alpha=0.3)
+    n, _, _ = ax.hist(a, bins=int(bins), density=True, weights=probs, color="darkgrey", alpha=0.3)
 
     risk = [
-        rk.VRG(a, alpha=alpha, beta=beta),
-        rk.CVRG(a, alpha=alpha, beta=beta),
-        rk.TGRG(a, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim),
-        rk.EVRG(a, alpha=alpha, beta=beta, solver=solver),
-        rk.RVRG(a, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, solver=solver),
+        rk.VRG(a, alpha=alpha, beta=beta, probs=probs),
+        rk.CVRG(a, alpha=alpha, beta=beta, probs=probs),
+        rk.TGRG(a, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs),
+        rk.EVRG(a, alpha=alpha, beta=beta, probs=probs, solver=solver),
+        rk.RVRG(a, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs, solver=solver),
         rk.RG(a),
     ]
 
@@ -2369,14 +2386,14 @@ def plot_range(
         + "{0:.1%}".format((1 - beta))
         + "): "
         + "{0:.2%}".format(risk[3]),
-        "RlVaR Range ("
+        "RLVaR Range ("
         + "{0:.1%}".format((1 - alpha))
         + ", "
         + "{0:.1%}".format((1 - beta))
         + ", "
-        + "{0:.1%}".format(kappa)
+        + "{0:.2}".format(kappa)
         + ", "
-        + "{0:.1%}".format(kappa_g)
+        + "{0:.2}".format(kappa_g)
         + "): "
         + "{0:.2%}".format(risk[4]),
         "Range :" + "{0:.2%}".format(risk[5]),
@@ -2423,9 +2440,9 @@ def plot_range(
         newline([x1, y1], [x2, y1], color=colors_list[j - 1])
         j += 1
 
-    ax.set(ylim=(0, y_max))
-
+    ax.set(ylim=(0, y_max * 1.1))
     factor = (np.max(a) - np.min(a)) / bins
+
     ax.xaxis.set_major_locator(plt.AutoLocator())
     ticks_loc = ax.get_xticks().tolist()
     ax.set_xticks(ax.get_xticks())
@@ -2450,6 +2467,7 @@ def plot_drawdown(
     w: pd.DataFrame | pd.Series,
     alpha: float = 0.05,
     kappa: float = 0.30,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     height: float = 8,
     width: float = 10,
@@ -2470,6 +2488,9 @@ def plot_drawdown(
         Significance level of DaR, CDaR, EDaR and RLDaR. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
@@ -2580,27 +2601,27 @@ def plot_drawdown(
     data = [prices, DD]
     color1 = ["b", "orange"]
     risk = [
-        -rk.UCI_Abs(a),
-        -rk.ADD_Abs(a),
-        -rk.DaR_Abs(a, alpha),
-        -rk.CDaR_Abs(a, alpha),
-        -rk.EDaR_Abs(a, alpha)[0],
-        -rk.RLDaR_Abs(a, alpha, kappa, solver),
+        -rk.UCI_Abs(a, probs=probs),
+        -rk.ADD_Abs(a, probs=probs),
+        -rk.DaR_Abs(a, alpha=alpha, probs=probs),
+        -rk.CDaR_Abs(a, alpha=alpha, probs=probs),
+        -rk.EDaR_Abs(a, alpha=alpha, probs=probs)[0],
+        -rk.RLDaR_Abs(a, alpha=alpha, kappa=kappa, probs=probs, solver=solver),
         -rk.MDD_Abs(a),
     ]
     label = [
         "Ulcer Index: " + "{0:.2%}".format(risk[0]),
         "Average Drawdown: " + "{0:.2%}".format(risk[1]),
-        "{0:.2%}".format((1 - alpha)) + " Confidence DaR: " + "{0:.2%}".format(risk[2]),
-        "{0:.2%}".format((1 - alpha))
+        "{0:.1%}".format((1 - alpha)) + " Confidence DaR: " + "{0:.2%}".format(risk[2]),
+        "{0:.1%}".format((1 - alpha))
         + " Confidence CDaR: "
         + "{0:.2%}".format(risk[3]),
-        "{0:.2%}".format((1 - alpha))
+        "{0:.1%}".format((1 - alpha))
         + " Confidence EDaR: "
         + "{0:.2%}".format(risk[4]),
-        "{0:.2%}".format((1 - alpha))
+        "{0:.1%}".format((1 - alpha))
         + " Confidence RLDaR ("
-        + "{0:.3}".format(kappa)
+        + "{0:.2}".format(kappa)
         + "): "
         + "{0:.2%}".format(risk[5]),
         "Maximum Drawdown: " + "{0:.2%}".format(risk[6]),
@@ -2646,6 +2667,7 @@ def plot_table(
     alpha: float = 0.05,
     a_sim: int = 100,
     kappa: float = 0.30,
+    probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
     height: float = 9,
     width: float = 12,
@@ -2674,6 +2696,9 @@ def plot_table(
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
+    probs : array_like, optional
+        Probability of each return scenario, used to calculate expected returns
+        and risk. The default is None, which assigns equal probability to each scenario.
     solver: str, optional
         Solver available for CVXPY that supports power cone programming. Used to calculate RLVaR and RLDaR.
         The default value is 'CLARABEL'.
@@ -2755,11 +2780,20 @@ def plot_table(
     else:
         fig = ax.get_figure()
 
-    mu = returns.mean()
-    cov = returns.cov()
     days = (returns.index[-1] - returns.index[0]).days + ini_days
 
-    X = (returns.to_numpy() @ w_.to_numpy()).flatten()
+    X = (returns.to_numpy() @ w_.to_numpy())
+
+    mu = np.average(X, axis=0, weights=probs).item()
+    if probs is None:
+        T = len(X)
+        std = (np.average((X - mu)**2, axis=0).item() * T/(T-1))**0.5
+        skew = st.skew(X).item()
+        kurtosis = st.kurtosis(X).item()
+    else:
+        std = (np.average((X - mu)**2, axis=0, weights=probs).item())**0.5
+        skew = np.average((X - mu)**3, axis=0, weights=probs).item()/std**3
+        kurtosis = np.average((X - mu)**4, axis=0, weights=probs).item()/std**4 - 3
 
     rowLabels = [
         "Profitability and Other Inputs",
@@ -2776,8 +2810,8 @@ def plot_table(
         "Second Lower Partial Moment (SLPM) (2)",
         "Value at Risk (VaR) (2)",
         "Conditional Value at Risk (CVaR) (2)",
-        "Entropic Value at Risk (EVaR) (2)",
         "Tail Gini of Losses (TG) (2)",
+        "Entropic Value at Risk (EVaR) (2)",
         "Relativistic Value at Risk (RLVaR) (2)",
         "Worst Realization (2)",
         "Skewness",
@@ -2798,33 +2832,33 @@ def plot_table(
 
     indicators = [
         "",
-        (mu @ w_).to_numpy().item() * t_factor,
+        mu * t_factor,
         np.power(np.prod(1 + X), days_per_year / days) - 1,
         MAR * t_factor,
         alpha,
         "",
         "",
-        np.sqrt(w_.T @ cov @ w_).to_numpy().item() * t_factor**0.5,
-        rk.MAD(X) * t_factor**0.5,
-        rk.SemiDeviation(X) * t_factor**0.5,
-        rk.LPM(X, MAR=MAR, p=1) * t_factor**0.5,
-        rk.LPM(X, MAR=MAR, p=2) * t_factor**0.5,
-        rk.VaR_Hist(X, alpha=alpha) * t_factor**0.5,
-        rk.CVaR_Hist(X, alpha=alpha) * t_factor**0.5,
-        rk.TG(X, alpha=alpha, a_sim=a_sim) * t_factor**0.5,
-        rk.EVaR_Hist(X, alpha=alpha)[0] * t_factor**0.5,
-        rk.RLVaR_Hist(X, alpha=alpha, kappa=kappa, solver=solver) * t_factor**0.5,
+        std * t_factor**0.5,
+        rk.MAD(X, probs=probs) * t_factor**0.5,
+        rk.SemiDeviation(X, probs=probs) * t_factor**0.5,
+        rk.LPM(X, MAR=MAR, p=1, probs=probs) * t_factor**0.5,
+        rk.LPM(X, MAR=MAR, p=2, probs=probs) * t_factor**0.5,
+        rk.VaR_Hist(X, alpha=alpha, probs=probs) * t_factor**0.5,
+        rk.CVaR_Hist(X, alpha=alpha, probs=probs) * t_factor**0.5,
+        rk.TG(X, alpha=alpha, a_sim=a_sim, probs=probs) * t_factor**0.5,
+        rk.EVaR_Hist(X, alpha=alpha, probs=probs)[0] * t_factor**0.5,
+        rk.RLVaR_Hist(X, alpha=alpha, kappa=kappa, probs=probs, solver=solver) * t_factor**0.5,
         rk.WR(X) * t_factor**0.5,
-        st.skew(X, bias=False),
-        st.kurtosis(X, bias=False),
+        skew,
+        kurtosis,
         "",
         "",
-        rk.UCI_Abs(X),
-        rk.ADD_Abs(X),
-        rk.DaR_Abs(X),
-        rk.CDaR_Abs(X, alpha=alpha),
-        rk.EDaR_Abs(X, alpha=alpha)[0],
-        rk.RLDaR_Abs(X, alpha=alpha, kappa=kappa, solver=solver),
+        rk.UCI_Abs(X, probs=probs),
+        rk.ADD_Abs(X, probs=probs),
+        rk.DaR_Abs(X, probs=probs),
+        rk.CDaR_Abs(X, alpha=alpha, probs=probs),
+        rk.EDaR_Abs(X, alpha=alpha, probs=probs)[0],
+        rk.RLDaR_Abs(X, alpha=alpha, kappa=kappa, probs=probs, solver=solver),
         rk.MDD_Abs(X),
         "",
         "",
