@@ -1725,7 +1725,8 @@ def RG(X):
     Returns
     -------
     value : float
-        Ulcer Index of a cumpounded cumulative returns.
+        For a series with at least two observations, the maximum return
+        minus the minimum return.
 
     """
 
