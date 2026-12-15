@@ -463,7 +463,7 @@ def excel_report(
         "Average Drawdown (ADD)",
         "Drawdown at Risk (DaR)",
         "Conditional Drawdown at Risk (CDaR)",
-        "Entropic Drawdown at Risk (CDaR)",
+        "Entropic Drawdown at Risk (EDaR)",
         "Max Drawdown (MDD)",
     ]
 
@@ -493,7 +493,8 @@ def excel_report(
             formula1 = "{=MMULT(" + "Returns!" + r_3 + ",Resume!" + r_1 + ")}"
             formula2 = "=ABS(Portfolios!" + r_4 + "-AVERAGE(Portfolios!" + r_2 + "))"
             formula3 = "=SUM(Portfolios!" + r_5 + ")"
-            formula4 = "=MAX(CumRet!" + r_5 + ")-CumRet!" + r_4
+            # The running peak includes the zero return before the first period.
+            formula4 = "=MAX(0,CumRet!" + r_5 + ")-CumRet!" + r_4
             formula5 = (
                 "=MAX(Resume!"
                 + r_0
