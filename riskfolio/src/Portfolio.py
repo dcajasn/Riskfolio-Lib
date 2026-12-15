@@ -6482,35 +6482,41 @@ class Portfolio(object):
 
         item = risk_names.index(rm)
 
+        # The sweep overwrites the risk limit, so keep the caller's value and
+        # put it back afterwards, even if an optimization raises.
+        user_risk_lim = getattr(self, risk_lims[item])
+
         frontier = []
         n = 0
-        for i in range(len(risks)):
-            if n == 0:
-                w = self.optimization(
-                    model=model,
-                    rm=rm,
-                    obj="MinRisk",
-                    kelly=kelly,
-                    rf=rf,
-                    l=0,
-                    hist=hist,
-                )
-            else:
-                setattr(self, risk_lims[item], risks[i])
-                w = self.optimization(
-                    model=model,
-                    rm=rm,
-                    obj="MaxRet",
-                    kelly=kelly,
-                    rf=rf,
-                    l=0,
-                    hist=hist,
-                )
-            if w is not None:
-                n += 1
-                frontier.append(w)
+        try:
+            for i in range(len(risks)):
+                if n == 0:
+                    w = self.optimization(
+                        model=model,
+                        rm=rm,
+                        obj="MinRisk",
+                        kelly=kelly,
+                        rf=rf,
+                        l=0,
+                        hist=hist,
+                    )
+                else:
+                    setattr(self, risk_lims[item], risks[i])
+                    w = self.optimization(
+                        model=model,
+                        rm=rm,
+                        obj="MaxRet",
+                        kelly=kelly,
+                        rf=rf,
+                        l=0,
+                        hist=hist,
+                    )
+                if w is not None:
+                    n += 1
+                    frontier.append(w)
+        finally:
+            setattr(self, risk_lims[item], user_risk_lim)
 
-        setattr(self, risk_lims[item], None)
         self.frontier = pd.concat(frontier, axis=1)
         self.frontier.columns = list(range(n))
 
