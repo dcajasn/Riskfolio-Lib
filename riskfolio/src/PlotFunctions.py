@@ -2632,7 +2632,9 @@ def plot_table(
     w : DataFrame or Series of shape (n_assets, 1)
         Portfolio weights, where n_assets is the number of assets.
     MAR: float, optional
-        Minimum acceptable return.
+        Minimum acceptable return per period, at the same frequency as
+        ``returns``. The ratios use the mean return and MAR annualized
+        with ``t_factor``.
     alpha : float, optional
         Significance level of VaR, CVaR, Tail Gini, EVaR, RLVaR, CDaR, EDaR and RLDaR.
         The default is 0.05.
@@ -2797,6 +2799,7 @@ def plot_table(
         "",
     ]
 
+    annualized_excess_return = indicators[1] - indicators[3]
     ratios = []
     for i in range(len(indicators)):
         if i < 6 or indicators[i] == "" or rowLabels[i] in ["Skewness", "Kurtosis"]:
@@ -2805,7 +2808,7 @@ def plot_table(
             if indicators[i] == 0:
                 ratios.append("")
             else:
-                ratio = (indicators[1] - MAR) / indicators[i]
+                ratio = annualized_excess_return / indicators[i]
                 ratios.append(ratio)
 
     for i in range(len(indicators)):
