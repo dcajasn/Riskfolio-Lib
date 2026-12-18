@@ -55,7 +55,7 @@ def mean_vector(X, method="hist", d=0.94, target="b1"):
         - 'hist': use historical estimator.
         - 'ewma1': use ewma with adjust=True. For more information see `EWM <https://pandas.pydata.org/pandas-docs/stable/user_guide/window.html#exponentially-weighted-window>`__.
         - 'ewma2': use ewma with adjust=False. For more information see `EWM <https://pandas.pydata.org/pandas-docs/stable/user_guide/window.html#exponentially-weighted-window>`__.
-        - 'JS': James-Stein estimator. For more information see :cite:`b-Meucci2005` and :cite:`b-Feng2016`.
+        - 'JS': positive-part James-Stein estimator (shrinkage intensity clipped to [0, 1]). For more information see :cite:`b-Meucci2005` and :cite:`b-Feng2016`.
         - 'BS': Bayes-Stein estimator. For more information see :cite:`b-Jorion1986`.
         - 'BOP': BOP estimator. For more information see :cite:`b-Bodnar2019`.
 
@@ -114,12 +114,14 @@ def mean_vector(X, method="hist", d=0.94, target="b1"):
 
         # Calculate Estimators
         if method == "JS":
-            alpha_1 = (
-                1
-                / T
-                * (n * np.mean(eigvals) - 2 * np.max(eigvals))
-                / ((mu - b).T @ (mu - b))
-            )
+            # Positive-part James-Stein: the shrinkage intensity is a weight
+            # between the sample mean and the target, so it lies in [0, 1].
+            dist = ((mu - b).T @ (mu - b)).item()
+            if dist > 0:
+                alpha_1 = (n * np.mean(eigvals) - 2 * np.max(eigvals)) / (T * dist)
+                alpha_1 = np.clip(alpha_1, 0, 1)
+            else:
+                alpha_1 = 0.0
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BS":
             alpha_1 = (n + 2) / ((n + 2) + T * (mu - b).T @ Sigma_inv @ (mu - b))
