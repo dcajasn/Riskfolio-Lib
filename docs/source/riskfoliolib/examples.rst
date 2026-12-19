@@ -59,6 +59,7 @@ Return Risk Portfolio Optimization Models
 * `Mean Even Moment of Order 2p Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2054%20-%20Mean%20Even%20Moment%20of%20Order%202p%20Optimization.ipynb>`_.
 * `Mean Even Semi Moment of Order 2p Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2055%20-%20Mean%20Even%20Semi%20Moment%20of%20Order%202p%20Optimization.ipynb>`_.
 * `Mean Variance Skewness Kurtosis Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2057%20-%20Mean%20Variance%20Skewness%20Kurtosis%20Optimization.ipynb>`_.
+* `Price Risk of BTC and ETH Perpetuals on Hyperliquid and Lighter (0xArchive Free Sample, Commercial Provider) <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2058%20-%20Price%20Risk%20of%20BTC%20and%20ETH%20Perpetuals%20on%20Hyperliquid%20and%20Lighter.ipynb>`_.
 
 Special Constraints
 -------------------
