@@ -59,3 +59,4 @@
 - Mean Even Semi Moment of Order 2p Optimization [Tutorial 55](https://github.com/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2055%20-%20Mean%20Even%20Semi%20Moment%20of%20Order%202p%20Optimization.ipynb)
 - Mean Risk Optimization using Entropy Pooling [Tutorial 56](https://github.com/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2056%20-%20Mean%20Risk%20Optimization%20using%20Entropy%20Pooling.ipynb)
 - Mean Variance Skewness Kurtosis Optimization [Tutorial 57](https://github.com/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2057%20-%20Mean%20Variance%20Skewness%20Kurtosis%20Optimization.ipynb)
+- Price Risk of BTC and ETH Perpetuals on Hyperliquid and Lighter (0xArchive Free Sample, Commercial Provider) [Tutorial 58](https://github.com/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2058%20-%20Price%20Risk%20of%20BTC%20and%20ETH%20Perpetuals%20on%20Hyperliquid%20and%20Lighter.ipynb)
