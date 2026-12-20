@@ -1051,12 +1051,8 @@ class HCPortfolio(object):
         elif isinstance(self.w_max, int) or isinstance(self.w_max, float):
             upper_bound = pd.Series(self.w_max, index=self.assetslist)
             upper_bound = np.minimum(1.0, upper_bound).loc[self.assetslist]
-            if upper_bound.sum() < 1:
-                raise NameError("Sum of upper bounds must be higher equal than 1")
         elif isinstance(self.w_max, pd.Series):
             upper_bound = np.minimum(1.0, self.w_max).loc[self.assetslist]
-            if upper_bound.sum() < 1.0:
-                raise NameError("Sum of upper bounds must be higher equal than 1")
 
         if self.w_min is None:
             lower_bound = pd.Series(0.0, index=self.assetslist)
@@ -1065,6 +1061,12 @@ class HCPortfolio(object):
             lower_bound = np.maximum(0.0, lower_bound).loc[self.assetslist]
         elif isinstance(self.w_min, pd.Series):
             lower_bound = np.maximum(0.0, self.w_min).loc[self.assetslist]
+
+        budget_tol = 1e-12
+        if upper_bound.sum() < 1.0 - budget_tol:
+            raise NameError("Sum of upper bounds must be higher equal than 1")
+        if lower_bound.sum() > 1.0 + budget_tol:
+            raise NameError("Sum of lower bounds must be less than or equal to 1")
 
         if (upper_bound >= lower_bound).all().item() is False:
             raise NameError("All upper bounds must be higher than lower bounds")
@@ -1101,29 +1103,31 @@ class HCPortfolio(object):
         weights = weights.loc[self.assetslist]
 
         # Step-4: Fit weights to constraints
-        if (upper_bound < weights).any().item() or (lower_bound > weights).any().item():
-            max_iter = 100
-            j = 0
-            while (
-                (upper_bound < weights).any().item()
-                or (lower_bound > weights).any().item()
-            ) and (j < max_iter):
-                weights_original = weights.copy()
-                weights = np.maximum(np.minimum(weights, upper_bound), lower_bound)
-                tickers_mod = weights[
-                    (weights < upper_bound) & (weights > lower_bound)
-                ].index.tolist()
+        if (upper_bound < weights).any() or (lower_bound > weights).any():
+            weights = weights.clip(lower_bound, upper_bound)
+            # Each pass either restores the budget or reaches another bound.
+            for _ in range(len(weights)):
+                delta = 1.0 - weights.sum()
+                if abs(delta) <= budget_tol:
+                    break
 
-                weights_add = np.maximum(weights_original - upper_bound, 0).sum()
-                weights_sub = np.minimum(weights_original - lower_bound, 0).sum()
-                delta = weights_add + weights_sub
-
-                if delta != 0:
-                    weights[tickers_mod] += (
-                        delta * weights[tickers_mod] / weights[tickers_mod].sum()
+                free = (weights > lower_bound) & (weights < upper_bound)
+                if free.any():
+                    shares = weights.where(free, 0.0)
+                else:
+                    # At bounds, split the residual in proportion to the room
+                    # available in the direction of the adjustment.
+                    shares = (
+                        upper_bound - weights if delta > 0 else weights - lower_bound
                     )
 
-                j += 1
+                total = shares.sum()
+                if total == 0:
+                    # Fixed bounds can sum to one only at their input precision.
+                    break
+                weights = (weights + delta * (shares / total)).clip(
+                    lower_bound, upper_bound
+                )
 
         weights = weights.loc[self.assetslist].to_frame()
         weights.columns = ["weights"]
