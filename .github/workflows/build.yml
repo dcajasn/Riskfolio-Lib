@@ -4,12 +4,18 @@ on:
     pull_request:
         paths:
             - 'riskfolio/**'
+            - 'setup.py'
+            - 'pyproject.toml'
+            - '.github/workflows/**'
     push:
         branches:
             - master
             - 'release/**'
         paths:
             - 'riskfolio/**'
+            - 'setup.py'
+            - 'pyproject.toml'
+            - '.github/workflows/**'
         tags:
           - '*'
 
