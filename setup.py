@@ -108,43 +108,17 @@ if __name__ == "__main__":
         external_module = Pybind11Extension('riskfolio.external.functions',
             sources=sources,
             include_dirs = [numpy_include, eigen_path, eigen_core_path, eigen_unsupported_path, external_path, external_path],
-            extra_compile_args = ['/O2', '/fp:fast', '/openmp'],
+            extra_compile_args = ['/O2', '/fp:fast'],
             define_macros = [('VERSION_INFO', VERSION)],
-            )
-    elif sys.platform == "darwin":
-        include_dirs = [numpy_include, eigen_path, eigen_core_path, eigen_unsupported_path, external_path]
-        extra_link_args = ['-lomp']
-        openmp_prefix = os.environ.get('OPENMP_PREFIX')
-        if openmp_prefix and not (
-            os.path.isfile(os.path.join(openmp_prefix, 'include', 'omp.h'))
-            and os.path.isfile(os.path.join(openmp_prefix, 'lib', 'libomp.dylib'))
-        ):
-            raise RuntimeError("OPENMP_PREFIX must contain include/omp.h and lib/libomp.dylib")
-        for prefix in (openmp_prefix, os.environ.get('CONDA_PREFIX'), sys.prefix, sys.base_prefix,
-                       '/opt/homebrew/opt/libomp', '/usr/local/opt/libomp'):
-            if prefix and os.path.isfile(os.path.join(prefix, 'include', 'omp.h')) \
-                    and os.path.isfile(os.path.join(prefix, 'lib', 'libomp.dylib')):
-                include_dirs.append(os.path.join(prefix, 'include'))
-                extra_link_args = [
-                    os.path.join(prefix, 'lib', 'libomp.dylib'),
-                    '-Wl,-rpath,' + os.path.join(prefix, 'lib'),
-                ]
-                break
-        external_module = Pybind11Extension('riskfolio.external.functions',
-            sources=sources,
-            include_dirs=include_dirs,
-            extra_compile_args=['-O2', '-Ofast', '-Xpreprocessor', '-fopenmp'],
-            extra_link_args=extra_link_args,
-            define_macros=[('VERSION_INFO', VERSION)],
             )
     else:
         external_module = Pybind11Extension('riskfolio.external.functions',
             sources=sources,
             include_dirs = [numpy_include, eigen_path, eigen_core_path, eigen_unsupported_path, external_path,external_path],
-            extra_compile_args = ['-O2', '-Ofast', '-fopenmp'],
-            extra_link_args = ['-fopenmp'],
+            extra_compile_args = ['-O2', '-Ofast'],
             define_macros = [('VERSION_INFO', VERSION)],
             )
+
 
     setup(
         name=DISTNAME,

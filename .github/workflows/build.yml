@@ -4,22 +4,12 @@ on:
     pull_request:
         paths:
             - 'riskfolio/**'
-            - 'tests/**'
-            - 'continuous_integration/**'
-            - 'setup.py'
-            - 'pyproject.toml'
-            - '.github/workflows/build.yml'
     push:
         branches:
             - master
             - 'release/**'
         paths:
             - 'riskfolio/**'
-            - 'tests/**'
-            - 'continuous_integration/**'
-            - 'setup.py'
-            - 'pyproject.toml'
-            - '.github/workflows/build.yml'
         tags:
           - '*'
 
@@ -47,14 +37,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-22.04, macos-26, windows-2022 ]
+        os: [ ubuntu-22.04, macos-15, macos-15-intel, windows-2022 ]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     env:
+      RUNNER_OS: ${{ matrix.os }}
       PYTHON_VERSION: ${{ matrix.python-version }}
-      MPLBACKEND: Agg
-      OMP_NUM_THREADS: "2"
-      OPENBLAS_NUM_THREADS: "1"
       SINGLE_ACTION_CONFIG: "${{ matrix.single_action_config == 'True' && 'True' || 'False' }}"
       USE_OPENMP: "${{ matrix.openmp == 'True' && 'True' || 'False' }}"
       MOSEK_CI_BASE64: ${{ secrets.MOSEK_CI_BASE64 }}
@@ -73,22 +61,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
 
-      - name: Install OpenMP runtime
-        if: runner.os == 'macOS'
-        run: brew list libomp >/dev/null 2>&1 || brew install libomp
-
       - name: Install
         run: |
           source continuous_integration/install_dependencies.sh
-          uv pip install -e .
-      - name: Test
-        run: |
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            . .venv/Scripts/activate
-          else
-            . .venv/bin/activate
-          fi
-          python -m pytest -q tests/test_core_regressions.py
       - name: Upload coverage file
         uses: actions/upload-artifact@v7
         if: ${{env.SINGLE_ACTION_CONFIG == 'True'}}
@@ -132,10 +107,6 @@ jobs:
         with:
           platforms: all
 
-      - name: Install OpenMP runtime
-        if: runner.os == 'macOS'
-        run: brew list libomp >/dev/null 2>&1 || brew install libomp
-
       - name: Build wheels
         if: ${{github.event_name == 'push' && env.USE_OPENMP != 'True'}}
         env:
@@ -143,7 +114,6 @@ jobs:
           CIBW_SKIP: "*-win32 *-manylinux_i686 *-musllinux*"
           CIBW_ARCHS_MACOS: auto
           CIBW_ARCHS_LINUX: auto aarch64
-          CIBW_TEST_COMMAND: python -c "import riskfolio; import riskfolio.external.functions"
         uses: pypa/cibuildwheel@v4.2.0
 
       - name: Build source

@@ -312,14 +312,6 @@ The latest stable release (and older versions) can be installed from PyPI:
 
     pip install riskfolio-lib
 
-Source builds require an OpenMP-capable C++ compiler and runtime. On macOS,
-use Clang and install LLVM's OpenMP runtime (for example, `brew install libomp`)
-before building. For a nonstandard location, set `OPENMP_PREFIX` to the directory
-containing `include/omp.h` and `lib/libomp.dylib`. The runtime must support
-the target architecture, including both architectures for universal builds.
-On Linux, use a compiler with OpenMP support; on Windows, use MSVC. Set
-`OMP_NUM_THREADS` to control the number of OpenMP threads.
-
 
 ## Contributing
 
