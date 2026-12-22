@@ -284,8 +284,8 @@ Riskfolio-Lib supports Python 3.11 or higher.
 
 Installation requires:
 
-- [numpy](http://www.numpy.org/) >= 1.26.0
-- [scipy](https://www.scipy.org/) >= 1.13.0
+- [numpy](http://www.numpy.org/) >= 1.26.4
+- [scipy](https://www.scipy.org/) >= 1.16.1
 - [pandas](https://pandas.pydata.org/) >= 2.2.2
 - [matplotlib](https://matplotlib.org/) >= 3.9.2
 - [clarabel](https://clarabel.org/stable/) >= 0.11.1
@@ -297,7 +297,7 @@ Installation requires:
 - [xlsxwriter](https://xlsxwriter.readthedocs.io) >= 3.2.2
 - [networkx](https://networkx.org) >= 3.4.2
 - [astropy](https://www.astropy.org) >= 6.1.3
-- [pybind11](https://pybind11.readthedocs.io/en/stable/) >= 2.13.6
+- [pybind11](https://pybind11.readthedocs.io/en/stable/) >= 3.1.0
 
 Examples requires:
 
