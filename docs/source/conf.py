@@ -172,6 +172,7 @@ html_theme_options = {
 }
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
+html_js_files = ["survey.js"]
 html_favicon = "_static/Riskfolio.ico"
 html_logo = "_static/Riskfolio.png"
 
@@ -187,10 +188,10 @@ intersphinx_mapping = {
     'sphinx': ('https://www.sphinx-doc.org/en/master/', None),
     'python': ('https://docs.python.org/' + python_version, None),
     'numpy': ('https://numpy.org/doc/stable/', None),
-    'scipy': ('https://docs.scipy.org/doc/scipy/reference/', None),
+    'scipy': ('https://docs.scipy.org/doc/scipy/', None),
     'pandas': ('https://pandas.pydata.org/docs/', None),
-    'matplotlib': ('https://matplotlib.org', None),
-    'clarabel': ('https://oxfordcontrol.github.io/ClarabelDocs/stable/', None),
+    'matplotlib': ('https://matplotlib.org/stable/', None),
+    'clarabel': ('https://clarabel.org/stable/', None),
     'scs': ('https://www.cvxgrp.org/scs/', None),
     'cvxpy': ('https://www.cvxpy.org/', None),
     'sklearn': ('https://scikit-learn.org/stable/', None),

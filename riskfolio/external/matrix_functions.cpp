@@ -32,6 +32,7 @@ std::vector<int> cumsum(const std::vector<int>& vec) {
  * Applied Mathematics (SIAM). https://doi.org/10.1137/0601049
  *
  * @n size of symmetric matrix.
+ * @diag whether to include diagonal elements in the duplication matrix.
  */
 
 Eigen::SparseMatrix<double> cpp_duplication_matrix(const int &n, const bool &diag = true) {
@@ -138,6 +139,7 @@ Eigen::SparseMatrix<double> cpp_duplication_matrix(const int &n, const bool &dia
  * Applied Mathematics (SIAM). https://doi.org/10.1137/0601049
  *
  * @n size of symmetric matrix.
+ * @diag whether to include diagonal elements in the duplication elimination matrix.
  */ 
 Eigen::SparseMatrix<double> cpp_duplication_elimination_matrix(const int &n, const bool &diag = true) {
     /* Old Version
@@ -198,6 +200,7 @@ Eigen::SparseMatrix<double> cpp_duplication_elimination_matrix(const int &n, con
  * Elsevier BV. https://doi.org/10.2139/ssrn.4202967
  *
  * @n size of symmetric matrix.
+ * @diag whether to include diagonal elements in the duplication summation matrix.
  */
 Eigen::SparseMatrix<double> cpp_duplication_summation_matrix(const int &n, const bool &diag = true) {
     /* Old version
@@ -502,72 +505,9 @@ Eigen::MatrixXd cpp_cokurtosis_matrix_prob(Eigen::MatrixXd Y, Eigen::VectorXd P,
 }
 
 /**
- * Calculates the euclidean distance matrix of matrix X.
- * 
- * @X A matrix.
- */
-Eigen::MatrixXd cpp_pdist(Eigen::MatrixXd& X) {
-    int n = X.rows();
-    Eigen::MatrixXd distances(n, n);
-    for (int i = 0; i < n; ++i) {
-        for (int j = i; j < n; ++j) {
-            distances(i, j) = (X.row(i) - X.row(j)).norm();
-            distances(j, i) = distances(i, j);
-        }
-    }
-    return distances;
-}
-
-/**
- * Calculates the distance correlation of matrices X and Y.
- * 
- * @X A matrix.
- * @Y A matrix.
- */
-double cpp_dcorr(Eigen::MatrixXd X, Eigen::MatrixXd Y){
-    Eigen::MatrixXd a = cpp_pdist(X);
-    Eigen::MatrixXd b = cpp_pdist(Y);
-
-    int n = a.rows();
-
-    // Calculate mean and center the matrices A and B
-    Eigen::MatrixXd A = a - (a.colwise().mean()).replicate(n, 1) - (a.rowwise().mean()).replicate(1, n) + a.mean() * Eigen::MatrixXd::Ones(n,n);
-    Eigen::MatrixXd B = b - (b.colwise().mean()).replicate(n, 1) - (b.rowwise().mean()).replicate(1, n) + b.mean() * Eigen::MatrixXd::Ones(n,n);
-
-    // Calculate dcov2_xy, dcov2_xx, dcov2_yy
-    double dcov2_xy = (A.array() * B.array()).sum() / (n * n);
-    double dcov2_xx = (A.array() * A.array()).sum() / (n * n);
-    double dcov2_yy = (B.array() * B.array()).sum() / (n * n);
-
-    // Calculate the distance correlation value
-    double value = std::sqrt(dcov2_xy) / std::sqrt(std::sqrt(dcov2_xx) * std::sqrt(dcov2_yy));
-
-    return value;
-}
-
-/**
- * Calculates the distance correlation matrix of a matrix of variables Y.
- * 
- * @Y A matrix which each column represents a variable.
- */
-Eigen::MatrixXd cpp_dcorr_matrix(Eigen::MatrixXd Y){
-    int n = Y.cols();
-    Eigen::MatrixXd corr = Eigen::MatrixXd::Ones(n,n);
-
-    for (int i = 0; i < n; ++i) {
-        for (int j = i+1; j < n; ++j) {
-            corr(i, j) = cpp_dcorr(Y.col(i), Y.col(j));
-            corr(j, i) = corr(i, j);
-        }
-    }
-
-    return corr;
-}
-
-/**
  * Calculates the coskewness matrix of residuals of a risk factors model.
  * 
- * @residuals ndarray of residuals of the risk factors model of shape n_samples x 1. 
+ * @residuals residuals ndarray of residuals of the risk factors model of shape n_samples x 1. 
  */
 Eigen::MatrixXd cpp_residuals_coskewness_fm(Eigen::MatrixXd residuals){
     int n = static_cast<int>(residuals.cols());
@@ -786,7 +726,7 @@ void bind_covariance_matrix(py::module &m) {
                 Covariance or lower semi covariance matrix.
         )pbdoc",
         py::arg("Y"),
-        py::arg("semi")=false
+        py::arg("semi") = false
     );
 }
 
@@ -816,7 +756,7 @@ void bind_covariance_matrix_prob(py::module &m) {
         )pbdoc",
         py::arg("Y"),
         py::arg("P"),
-        py::arg("semi")=false
+        py::arg("semi") = false
     );
 }
 
@@ -842,7 +782,7 @@ void bind_coskewness_matrix(py::module &m) {
                 Coskewness or lower semi coskewness rectangular matrix.
         )pbdoc",
         py::arg("Y"),
-        py::arg("semi")=false
+        py::arg("semi") = false
     );
 }
 
@@ -872,7 +812,7 @@ void bind_coskewness_matrix_prob(py::module &m) {
         )pbdoc",
         py::arg("Y"),
         py::arg("P"),
-        py::arg("semi")=false
+        py::arg("semi") = false
     );
 }
 
@@ -898,7 +838,7 @@ void bind_cokurtosis_matrix(py::module &m) {
                 Cokurtosis or lower semi cokurtosis square matrix.
         )pbdoc",
         py::arg("Y"),
-        py::arg("semi")=false
+        py::arg("semi") = false
     );
 }
 
@@ -928,56 +868,10 @@ void bind_cokurtosis_matrix_prob(py::module &m) {
         )pbdoc",
         py::arg("Y"),
         py::arg("P"),
-        py::arg("semi")=false
+        py::arg("semi") = false
     );
 }
 
-
-
-void bind_dcorr(py::module &m) {
-    m.def(
-        "cpp_dcorr",
-        &cpp_dcorr,
-        R"pbdoc(
-            Calculate the distance correlation.
-
-            Parameters
-            ----------
-            X : ndarray
-                A matrix of variables.
-            Y : ndarray
-                A matrix of variables.
-
-            Returns
-            -------
-            value: float
-                Distance correlation.
-        )pbdoc",
-        py::arg("X"),
-        py::arg("Y")
-    );
-}
-
-void bind_dcorr_matrix(py::module &m) {
-    m.def(
-        "cpp_dcorr_matrix",
-        &cpp_dcorr_matrix,
-        R"pbdoc(
-            Calculate the distance correlation matrix.
-
-            Parameters
-            ----------
-            Y : ndarray
-                A matrix of variables.
-
-            Returns
-            -------
-            corr: ndarray
-                Distance correlation matrix.
-        )pbdoc",
-        py::arg("Y")
-    );
-}
 
 void bind_residuals_coskewness_fm(py::module &m) {
     m.def(
@@ -999,6 +893,7 @@ void bind_residuals_coskewness_fm(py::module &m) {
         py::arg("residuals")
     );
 }
+
 
 void bind_residuals_cokurtosis_fm(py::module &m) {
     m.def(
@@ -1028,5 +923,3 @@ void bind_residuals_cokurtosis_fm(py::module &m) {
         py::arg("residuals")
     );
 }
-
-

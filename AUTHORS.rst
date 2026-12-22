@@ -54,7 +54,7 @@ I am the creator and sole maintainer of Riskfolio-Lib. I earned a BSc in Economi
 from Universidad Nacional de Ingeniería and an MA in Finance from Universidad del Pacífico, 
 both in Peru 🇵🇪.
 
-I have worked in Peruvian financial institutions in the areas of risk management and financial 
+I worked at Peruvian financial institutions in the areas of risk management and financial 
 planning. In addition, I have served as a professor of quantitative finance, data science and 
 econometrics at Universidad Nacional de Ingeniería.
 
@@ -69,6 +69,7 @@ For more about my research and work, you can visit:
 - My book `Advanced Portfolio Optimization: A Cutting-edge Quantitative Approach <https://www.kqzyfj.com/click-101359873-15150084?url=https%3A%2F%2Flink.springer.com%2Fbook%2F9783031843037>`_.
 - My `SSRN Author Page <https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=2931756>`_.
 - My blog `Financioneroncios <https://financioneroncios.wordpress.com/>`_.
+- An interview at `IV Jornada Anual de Riesgos <https://www.youtube.com/watch?v=5rWdJWQL63I>`_.
 - My presentation at the `2026 CVXPY Community Workshop <https://www.youtube.com/watch?v=qwaBfhaoSZ8>`_.
 - An interview at `Mehul Mehta's YouTube Channel <https://www.youtube.com/watch?v=cX8ARPP4VdQ>`_.
 

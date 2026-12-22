@@ -78,13 +78,8 @@ def mean_vector(
 
     Returns
     -------
-    mu : 1d-array
+    mu : ndarray
         The estimation of expected returns.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -119,15 +114,10 @@ def mean_vector(
 
         # Calculate Estimators
         if method == "JS":
-            alpha_1 = (
-                1
-                / T
-                * (n * np.mean(eigvals) - 2 * np.max(eigvals))
-                / ((mu - b).T @ (mu - b))
-            )
+            alpha_1 = np.maximum(0, np.minimum(1, (1 / T * (n * np.mean(eigvals) - 2 * np.max(eigvals)) / ((mu - b).T @ (mu - b)))))
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BS":
-            alpha_1 = (n + 2) / ((n + 2) + T * (mu - b).T @ Sigma_inv @ (mu - b))
+            alpha_1 = np.maximum(0, np.minimum(1, (n + 2) / ((n + 2) + T * (mu - b).T @ Sigma_inv @ (mu - b))))
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BOP":
             alpha_1 = (mu.T @ Sigma_inv @ mu - n / (T - n)) * b.T @ Sigma_inv @ b - (
@@ -198,13 +188,8 @@ def covar_matrix(
 
     Returns
     -------
-    cov : nd-array
+    cov : ndarray
         The estimation of covariance matrix.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -313,13 +298,8 @@ def cokurt_matrix(
 
     Returns
     -------
-    kurt : nd-array
+    kurt : ndarray
         The estimation of cokurtosis square matrix.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -393,12 +373,8 @@ def forward_regression(
     value : list
         A list of the variables that produce the best model.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X must be a DataFrame")
 
@@ -580,11 +556,6 @@ def backward_regression(
     value : list
         A list of the variables that produce the best model.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
 
     if not isinstance(X, pd.DataFrame):
@@ -742,13 +713,8 @@ def PCR(
 
     Returns
     -------
-    value : nd-array
+    value : ndarray
         An array with the coefficients of the model calculated using PCR.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -765,7 +731,7 @@ def PCR(
     mean = np.array(np.mean(X, axis=0), ndmin=2)
     std = np.array(np.std(X, axis=0, ddof=1), ndmin=2)
 
-    X_std = (np.array(X) - mean)/std
+    X_std = (np.array(X, ndmin=2) - mean)/std
 
     if n_components > 0 and n_components < 1:
         pca = PCA(n_components=n_components)
@@ -846,12 +812,8 @@ def loadings_matrix(
     loadings : DataFrame
         Loadings matrix.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X must be a DataFrame")
 
@@ -1057,20 +1019,15 @@ def risk_factors(
     kurt : DataFrame
         The cokurtosis square matrix of risk factors model.
 
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if not isinstance(X, pd.DataFrame) or not isinstance(Y, pd.DataFrame):
         raise TypeError("X and Y must be DataFrames")
 
     if B is None:
         B = loadings_matrix(
-            X,
-            Y,
+            X=X,
+            Y=Y,
             feature_selection=feature_selection,
             stepwise=stepwise,
             criterion=criterion,
@@ -1237,21 +1194,17 @@ def black_litterman(
     w : DataFrame
         The equilibrium weights of Black Litterman model, without constraints.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X must be a DataFrame")
 
     assets = X.columns.tolist()
 
-    w = np.array(w, ndmin=2)
-    if w.shape[0] == 1:
-        w = w.T
-    if w.ndim != 2 or w.shape[1] != 1 or w.shape[0] != len(assets):
+    w_ = np.array(w, ndmin=2)
+    if w_.shape[0] == 1:
+        w_ = w_.T
+    if w_.ndim != 2 or w_.shape[1] != 1 or w_.shape[0] != len(assets):
         raise ValueError("w must contain one weight per asset")
 
     mu = np.array(mean_vector(X, method=method_mu, **dict_mu), ndmin=2)
@@ -1262,7 +1215,7 @@ def black_litterman(
     Omega = np.array(np.diag(np.diag(P_ @ (tau * S) @ P_.T)), ndmin=2)
 
     if eq is True:
-        PI = delta * (S @ w)
+        PI = delta * (S @ w_)
     elif eq is False:
         PI = mu.T - rf
 
@@ -1276,11 +1229,11 @@ def black_litterman(
     mu = PI_ + rf
     mu = mu.T
     cov = S + M
-    w = inv(delta * cov) @ PI_
+    w_ = inv(delta * cov) @ PI_
 
     mu = pd.DataFrame(mu, columns=assets)
     cov = pd.DataFrame(cov, index=assets, columns=assets)
-    w = pd.DataFrame(w, index=assets)
+    w = pd.DataFrame(w_, index=assets)
 
     return mu, cov, w
 
@@ -1438,12 +1391,8 @@ def augmented_black_litterman(
     w : DataFrame
         The equilibrium weights of Augmented Black Litterman model, without constraints.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X must be a DataFrame")
 
@@ -1683,12 +1632,8 @@ def black_litterman_bayesian(
     w : DataFrame
         The equilibrium weights of Black Litterman model, without constraints.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X must be a DataFrame")
 
@@ -1752,19 +1697,20 @@ def black_litterman_bayesian(
 
 def entropy_pooling(
     X: ArrayLike,
-    prior: ArrayLike | None = None,
     P_eq: ArrayLike | None = None,
     Q_eq: ArrayLike | None = None,
     P_in: ArrayLike | None = None,
     Q_in: ArrayLike | None = None,
+    prior: ArrayLike | None = None,
     tail_views: pd.DataFrame | None = None,
     higher_comoments: bool = False,
     solver : str = 'CLARABEL',
 ):
     r"""
     Estimate the optimal scenario weights and comoments parameters using the
-    Entropy Pooling model. The Entropy Pooling model consist in solve the
-    following optimization problem:
+    Entropy Pooling model :cite:`b-Meucci2010`, :cite:`b-Alexandersson2021`,
+    :cite:`b-Cajas16`, and :cite:`b-Cajas17`. The Entropy Pooling model
+    consists of solving the following optimization problem:
 
     .. math::
         \begin{align}
@@ -1795,7 +1741,7 @@ def entropy_pooling(
     P_in : array_like, optional
         Matrix P of views that can be expressed as inequality constraints. Supply together
         with Q_in.
-    Q_in : np.array, optional
+    Q_in : ndarray, optional
         Matrix Q of views that can be expressed as inequality constraints. Supply together
         with P_in.
     tail_views : pd.DataFrame of shape (n_views, n_fields)
@@ -1819,13 +1765,13 @@ def entropy_pooling(
 
     Returns
     -------
-    mu: np.array
+    mu: ndarray
         Weighted mean vector based on optimal scenario weights obtained with the Entropy Pooling model.
-    cov: np.array
+    cov: ndarray
         Weighted covariance matrix based on optimal scenario weights obtained with the Entropy Pooling model.
-    skew: np.array
+    skew: ndarray
         Weighted coskewness tensor based on optimal scenario weights obtained with the Entropy Pooling model.
-    kurt: np.array
+    kurt: ndarray
         Weighted cokurtosis tensor based on optimal scenario weights obtained with the Entropy Pooling model.
     Z : np.ndarray
         Optimal scenario weights obtained with the Entropy Pooling model.
@@ -1833,8 +1779,8 @@ def entropy_pooling(
     """
 
     X_ = np.array(X, ndmin=2)
-    if all(x is None for x in (P_eq, Q_eq, P_in, Q_in)):
-        raise ValueError("At least one pair (P_eq, Q_eq) or (P_in, Q_in) must be provided.")
+    if all(x is None for x in (tail_views, P_eq, Q_eq, P_in, Q_in)):
+        raise ValueError("At least tail_views, or one pair (P_eq, Q_eq) or (P_in, Q_in) must be provided.")
 
     if (P_eq is None) != (Q_eq is None):
         raise ValueError("P_eq and Q_eq must be provided together.")
@@ -1968,7 +1914,8 @@ def entropy_pooling(
     # Solving the problem
     prob = cp.Problem(objective, constraints)
     prob.solve(solver=solver)
-    Z = Z.value
+    Z = np.abs(Z.value)
+    Z /= Z.sum()
 
     if Z is not None:
         mu = Z.T @ X
@@ -2057,11 +2004,6 @@ def bootstrapping(
     k_sigma : DataFrame
         The square root of size of elliptical constraint of covariance matrix
         estimation error based on 1-q percentile.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -2204,11 +2146,6 @@ def normal_simulation(
     k_sigma : DataFrame
         The square root of size of elliptical constraint of covariance matrix
         estimation error based on 1-q percentile.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 

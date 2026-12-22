@@ -41,9 +41,10 @@ Riskfolio-Lib allows to calculate the new hierarchical clustering asset allocati
 
 - Hierarchical Risk Parity (HRP) :cite:`c-Prado1`, :cite:`c-Sjostrand`, :cite:`c-Pfitzinger`.
 - Hierarchical Equal Risk Contribution (HERC) :cite:`c-Raffinot1`, :cite:`c-Raffinot2`, :cite:`c-Sjostrand`.
+- Hierarchical Equal Risk Contribution (HERC2) :cite:`c-Raffinot1`, :cite:`c-Raffinot2`, :cite:`c-Sjostrand`.
 - Nested Clustered Optimization (NCO) :cite:`c-Prado2`, :cite:`c-Sjostrand`.
 
-In the first two cases we have the option to use the following 34 risk measures to calculate HRP and HERC portfolios using naive risk parity:
+In the first three cases we have the option to use the following 40 risk measures to calculate HRP and HERC portfolios using naive risk parity:
 
 **Dispersion Risk Measures:**
 
@@ -53,9 +54,13 @@ In the first two cases we have the option to use the following 34 risk measures 
 - p-th Root of Even Moment of Order 2p.
 - Mean Absolute Deviation (MAD).
 - Gini Mean Difference (GMD).
+- Value at Risk Range.
 - Conditional Value at Risk Range.
 - Tail Gini Range.
+- Entropic Value at Risk Range.
+- Relativistic Value at Risk Range.
 - Range.
+
 
 **Downside Risk Measures:**
 
@@ -64,6 +69,7 @@ In the first two cases we have the option to use the following 34 risk measures 
 - p-th Root of Even Semi Moment of Order 2p.
 - First Lower Partial Moment (Omega Ratio).
 - Second Lower Partial Moment (Sortino Ratio).
+- Expectile (EXPT).
 - Value at Risk (VaR).
 - Conditional Value at Risk (CVaR).
 - Entropic Value at Risk (EVaR).
@@ -75,10 +81,11 @@ In the first two cases we have the option to use the following 34 risk measures 
 
 - Average Drawdown for compounded and uncompounded cumulative returns.
 - Ulcer Index for compounded and uncompounded cumulative returns.
+- Expectile of Drawdowns (EDD) for compounded and uncompounded cumulative returns.
 - Drawdown at Risk (DaR) for compounded and uncompounded cumulative returns.
 - Conditional Drawdown at Risk (CDaR) for compounded and uncompounded cumulative returns.
 - Entropic Drawdown at Risk (EDaR) for compounded and uncompounded cumulative returns.
-- Relativistic Drawdown at Risk (EDaR) for compounded and uncompounded cumulative returns.
+- Relativistic Drawdown at Risk (RLDaR) for compounded and uncompounded cumulative returns.
 - Maximum Drawdown (Calmar Ratio) for compounded and uncompounded cumulative returns.
 
 For the NCO model we have the option to use four objective functions with the available risk measures to each objective:

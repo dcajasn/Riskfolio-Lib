@@ -43,6 +43,24 @@
     <!-- End Google Tag Manager (noscript) -->
 {% endblock %}
 
+{% block scripts %}
+    <dialog class="survey-dialog" aria-labelledby="survey-title">
+      <div class="survey-dialog__header">
+        <h2 id="survey-title">Riskfolio-Lib Survey</h2>
+        <button type="button" class="survey-dialog__close" aria-label="Close survey">&times;</button>
+      </div>
+      <iframe
+        title="Riskfolio-Lib Survey"
+        data-src="https://docs.google.com/forms/d/e/1FAIpQLSd3y5aUU51mulm0FYvVKwU5ZiMBqHeWvv1BpYGF_sR-GqTEIw/viewform?embedded=true"
+      ></iframe>
+      <p class="survey-dialog__fallback">
+        If the form does not load,
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSd3y5aUU51mulm0FYvVKwU5ZiMBqHeWvv1BpYGF_sR-GqTEIw/viewform" target="_blank" rel="noopener noreferrer">open it in a new tab</a>.
+      </p>
+    </dialog>
+    {{ super() }}
+{% endblock %}
+
 {% block announce %}
   <p>
     Support the continuous development of Riskfolio-Lib by purchasing the official

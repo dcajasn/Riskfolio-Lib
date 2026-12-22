@@ -44,7 +44,8 @@ This module has functions that allows us to estimate the vector of means, covari
 - The Black Litterman model that allows to incorporate analyst's views on assets' returns in estimates of vector of means and covariance matrix :cite:`b-BlackLitterman`, :cite:`b-Black1`.
 - The Augmented Black Litterman model that allows to incorporate analyst's views on risk factors in estimates of vector of means and covariance matrix :cite:`b-Cheung2007`.
 - The Black Litterman Bayesian model that allows to incorporate analyst's views on risk factors in estimates of vector of means and covariance matrix :cite:`b-BLB`.
-- The Entropy Pooling model that allows to incorporate analyst's views on assets' returns in estimates of vector of means, covariance matrix, coskewness tensor and cokurtosis matrix :cite:`b-Meucci2010`, :cite:`b-Alexandersson2021`.
+- The Entropy Pooling model that allows to incorporate analyst's views on linear risk measures :cite:`b-Meucci2010`, :cite:`b-Alexandersson2021`.
+- The Entropy Pooling model that allows to incorporate analyst's views on tail risk measures :cite:`b-Cajas16`, :cite:`b-Cajas17`.
 - Bootstrapping methods to estimate the input parameters of the uncertainty sets on mean vector and covariance matrix for worst case optimization models.
 
 

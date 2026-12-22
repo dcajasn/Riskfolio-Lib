@@ -52,7 +52,7 @@ Some of key functionalities that Riskfolio-Lib offers:
     - Maximum Utility Function.
     - Maximum Risk Adjusted Return Ratio.
 
-- Mean Risk and Logarithmic Mean Risk (Kelly Criterion) Portfolio Optimization with 26 convex risk measures:
+- Mean Risk and Logarithmic Mean Risk (Kelly Criterion) Portfolio Optimization with 28 convex risk measures:
 
     **Dispersion Risk Measures:**
 
@@ -75,6 +75,7 @@ Some of key functionalities that Riskfolio-Lib offers:
     - p-th Root Even Semi Moment of order 2p.
     - First Lower Partial Moment (Omega Ratio).
     - Second Lower Partial Moment (Sortino Ratio).
+    - Expectile (EXPT).
     - Conditional Value at Risk (CVaR).
     - Tail Gini.
     - Entropic Value at Risk (EVaR).
@@ -86,12 +87,13 @@ Some of key functionalities that Riskfolio-Lib offers:
 
     - Average Drawdown for uncompounded cumulative returns.
     - Ulcer Index for uncompounded cumulative returns.
+    - Expectile of Drawdowns (EDD) for uncompounded cumulative returns.
     - Conditional Drawdown at Risk (CDaR) for uncompounded cumulative returns.
     - Entropic Drawdown at Risk (EDaR) for uncompounded cumulative returns.
     - Relativistic Drawdown at Risk (RLDaR) for uncompounded cumulative returns.
     - Maximum Drawdown (Calmar Ratio) for uncompounded cumulative returns.
 
-- Risk Parity Portfolio Optimization with 22 convex risk measures:
+- Risk Parity Portfolio Optimization with 24 convex risk measures:
 
     **Dispersion Risk Measures:**
 
@@ -111,8 +113,9 @@ Some of key functionalities that Riskfolio-Lib offers:
     - Semi Standard Deviation.
     - Square Root Semi Kurtosis.
     - p-th Root Even Semi Moment of order 2p.
-    - First Lower Partial Moment (Omega Ratio)
-    - Second Lower Partial Moment (Sortino Ratio)
+    - First Lower Partial Moment (Omega Ratio).
+    - Second Lower Partial Moment (Sortino Ratio).
+    - Expectile (EXPT).
     - Conditional Value at Risk (CVaR).
     - Tail Gini.
     - Entropic Value at Risk (EVaR).
@@ -122,11 +125,12 @@ Some of key functionalities that Riskfolio-Lib offers:
     **Drawdown Risk Measures:**
 
     - Ulcer Index for uncompounded cumulative returns.
+    - Expectile of Drawdowns (EDD) for uncompounded cumulative returns.
     - Conditional Drawdown at Risk (CDaR) for uncompounded cumulative returns.
     - Entropic Drawdown at Risk (EDaR) for uncompounded cumulative returns.
     - Relativistic Drawdown at Risk (RLDaR) for uncompounded cumulative returns.
 
-- Hierarchical Clustering Portfolio Optimization: Hierarchical Risk Parity (HRP) and Hierarchical Equal Risk Contribution (HERC) with 37 risk measures using naive risk parity:
+- Hierarchical Clustering Portfolio Optimization: Hierarchical Risk Parity (HRP) and Hierarchical Equal Risk Contribution (HERC) with 40 risk measures using naive risk parity:
 
     **Dispersion Risk Measures:**
 
@@ -151,6 +155,7 @@ Some of key functionalities that Riskfolio-Lib offers:
     - 2p-th Root Even Semi Moment of order 2p.
     - First Lower Partial Moment (Omega Ratio).
     - Second Lower Partial Moment (Sortino Ratio).
+    - Expectile (EXPT).
     - Value at Risk (VaR).
     - Conditional Value at Risk (CVaR).
     - Tail Gini.
@@ -163,6 +168,7 @@ Some of key functionalities that Riskfolio-Lib offers:
 
     - Average Drawdown for compounded and uncompounded cumulative returns.
     - Ulcer Index for compounded and uncompounded cumulative returns.
+    - Expectile of Drawdowns (EDD) for compounded and uncompounded cumulative returns.
     - Drawdown at Risk (DaR) for compounded and uncompounded cumulative returns.
     - Conditional Drawdown at Risk (CDaR) for compounded and uncompounded cumulative returns.
     - Entropic Drawdown at Risk (EDaR) for compounded and uncompounded cumulative returns.
@@ -196,6 +202,8 @@ Some of key functionalities that Riskfolio-Lib offers:
 - Tools to build linear constraints on assets, asset classes and risk factors.
 - Tools to build views on assets and asset classes.
 - Tools to build views on risk factors.
+- Tools to build views on linear risk measures.
+- Tools to build views on tail risk measures.
 - Tools to build risk contribution constraints per asset classes.
 - Tools to build risk contribution constraints per risk factor using explicit risk factors and principal components.
 - Tools to build bounds constraints for Hierarchical Clustering Portfolios.
@@ -207,7 +215,7 @@ Some of key functionalities that Riskfolio-Lib offers:
 - Tools to estimate loadings matrix (Stepwise Regression and Principal Components Regression).
 - Tools to visualizing portfolio properties and risk measures.
 - Tools to build reports on Jupyter Notebook and Excel. 
-- Option to use commercial optimization solver such as MOSEK or GUROBI for large scale problems.
+- Option to use commercial optimization solvers such as MOSEK or GUROBI for large scale problems.
 
 
 ## Documentation
@@ -234,6 +242,7 @@ Due to Riskfolio-Lib is based on CVXPY, Riskfolio-Lib can use the same solvers a
 | Even Semi Moment (ESM)                |    |    |      |     |     | X** |
 | First Lower Partial Moment (FLPM)     | X  |    |      |     |     |     |
 | Second Lower Partial Moment (SLPM)    |    |    | X    |     |     |     |
+| Expectile (EXPT)                      | X  |    |      |     |     |     |
 | Conditional Value at Risk (CVaR)      | X  |    |      |     |     |     |
 | Tail Gini (TG)                        |    |    |      |     |     | X** |
 | Entropic Value at Risk (EVaR)         |    |    |      |     | X** |     |
@@ -246,6 +255,7 @@ Due to Riskfolio-Lib is based on CVXPY, Riskfolio-Lib can use the same solvers a
 | Range (RG)                            | X  |    |      |     |     |     |
 | Average Drawdown (ADD)                | X  |    |      |     |     |     |
 | Ulcer Index (UCI)                     |    |    | X    |     |     |     |
+| Expectile of Drawdowns (EDD)          | X  |    |      |     |     |     |
 | Conditional Drawdown at Risk (CDaR)   | X  |    |      |     |     |     |
 | Entropic Drawdown at Risk (EDaR)      |    |    |      |     | X** |     |
 | Relativistic Drawdown at Risk (RLDaR) |    |    |      |     |     | X** |
@@ -270,7 +280,7 @@ POW - refers to problems with 3-dimensional power cone constraints.
 
 ## Dependencies
 
-Riskfolio-Lib supports Python 3.10 or higher.
+Riskfolio-Lib supports Python 3.11 or higher.
 
 Installation requires:
 
@@ -278,7 +288,7 @@ Installation requires:
 - [scipy](https://www.scipy.org/) >= 1.13.0
 - [pandas](https://pandas.pydata.org/) >= 2.2.2
 - [matplotlib](https://matplotlib.org/) >= 3.9.2
-- [clarabel](https://oxfordcontrol.github.io/ClarabelDocs/stable/) >= 0.11.1
+- [clarabel](https://clarabel.org/stable/) >= 0.11.1
 - [scs](https://www.cvxgrp.org/scs/) >= 3.2.7
 - [cvxpy](https://www.cvxpy.org/) >= 1.7.2
 - [scikit-learn](https://scikit-learn.org/stable/) >= 1.7.0
@@ -292,7 +302,7 @@ Installation requires:
 Examples requires:
 
 - [yfinance](https://ranaroussi.github.io/yfinance/)
-- [mosek](https://docs.mosek.com/9.2/install/installation.html)
+- [mosek](https://www.mosek.com)
 - [vectorbt](https://vectorbt.dev)
   
 
@@ -301,6 +311,14 @@ Examples requires:
 The latest stable release (and older versions) can be installed from PyPI:
 
     pip install riskfolio-lib
+
+Source builds require an OpenMP-capable C++ compiler and runtime. On macOS,
+use Clang and install LLVM's OpenMP runtime (for example, `brew install libomp`)
+before building. For a nonstandard location, set `OPENMP_PREFIX` to the directory
+containing `include/omp.h` and `lib/libomp.dylib`. The runtime must support
+the target architecture, including both architectures for universal builds.
+On Linux, use a compiler with OpenMP support; on Windows, use MSVC. Set
+`OMP_NUM_THREADS` to control the number of OpenMP threads.
 
 
 ## Contributing
@@ -345,7 +363,7 @@ If you use Riskfolio-Lib for published work, please use the following BibTeX ent
 ```bibtex
 @misc{riskfolio,
       author = {Dany Cajas},
-      title = {Riskfolio-Lib (7.4)},
+      title = {Riskfolio-Lib (8.0)},
       year  = {2026},
       url   = {https://github.com/dcajasn/Riskfolio-Lib},
       }

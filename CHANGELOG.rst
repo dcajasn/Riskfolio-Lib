@@ -35,6 +35,22 @@ Changelog
 
     <a href='https://ko-fi.com/B0B833SXD' target='_blank'><img height='36'style='border:0px;height:36px;' src='https://cdn.ko-fi.com/cdn/kofi1.png?v=2' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
+Version 8.0.0
+=============
+
+- Add two new convex risk measures: Expectile of Losses and Expectile of Drawdowns, to the Portfolio object.
+- Add three new risk measures: Expectile of Losses, Expectile of Drawdowns for uncompounded returns, and Expectile of Drawdowns for compounded returns, to the HCPortfolio object.
+- Add the formulations for non uniform scenario probabilities for all convex portfolio models in the Portfolio object.
+- Add the Entropy Pooling model for tail risk views that allows users to incorporate their views 
+  on tail risk measures in the probabilities of sample scenarios.
+- Add plot functions that allow to compare prior (without views) distribution and posterior (with views) 
+  distribution. It also shows how risk measures change after incorporating the views.
+- Add functions to calculate owa risk measures for non uniform scenario probabilities.
+- Improved performance for the calculation of distance correlation matrix, mutual information matrix,
+  variation of information matrix, lower tail dependence matrix and Gerber statistics matrices.
+- Update the BrinsonAttribution function for long/short portfolios and benchmark.
+- Solve several bugs related to some extreme cases.
+
 Version 7.4.0
 =============
 

@@ -22,6 +22,8 @@ import riskfolio.src.RiskFunctions as rk
 import riskfolio.src.AuxFunctions as af
 import riskfolio.src.DBHT as db
 import riskfolio.src.ConstraintsFunctions as ct
+import riskfolio.external.cppfunctions as cf
+
 
 __all__ = [
     "plot_series",
@@ -57,6 +59,7 @@ rm_names = [
     "Root of Even Semi Moment",
     "First Lower Partial Moment",
     "Second Lower Partial Moment",
+    "Expectile",
     "Value at Risk",
     "Conditional Value at Risk",
     "Tail Gini",
@@ -70,6 +73,7 @@ rm_names = [
     "Range",
     "Max Drawdown",
     "Average Drawdown",
+    "Expectile of Drawdowns",
     "Drawdown at Risk",
     "Conditional Drawdown at Risk",
     "Entropic Drawdown at Risk",
@@ -88,6 +92,7 @@ rmeasures = [
     "ESM",
     "FLPM",
     "SLPM",
+    "EXPT",
     "VaR",
     "CVaR",
     "TG",
@@ -101,6 +106,7 @@ rmeasures = [
     "RG",
     "MDD",
     "ADD",
+    "EDD",
     "DaR",
     "CDaR",
     "EDaR",
@@ -142,11 +148,6 @@ def plot_series(
         Width of the image in inches. The default is 10.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     Returns
     -------
@@ -246,6 +247,7 @@ def plot_frontier(
     a_sim: int = 100,
     beta: float | None = None,
     b_sim: int | None = None,
+    tau: float = 0.05,
     kappa: float = 0.30,
     kappa_g: float | None = None,
     p_em: int = 2,
@@ -292,6 +294,7 @@ def plot_frontier(
         - 'ESM': p_esm Root of Even Semi Moment or order 2 * p_esm.
         - 'FLPM': First Lower Partial Moment (Omega Ratio).
         - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+        - 'EXPT': Expectile.
         - 'CVaR': Conditional Value at Risk.
         - 'TG': Tail Gini.
         - 'EVaR': Entropic Value at Risk.
@@ -304,6 +307,7 @@ def plot_frontier(
         - 'RG': Range of returns.
         - 'MDD': Maximum Drawdown of uncompounded returns (Calmar Ratio).
         - 'ADD': Average Drawdown of uncompounded cumulative returns.
+        - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
         - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
         - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
         - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns.
@@ -326,6 +330,8 @@ def plot_frontier(
     b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
+    tau : float, optional
+        Significance level of EXPT and EDD. Must be a value between 0 and 0.5. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1. The default is 0.30.
     kappa_g : float, optional
@@ -372,11 +378,6 @@ def plot_frontier(
 
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     Returns
     -------
@@ -517,6 +518,7 @@ def plot_frontier(
 
     item = rmeasures.index(rm)
     if rm in [
+        "EXPT",
         "CVaR",
         "TG",
         "EVaR",
@@ -525,6 +527,7 @@ def plot_frontier(
         "TGRG",
         "EVRG",
         "RVRG",
+        "EDD",
         "CDaR",
         "EDaR",
         "RLDaR",
@@ -538,7 +541,7 @@ def plot_frontier(
         x_label += ", $\\beta = $" + "{0:.2%}".format(beta)
     if rm in ["RLVaR", "RLDaR", "RVRG"]:
         x_label += ", $\\kappa = $" + "{0:.2}".format(kappa)
-    if rm in ["RLVaR", "RLDaR", "RVRG"]:
+    if rm in ["RVRG"]:
         x_label += ", $\\kappa_g = $" + "{0:.2}".format(kappa_g)
     if rm in ["EM"]:
         x_label += " of Order {}".format(int(2 * p_em))
@@ -569,6 +572,7 @@ def plot_frontier(
                 a_sim=a_sim,
                 beta=beta,
                 b_sim=b_sim,
+                tau=tau,
                 kappa=kappa,
                 kappa_g=kappa_g,
                 p_em=p_em,
@@ -644,6 +648,7 @@ def plot_frontier(
                 a_sim=a_sim,
                 beta=beta,
                 b_sim=b_sim,
+                tau=tau,
                 kappa=kappa,
                 kappa_g=kappa_g,
                 p_em=p_em,
@@ -736,14 +741,9 @@ def plot_pie(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax :  matplotlib axis.
+    ax : matplotlib axis.
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -923,14 +923,9 @@ def plot_bar(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax :  matplotlib axis.
+    ax : matplotlib axis.
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -1161,14 +1156,9 @@ def plot_frontier_area(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax :  matplotlib axis.
+    ax : matplotlib axis.
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -1263,6 +1253,7 @@ def plot_risk_con(
     a_sim: int = 100,
     beta: float | None = None,
     b_sim: int | None = None,
+    tau: float = 0.05,
     kappa: float = 0.30,
     kappa_g: float | None = None,
     p_em: int = 2,
@@ -1313,6 +1304,7 @@ def plot_risk_con(
         - 'ESM': p_esm Root of Even Semi Moment of Order 2 * p_esm.
         - 'FLPM': First Lower Partial Moment (Omega Ratio).
         - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+        - 'EXPT': Expectile.
         - 'CVaR': Conditional Value at Risk.
         - 'TG': Tail Gini.
         - 'EVaR': Entropic Value at Risk.
@@ -1325,6 +1317,7 @@ def plot_risk_con(
         - 'RG': Range of returns.
         - 'MDD': Maximum Drawdown of uncompounded cumulative returns (Calmar Ratio).
         - 'ADD': Average Drawdown of uncompounded cumulative returns.
+        - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
         - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
         - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
         - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns.
@@ -1342,6 +1335,8 @@ def plot_risk_con(
     b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
+    tau : float, optional
+        Significance level of EXPT and EDD. Must be a value between 0 and 0.5. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1. The default is 0.30.
     kappa_g : float, optional
@@ -1386,14 +1381,9 @@ def plot_risk_con(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax :  matplotlib axis.
+    ax : matplotlib axis.
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -1485,6 +1475,7 @@ def plot_risk_con(
 
     item = rmeasures.index(rm)
     if rm in [
+        "EXPT",
         "CVaR",
         "TG",
         "EVaR",
@@ -1493,6 +1484,7 @@ def plot_risk_con(
         "TGRG",
         "EVRG",
         "RVRG",
+        "EDD",
         "CDaR",
         "EDaR",
         "RLDaR",
@@ -1530,6 +1522,7 @@ def plot_risk_con(
         a_sim=a_sim,
         beta=beta,
         b_sim=b_sim,
+        tau=tau,
         kappa=kappa,
         kappa_g=kappa_g,
         p_em=p_em,
@@ -1538,7 +1531,7 @@ def plot_risk_con(
         solver=solver,
     )
 
-    if rm not in ["MDD", "ADD", "CDaR", "EDaR", "RLDaR", "UCI"]:
+    if rm not in ["MDD", "ADD", "EDD", "CDaR", "EDaR", "RLDaR", "UCI"]:
         RC = RC * t_factor**0.5
 
     if percentage:
@@ -1575,6 +1568,7 @@ def plot_risk_con(
                 a_sim=a_sim,
                 beta=beta,
                 b_sim=b_sim,
+                tau=tau,
                 kappa=kappa,
                 kappa_g=kappa_g,
                 p_em=p_em,
@@ -1583,7 +1577,7 @@ def plot_risk_con(
                 solver=solver,
             )
 
-            if rm not in ["MDD", "ADD", "CDaR", "EDaR", "RLDaR", "UCI"]:
+            if rm not in ["MDD", "ADD", "EDD", "CDaR", "EDaR", "RLDaR", "UCI"]:
                 erc = erc / len(RC) * t_factor**0.5
             else:
                 erc = erc / len(RC)
@@ -1611,6 +1605,7 @@ def plot_factor_risk_con(
     a_sim: int = 100,
     beta: float | None = None,
     b_sim: int | None = None,
+    tau: float = 0.05,
     kappa: float = 0.30,
     kappa_g: float | None = None,
     p_em: int = 2,
@@ -1667,6 +1662,7 @@ def plot_factor_risk_con(
         - 'ESM': p_esm Root of Even Semi Moment of Order 2 * p_esm.
         - 'FLPM': First Lower Partial Moment (Omega Ratio).
         - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+        - 'EXPT': Expectile.
         - 'CVaR': Conditional Value at Risk.
         - 'TG': Tail Gini.
         - 'EVaR': Entropic Value at Risk.
@@ -1679,6 +1675,7 @@ def plot_factor_risk_con(
         - 'RG': Range of returns.
         - 'MDD': Maximum Drawdown of uncompounded cumulative returns (Calmar Ratio).
         - 'ADD': Average Drawdown of uncompounded cumulative returns.
+        - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
         - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
         - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
         - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns.
@@ -1696,6 +1693,8 @@ def plot_factor_risk_con(
     b_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
+    tau : float, optional
+        Significance level of EXPT and EDD. Must be a value between 0 and 0.5. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1. The default is 0.30.
     kappa_g : float, optional
@@ -1764,14 +1763,9 @@ def plot_factor_risk_con(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax :  matplotlib axis.
+    ax : matplotlib axis.
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -1863,6 +1857,7 @@ def plot_factor_risk_con(
 
     item = rmeasures.index(rm)
     if rm in [
+        "EXPT",
         "CVaR",
         "TG",
         "EVaR",
@@ -1871,6 +1866,7 @@ def plot_factor_risk_con(
         "TGRG",
         "EVRG",
         "RVRG",
+        "EDD",
         "CDaR",
         "EDaR",
         "RLDaR",
@@ -1913,6 +1909,7 @@ def plot_factor_risk_con(
         a_sim=a_sim,
         beta=beta,
         b_sim=b_sim,
+        tau=tau,
         kappa=kappa,
         kappa_g=kappa_g,
         p_em=p_em,
@@ -1933,7 +1930,7 @@ def plot_factor_risk_con(
         X = factors.columns.tolist()
     X.append("Others")
 
-    if rm not in ["MDD", "ADD", "CDaR", "EDaR", "RLDaR", "UCI"]:
+    if rm not in ["MDD", "ADD", "EDD", "CDaR", "EDaR", "RLDaR", "UCI"]:
         RC_F = RC_F * t_factor**0.5
 
     if percentage:
@@ -1963,6 +1960,7 @@ def plot_factor_risk_con(
                 a_sim=a_sim,
                 beta=beta,
                 b_sim=b_sim,
+                tau=tau,
                 kappa=kappa,
                 kappa_g=kappa_g,
                 p_em=p_em,
@@ -1991,6 +1989,7 @@ def plot_hist(
     w: pd.DataFrame | pd.Series,
     alpha: float = 0.05,
     a_sim: int = 100,
+    tau: float = 0.05,
     kappa: float = 0.30,
     probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
@@ -2013,6 +2012,8 @@ def plot_hist(
         Significance level of VaR, CVaR, EVaR, RLVaR and Tail Gini. The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
+    tau : float, optional
+        Significance level of EXPT. Must be a value between 0 and 0.5. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
     probs : array_like, optional
@@ -2030,14 +2031,9 @@ def plot_hist(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax : matplotlib axis.
+    ax : matplotlib axis
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -2097,6 +2093,7 @@ def plot_hist(
         mu - sigma,
         mu - rk.MAD(a, probs=probs),
         mu - rk.GMD(a, probs=probs),
+        -rk.Expectile(a, tau=tau, probs=probs),
         -rk.VaR_Hist(a, alpha=alpha, probs=probs),
         -rk.CVaR_Hist(a, alpha=alpha, probs=probs),
         -rk.TG(a, alpha=alpha, a_sim=a_sim, probs=probs),
@@ -2118,21 +2115,22 @@ def plot_hist(
         + "{0:.2%}".format(-risk[3] + mu)
         + "): "
         + "{0:.2%}".format(risk[3]),
-        "{0:.1%}".format((1 - alpha)) + " Confidence VaR: " + "{0:.2%}".format(risk[4]),
+        "{0:.1%}".format((1 - alpha)) + " Confidence Expectile: " + "{0:.2%}".format(risk[4]),
+        "{0:.1%}".format((1 - alpha)) + " Confidence VaR: " + "{0:.2%}".format(risk[5]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence CVaR: "
-        + "{0:.2%}".format(risk[5]),
-        "{0:.1%}".format((1 - alpha))
-        + " Confidence Tail Gini: "
         + "{0:.2%}".format(risk[6]),
         "{0:.1%}".format((1 - alpha))
-        + " Confidence EVaR: "
+        + " Confidence Tail Gini: "
         + "{0:.2%}".format(risk[7]),
+        "{0:.1%}".format((1 - alpha))
+        + " Confidence EVaR: "
+        + "{0:.2%}".format(risk[8]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence RLVaR("
         + "{0:.2}".format(kappa)
         + "): "
-        + "{0:.2%}".format(risk[8]),
+        + "{0:.2%}".format(risk[9]),
         "Worst Realization: " + "{0:.2%}".format(risk[9]),
     ]
     color = [
@@ -2140,6 +2138,7 @@ def plot_hist(
         "r",
         "fuchsia",
         "navy",
+        "olive",
         "darkorange",
         "limegreen",
         "mediumvioletred",
@@ -2168,6 +2167,7 @@ def plot_hist(
 
     y_max = np.ceil(n.max())
     ax.set(ylim=(0, y_max * 1.1))
+    ax.set(xlim=(ax.get_xlim()[0], ax.get_xlim()[1] * 1.35))
 
     factor = (np.max(a) - np.min(a)) / bins
 
@@ -2245,14 +2245,9 @@ def plot_range(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax : matplotlib axis.
+    ax : matplotlib axis
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -2344,8 +2339,7 @@ def plot_range(
     df.set_index("risk", inplace=True)
 
     # Func to draw line segment
-    def newline(p1, p2, color="black"):
-        ax = fig.gca()
+    def newline(p1, p2, color="black", ax=ax):
         l = Line2D([p1[0], p2[0]], [p1[1], p2[1]], color=color)
         ax.add_line(l)
         return l
@@ -2441,6 +2435,7 @@ def plot_range(
         j += 1
 
     ax.set(ylim=(0, y_max * 1.1))
+    ax.set(xlim=(ax.get_xlim()[0], ax.get_xlim()[1] * 1.35))
     factor = (np.max(a) - np.min(a)) / bins
 
     ax.xaxis.set_major_locator(plt.AutoLocator())
@@ -2466,6 +2461,7 @@ def plot_drawdown(
     returns: pd.DataFrame,
     w: pd.DataFrame | pd.Series,
     alpha: float = 0.05,
+    tau: float = 0.05,
     kappa: float = 0.30,
     probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
@@ -2486,6 +2482,8 @@ def plot_drawdown(
         Portfolio weights, where n_assets is the number of assets.
     alpha : float, optional
         Significance level of DaR, CDaR, EDaR and RLDaR. The default is 0.05.
+    tau : float, optional
+        Significance level of EDD. Must be a value between 0 and 0.5. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
     probs : array_like, optional
@@ -2505,15 +2503,10 @@ def plot_drawdown(
     ax : matplotlib axis of size (2,1), optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax : np.array
-        Returns the a np.array with Axes objects with plots for further tweaking.
+    ax : matplotlib axis
+        Returns the Axes object with the plot for further tweaking.
 
     Example
     -------
@@ -2603,6 +2596,7 @@ def plot_drawdown(
     risk = [
         -rk.UCI_Abs(a, probs=probs),
         -rk.ADD_Abs(a, probs=probs),
+        -rk.EDD_Abs(a, tau=tau, probs=probs),
         -rk.DaR_Abs(a, alpha=alpha, probs=probs),
         -rk.CDaR_Abs(a, alpha=alpha, probs=probs),
         -rk.EDaR_Abs(a, alpha=alpha, probs=probs)[0],
@@ -2612,25 +2606,26 @@ def plot_drawdown(
     label = [
         "Ulcer Index: " + "{0:.2%}".format(risk[0]),
         "Average Drawdown: " + "{0:.2%}".format(risk[1]),
-        "{0:.1%}".format((1 - alpha)) + " Confidence DaR: " + "{0:.2%}".format(risk[2]),
+        "{0:.1%}".format((1 - alpha)) + " Confidence EDD: " + "{0:.2%}".format(risk[2]),
+        "{0:.1%}".format((1 - alpha)) + " Confidence DaR: " + "{0:.2%}".format(risk[3]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence CDaR: "
-        + "{0:.2%}".format(risk[3]),
+        + "{0:.2%}".format(risk[4]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence EDaR: "
-        + "{0:.2%}".format(risk[4]),
+        + "{0:.2%}".format(risk[5]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence RLDaR ("
         + "{0:.2}".format(kappa)
         + "): "
-        + "{0:.2%}".format(risk[5]),
-        "Maximum Drawdown: " + "{0:.2%}".format(risk[6]),
+        + "{0:.2%}".format(risk[6]),
+        "Maximum Drawdown: " + "{0:.2%}".format(risk[7]),
     ]
-    color2 = ["b", "r", "fuchsia", "limegreen", "dodgerblue", "slateblue", "darkgrey"]
+    color2 = ["b", "r", "olive", "fuchsia", "limegreen", "dodgerblue", "slateblue", "darkgrey"]
 
     j = 0
 
-    ymin = np.min(DD) * 1.5
+    ymin = np.min(DD) * 1.6
 
     locator = AutoDateLocator(minticks=5, maxticks=10)
     formatter = DateFormatter("%Y-%m")
@@ -2642,7 +2637,7 @@ def plot_drawdown(
             for k in range(0, len(risk)):
                 i.axhline(y=risk[k], color=color2[k], linestyle="-", label=label[k])
             i.set_ylim(ymin, 0)
-            i.legend(loc="lower right")  # , fontsize = 'x-small')
+            i.legend(loc="lower right", ncol=2)  # , fontsize = 'x-small')
         i.set_title(titles[j])
         i.xaxis.set_major_locator(locator)
         i.xaxis.set_major_formatter(formatter)
@@ -2666,6 +2661,7 @@ def plot_table(
     MAR: float = 0,
     alpha: float = 0.05,
     a_sim: int = 100,
+    tau: float = 0.05,
     kappa: float = 0.30,
     probs: ArrayLike | None = None,
     solver: str = "CLARABEL",
@@ -2674,6 +2670,7 @@ def plot_table(
     t_factor: float = 252,
     ini_days: float = 1,
     days_per_year: float = 252,
+    calendar: bool = False,
     ax: plt.Axes | None = None,
 ):
     r"""
@@ -2694,6 +2691,8 @@ def plot_table(
         The default is 0.05.
     a_sim : int, optional
         Number of CVaRs used to approximate Tail Gini of losses. The default is 100.
+    tau : float, optional
+        Significance level of EDD. Must be a value between 0 and 0.5. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
     probs : array_like, optional
@@ -2717,22 +2716,21 @@ def plot_table(
             \text{Annualized Risk} & = \text{Risk} \, \times \, \sqrt{\text{t_factor}}
             \end{align}
 
-    ini_days : float, optional
+    ini_days : int, optional
         If provided, it is the number of days of compounding for first return.
         It is used to calculate Compound Annual Growth Rate (CAGR). This value
         depend on assumptions used in t_factor, for example if data is monthly
         you can use 21 (252 days per year) or 30 (360 days per year). The
         default is 1 for daily returns.
-    days_per_year: float, optional
+    days_per_year : int, optional
         Days per year assumption. It is used to calculate Compound Annual
         Growth Rate (CAGR). Default value is 252 trading days per year.
+    calendar : bool, optional
+        If True, calculates the number of days based on the calendar difference between
+        the first and last date in the returns index. If False, uses the number of trading
+        days. The default is False.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     Returns
     -------
@@ -2780,7 +2778,12 @@ def plot_table(
     else:
         fig = ax.get_figure()
 
-    days = (returns.index[-1] - returns.index[0]).days + ini_days
+    if calendar:
+        days = (returns.index[-1] - returns.index[0]).days + ini_days
+        label_days = 'Based on calendar days'
+    else:
+        days = len(returns.index) + ini_days
+        label_days = 'Based on trading days'
 
     X = (returns.to_numpy() @ w_.to_numpy())
 
@@ -2797,6 +2800,7 @@ def plot_table(
 
     rowLabels = [
         "Profitability and Other Inputs",
+        "Total Days (" + label_days + ")",
         "Mean Return (1)",
         "Compound Annual Growth Rate (CAGR)",
         "Minimum Acceptable Return (MAR) (1)",
@@ -2808,6 +2812,7 @@ def plot_table(
         "Semi Standard Deviation (2)",
         "First Lower Partial Moment (FLPM) (2)",
         "Second Lower Partial Moment (SLPM) (2)",
+        "Expectile (EXPT) (2)",
         "Value at Risk (VaR) (2)",
         "Conditional Value at Risk (CVaR) (2)",
         "Tail Gini of Losses (TG) (2)",
@@ -2820,6 +2825,7 @@ def plot_table(
         "Risk Measures based on Drawdowns (3)",
         "Ulcer Index (UCI)",
         "Average Drawdown (ADD)",
+        "Expectile of Drawdowns (ADD)",
         "Drawdown at Risk (DaR)",
         "Conditional Drawdown at Risk (CDaR)",
         "Entropic Drawdown at Risk (EDaR)",
@@ -2832,6 +2838,7 @@ def plot_table(
 
     indicators = [
         "",
+        days,
         mu * t_factor,
         np.power(np.prod(1 + X), days_per_year / days) - 1,
         MAR * t_factor,
@@ -2843,6 +2850,7 @@ def plot_table(
         rk.SemiDeviation(X, probs=probs) * t_factor**0.5,
         rk.LPM(X, MAR=MAR, p=1, probs=probs) * t_factor**0.5,
         rk.LPM(X, MAR=MAR, p=2, probs=probs) * t_factor**0.5,
+        rk.Expectile(X, tau=tau, probs=probs) * t_factor**0.5,
         rk.VaR_Hist(X, alpha=alpha, probs=probs) * t_factor**0.5,
         rk.CVaR_Hist(X, alpha=alpha, probs=probs) * t_factor**0.5,
         rk.TG(X, alpha=alpha, a_sim=a_sim, probs=probs) * t_factor**0.5,
@@ -2855,7 +2863,8 @@ def plot_table(
         "",
         rk.UCI_Abs(X, probs=probs),
         rk.ADD_Abs(X, probs=probs),
-        rk.DaR_Abs(X, probs=probs),
+        rk.EDD_Abs(X, tau=tau, probs=probs),
+        rk.DaR_Abs(X, alpha=alpha, probs=probs),
         rk.CDaR_Abs(X, alpha=alpha, probs=probs),
         rk.EDaR_Abs(X, alpha=alpha, probs=probs)[0],
         rk.RLDaR_Abs(X, alpha=alpha, kappa=kappa, probs=probs, solver=solver),
@@ -2873,13 +2882,15 @@ def plot_table(
             if indicators[i] == 0:
                 ratios.append("")
             else:
-                ratio = (indicators[1] - MAR) / indicators[i]
+                ratio = (indicators[1] - indicators[3]) / indicators[i]
                 ratios.append(ratio)
 
     for i in range(len(indicators)):
         if indicators[i] != "":
             if rowLabels[i] in ["Skewness", "Kurtosis"]:
                 indicators[i] = "{:.5f}".format(indicators[i])
+            elif rowLabels[i][:10] in ["Total Days"]:
+                indicators[i] = "{:,}".format(indicators[i])
             else:
                 indicators[i] = "{:.4%}".format(indicators[i])
         if ratios[i] != "":
@@ -2920,7 +2931,7 @@ def plot_table(
         cellDict[(0, i)].set_height(rowHeight)
         for j in range(1, nrows + 1):
             cellDict[(j, 0)].set_text_props(
-                weight="bold", color="black", size="x-large", ha="left"
+                weight="normal", color="black", size="x-large", ha="left"
             )
             cellDict[(j, i)].set_text_props(color="black", size="x-large")
             cellDict[(j, 0)].set_edgecolor("white")
@@ -2928,11 +2939,11 @@ def plot_table(
             if k % 2 != 0:
                 cellDict[(j, 0)].set_facecolor("whitesmoke")
                 cellDict[(j, i)].set_facecolor("whitesmoke")
-            if j in [6, 20]:
+            if j in [6, 22]:
                 cellDict[(j, 0)].set_facecolor("white")
                 cellDict[(j, i)].set_facecolor("white")
-            if j in [1, 7, 21]:
-                cellDict[(j, 0)].set_text_props(color="white")
+            if j in [1, 7, 23]:
+                cellDict[(j, 0)].set_text_props(weight="bold", color="white")
                 cellDict[(j, 0)].set_facecolor("orange")
                 cellDict[(j, i)].set_facecolor("orange")
                 k = 1
@@ -3065,11 +3076,6 @@ def plot_clusters(
         Width of the image in inches. The default is 12.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     Returns
     -------
@@ -3555,11 +3561,6 @@ def plot_dendrogram(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
     ax : matplotlib axis
@@ -3837,11 +3838,6 @@ def plot_network(
         Width of the image in inches. The default is 10.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     Returns
     -------
@@ -4129,11 +4125,6 @@ def plot_network_allocation(
         Width of the image in inches. The default is 10.
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     Returns
     -------
@@ -4453,11 +4444,6 @@ def plot_clusters_network(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
     ax : matplotlib axis
@@ -4753,11 +4739,6 @@ def plot_clusters_network_allocation(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
     ax : matplotlib axis
@@ -5040,14 +5021,9 @@ def plot_BrinsonAttribution(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax :  matplotlib axis.
+    ax : matplotlib axis.
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -5199,8 +5175,8 @@ def plot_prior_posterior(
     kappa: float = 0.30,
     solver: str = "CLARABEL",
     bins: int = 50,
-    height: float = 10,
-    width: float = 11,
+    height: float = 9,
+    width: float = 10,
     height_ratios: list[int | float] | np.ndarray = [5, 3],
     ax: plt.Axes | None = None,
 ):
@@ -5237,14 +5213,9 @@ def plot_prior_posterior(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax : matplotlib axis.
+    ax : matplotlib axis
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -5268,8 +5239,8 @@ def plot_prior_posterior(
 
     """
 
-    if not isinstance(returns, pd.DataFrame):
-        raise TypeError("returns must be a DataFrame")
+    if not isinstance(returns, (pd.DataFrame, pd.Series)):
+        raise TypeError("returns must be a DataFrame or Series")
 
     if ax is None:
         fig = plt.gcf()
@@ -5299,15 +5270,25 @@ def plot_prior_posterior(
         else:
             raise TypeError("ax must be a matplotlib axes object")
 
-    a = np.array(returns, ndmin=2)
+    a = np.array(returns, ndmin=2).reshape(-1,1, order='F')
+
+    if prior is None:
+        prior_ = np.ones((a.shape[0],1)) / a.shape[0]
+    else:
+        prior_ = np.array(prior, ndmin=2)
+
+    if posterior is None:
+        posterior_ = np.ones((a.shape[0],1)) / a.shape[0]
+    else:
+        posterior_ = np.array(posterior, ndmin=2)
 
     axes[0].set_title("Prior vs Posterior Returns Histogram")
     n, bins1, patches = axes[0].hist(
-        a, int(bins), weights=prior, density=1, edgecolor="tab:blue", color="tab:blue", alpha=0.7, label='Prior Returns Distribution'
+        a, int(bins), weights=prior_, density=1, edgecolor="tab:blue", color="tab:blue", alpha=0.7, label='Prior Returns Distribution'
     )
 
     n2, bins2, patches2 = axes[0].hist(
-        a, int(bins), weights=posterior, density=1, edgecolor="orange", color="orange", alpha=0.5, label='Posterior Returns Distribution'
+        a, int(bins), weights=posterior_, density=1, edgecolor="orange", color="orange", alpha=0.5, label='Posterior Returns Distribution'
     )
 
     factor = (np.max(a) - np.min(a)) / bins
@@ -5328,9 +5309,9 @@ def plot_prior_posterior(
     axes[0].set_ylabel("Probability Density")
 
     data = rk.indicators_prior_posterior(
-        returns,
-        prior=prior,
-        posterior=posterior,
+        X=returns,
+        prior=prior_,
+        posterior=posterior_,
         alpha=alpha,
         kappa=kappa,
         solver=solver,
@@ -5363,15 +5344,15 @@ def plot_prior_posterior(
     rowHeight = 1 / nrows
 
     for i in range(0, ncols):
-        cellDict[(0, i)].set_text_props(weight="semibold", color="white", size="x-large")
+        cellDict[(0, i)].set_text_props(weight="bold", color="white", size="large")
         cellDict[(0, i)].set_facecolor("tab:blue")
         cellDict[(0, i)].set_edgecolor("white")
         cellDict[(0, i)].set_height(rowHeight)
         for j in range(1, nrows + 1):
             cellDict[(j, 0)].set_text_props(
-                weight="medium", color="black", size="x-large", ha="left"
+                weight="normal", color="black", size="large", ha="left"
             )
-            cellDict[(j, i)].set_text_props(color="black", size="x-large")
+            cellDict[(j, i)].set_text_props(color="black", size="large")
             cellDict[(j, 0)].set_edgecolor("white")
             cellDict[(j, i)].set_edgecolor("white")
             if k % 2 != 0:
@@ -5392,6 +5373,11 @@ def plot_prior_posterior(
                 cellDict[(j, i)].get_text().set_text(f"{value:.4}")
             else:
                 cellDict[(j, i)].get_text().set_text(f"{value:.4%}")
+
+    try:
+        fig.set_layout_engine(layout="constrained")
+    except Exception as e:
+        print(f"An error occurred: {e}")
 
     return ax
 
@@ -5467,14 +5453,9 @@ def plot_joint_kde(
     ax : matplotlib axis, optional
         If provided, plot on this axis. The default is None.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     Returns
     -------
-    ax : matplotlib axis.
+    ax : matplotlib axis
         Returns the Axes object with the plot for further tweaking.
 
     Example
@@ -5494,7 +5475,7 @@ def plot_joint_kde(
 
 
     """
-    #{'gaussian', 'tophat', 'epanechnikov', 'exponential', 'linear', 'cosine'}
+
     if ax is None:
         fig = plt.gcf()
         ax = fig.gca()
@@ -5505,6 +5486,7 @@ def plot_joint_kde(
         axes.append(fig.add_subplot(gs[0, 0]))
         axes.append(fig.add_subplot(gs[1, 0], sharex=axes[0]))
         axes.append(fig.add_subplot(gs[1, 1], sharey=axes[1]))
+        axes.append(fig.add_subplot(gs[0, 1]))
         fig.set_figwidth(width)
         fig.set_figheight(height)
     else:
@@ -5544,8 +5526,15 @@ def plot_joint_kde(
     x_ = a[:,0].flatten()
     y_ = a[:,1].flatten()
 
-    prior_ = np.array(prior).flatten()
-    posterior_ = np.array(posterior).flatten()
+    if prior is None:
+        prior_ = np.ones_like(x_) / len(x_)
+    else:
+        prior_ = np.array(prior).flatten()
+
+    if posterior is None:
+        posterior_ = np.ones_like(x_) / len(x_)
+    else:
+        posterior_ = np.array(posterior).flatten()
 
     xmin, xmax = x_.min(), x_.max()
     ymin, ymax = y_.min(), y_.max()
@@ -5701,6 +5690,12 @@ def plot_joint_kde(
     axes[2].spines['top'].set_visible(False)
     axes[2].spines['left'].set_zorder(0)
 
+    # Prior and Posterior Correlations
+    cov_prior = cf.covariance_matrix(a, prior_)
+    corr_prior = af.cov2corr(cov_prior)[1,0].item()
+    cov_posterior = cf.covariance_matrix(a, posterior_)
+    corr_posterior = af.cov2corr(cov_posterior)[1,0].item()
+
     # Legend
     legend_elements = [
         Line2D(
@@ -5711,16 +5706,33 @@ def plot_joint_kde(
             label='Prior Density'
         ),
         Line2D(
+            [], [],
+            color='white',
+            label='Prior Corr: ' + "{:3.4}".format(corr_prior)
+        ),
+        Line2D(
             [0], [0],
             color=color_posterior,
             linewidth=1,
             alpha=0.6,
             label='Posterior Density'
-        )
+        ),
+        Line2D(
+            [], [],
+            color='white',
+            label='Posterior Corr: ' + "{:3.4}".format(corr_posterior)
+        ),
     ]
-    axes[1].legend(handles=legend_elements, loc='upper right')
+
+    axes[3].set_axis_off()
+    axes[3].legend(handles=legend_elements, loc='upper right')
 
     title = ('Joint KDE using ' + kernel.capitalize() + ' Kernel')
     axes[0].set_title(title)
+
+    try:
+        fig.set_layout_engine(layout="constrained")
+    except Exception as e:
+        print(f"An error occurred: {e}")
 
     return ax

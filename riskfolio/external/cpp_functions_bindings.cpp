@@ -23,8 +23,6 @@ PYBIND11_MODULE(functions, m) {
     bind_coskewness_matrix_prob(m);
     bind_cokurtosis_matrix(m);
     bind_cokurtosis_matrix_prob(m);
-    bind_dcorr(m);
-    bind_dcorr_matrix(m);
     bind_residuals_coskewness_fm(m);
     bind_residuals_cokurtosis_fm(m);
 }

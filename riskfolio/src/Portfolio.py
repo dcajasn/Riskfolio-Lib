@@ -3,7 +3,6 @@
 # This work is licensed under BSD 3-Clause "New" or "Revised" License.
 # License available at https://github.com/dcajasn/Riskfolio-Lib/blob/master/LICENSE.txt
 
-
 import numpy as np
 import pandas as pd
 import cvxpy as cp
@@ -23,30 +22,62 @@ __all__ = [
 rmeasures = [
     "MV",
     "KT",
+    "EM",
     "MAD",
     "GMD",
     "MSV",
     "SKT",
+    "ESM",
     "FLPM",
     "SLPM",
+    "EXPT",
     "CVaR",
     "TG",
     "EVaR",
     "RLVaR",
     "WR",
+    "RG",
     "CVRG",
     "TGRG",
     "EVRG",
     "RVRG",
-    "RG",
     "MDD",
     "ADD",
+    "EDD",
     "CDaR",
     "EDaR",
     "RLDaR",
     "UCI",
 ]
 
+rmeasuresrp = [
+    'MV',
+    'KT',
+    'EM',
+    'MAD',
+    'GMD',
+    'MSV',
+    'SKT',
+    'ESM',
+    'FLPM',
+    'SLPM',
+    'EXPT',
+    'CVaR',
+    'TG',
+    'EVaR',
+    'RLVaR',
+    'CVRG',
+    'TGRG',
+    'EVRG',
+    'RVRG',
+    'EDD',
+    'CDaR',
+    'EDaR',
+    'RLDaR',
+    'UCI',
+]
+
+ArrayLike = np.ndarray | pd.DataFrame | pd.Series
 
 class Portfolio(object):
     r"""
@@ -98,6 +129,8 @@ class Portfolio(object):
     b_sim : float, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
+    tau : float, optional
+        Significance level of EXPT and EDD. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR, must be between 0 and 1. The default is 0.30.
     kappa_g : float, optional
@@ -105,6 +138,9 @@ class Portfolio(object):
     n_max_kurt : int, optional
         Maximum number of assets to use Kurtosis model based on semidefinte formulation. If number of
         assets is higher than n_max_kurt, it uses relaxed kurtosis model based on second order cone.
+        The default is 50.
+    m_cvars : int, optional
+        Number of CVaRs used to approximate GMD and Tail Gini for the non uniform probabilities case.
         The default is 50.
     kindbench : bool, optional
         True if the benchmark is a portfolio with detailed weights and False if
@@ -220,6 +256,9 @@ class Portfolio(object):
     upperslpm : float, optional
         Constraint on max level of second lower partial moment.
         The default is None.
+    upperexpt : float, optional
+        Constraint on max level of expectile.
+        The default is None.
     upperCVaR : float, optional
         Constraint on max level of conditional value at risk (CVaR). The default is None.
     uppertg : float, optional
@@ -246,6 +285,9 @@ class Portfolio(object):
     upperadd : float, optional
         Constraint on max level of average drawdown of uncompounded cumulative
         returns. The default is None.
+    upperedd : float, optional
+        Constraint on max level of expectile of drawdowns.
+        The default is None.
     upperCDaR : float, optional
         Constraint on max level of conditional drawdown at risk (CDaR) of
         uncompounded cumulative returns. The default is None.
@@ -276,86 +318,90 @@ class Portfolio(object):
 
     def __init__(
         self,
-        returns=None,
-        sht=False,
-        uppersht=0.2,
-        upperlng=1,
-        lowerlng=0,
-        budget=1,
-        budgetsht=0.2,
-        nea=None,
-        card=None,
-        factors=None,
-        B=None,
-        alpha=0.05,
-        a_sim=100,
-        beta=None,
-        b_sim=None,
-        kappa=0.30,
-        kappa_g=None,
-        n_max_kurt=50,
-        kindbench=True,
-        allowTO=False,
-        turnover=0.05,
-        allowTE=False,
-        TE=0.05,
-        benchindex=None,
-        benchweights=None,
-        ainequality=None,
-        binequality=None,
-        arcinequality=None,
-        brcinequality=None,
-        afrcinequality=None,
-        bfrcinequality=None,
-        aintinequality=None,
-        bintinequality=None,
-        cintinequality=None,
-        dintinequality=None,
-        eintinequality=None,
-        fintinequality=None,
-        b=None,
-        network_sdp=None,
-        cluster_sdp=None,
-        network_ip=None,
-        cluster_ip=None,
-        graph_penalty=0.05,
-        acentrality=None,
-        bcentrality=None,
-        lowerret=None,
-        upperdev=None,
-        lowerskew=None,
-        upperkt=None,
-        uppermad=None,
-        uppergmd=None,
-        uppersdev=None,
-        upperskt=None,
-        upperflpm=None,
-        upperslpm=None,
-        upperCVaR=None,
-        uppertg=None,
-        upperEVaR=None,
-        upperRLVaR=None,
-        upperwr=None,
-        uppercvrg=None,
-        uppertgrg=None,
-        upperevrg=None,
-        upperrvrg=None,
-        upperrg=None,
-        uppermdd=None,
-        upperadd=None,
-        upperCDaR=None,
-        upperEDaR=None,
-        upperRLDaR=None,
-        upperuci=None,
-        upperem=None,
-        upperesm=None,
-        p_1=2,
-        p_2=3,
-        p_3=4,
-        p_4=10,
-        p_5=50,
-        p_em=2,
-        p_esm=2,
+        returns: pd.DataFrame | None = None,
+        sht: bool = False,
+        uppersht: float = 0.2,
+        upperlng: float = 1,
+        lowerlng: float = 0,
+        budget: float = 1,
+        budgetsht: float = 0.2,
+        nea: int | None = None,
+        card: int | None = None,
+        factors: pd.DataFrame | pd.Series | None = None,
+        B: pd.DataFrame | None = None,
+        alpha: float = 0.05,
+        a_sim: float = 100,
+        beta: float | None = None,
+        b_sim: float | None = None,
+        tau: float = 0.05,
+        kappa: float = 0.30,
+        kappa_g: float | None = None,
+        n_max_kurt: int = 50,
+        m_cvars: int = 50,
+        kindbench: bool = True,
+        allowTO: bool = False,
+        turnover: float = 0.05,
+        allowTE: bool = False,
+        TE: float = 0.05,
+        benchindex: pd.DataFrame | pd.Series | None = None,
+        benchweights: pd.DataFrame | pd.Series | None = None,
+        ainequality: np.ndarray | pd.DataFrame | None = None,
+        binequality: np.ndarray | pd.DataFrame | None = None,
+        arcinequality: np.ndarray | pd.DataFrame | None = None,
+        brcinequality: np.ndarray | pd.DataFrame | None = None,
+        afrcinequality: np.ndarray | pd.DataFrame | None = None,
+        bfrcinequality: np.ndarray | pd.DataFrame | None = None,
+        aintinequality: dict | None = None,
+        bintinequality: dict | None = None,
+        cintinequality: dict | None = None,
+        dintinequality: dict | None = None,
+        eintinequality: dict | None = None,
+        fintinequality: dict | None = None,
+        b: ArrayLike | None = None,
+        network_sdp: np.ndarray | pd.DataFrame | None = None,
+        cluster_sdp: np.ndarray | pd.DataFrame | None = None,
+        network_ip: np.ndarray | pd.DataFrame | None = None,
+        cluster_ip: np.ndarray | pd.DataFrame | None = None,
+        graph_penalty: float = 0.05,
+        acentrality: np.ndarray | pd.DataFrame | None = None,
+        bcentrality: np.ndarray | pd.DataFrame | None = None,
+        lowerret: float | None = None,
+        upperdev: float | None = None,
+        lowerskew: float | None = None,
+        upperkt: float | None = None,
+        uppermad: float | None = None,
+        uppergmd: float | None = None,
+        uppersdev: float | None = None,
+        upperskt: float | None = None,
+        upperflpm: float | None = None,
+        upperslpm: float | None = None,
+        upperCVaR: float | None = None,
+        uppertg: float | None = None,
+        upperEVaR: float | None = None,
+        upperRLVaR: float | None = None,
+        upperwr: float | None = None,
+        uppercvrg: float | None = None,
+        uppertgrg: float | None = None,
+        upperevrg: float | None = None,
+        upperrvrg: float | None = None,
+        upperrg: float | None = None,
+        uppermdd: float | None = None,
+        upperadd: float | None = None,
+        upperCDaR: float | None = None,
+        upperEDaR: float | None = None,
+        upperRLDaR: float | None = None,
+        upperuci: float | None = None,
+        upperem: float | None = None,
+        upperesm: float | None = None,
+        upperexpt: float | None = None,
+        upperedd: float | None = None,
+        p_1: float = 2,
+        p_2: float = 3,
+        p_3: float = 4,
+        p_4: float = 10,
+        p_5: float = 50,
+        p_em: int = 2,
+        p_esm: int = 2,
     ):
         # Optimization Models Options
 
@@ -369,13 +415,16 @@ class Portfolio(object):
         self.nea = nea
         self.card = card
         self.factors = factors
+        self.B = B
         self.alpha = alpha
         self.a_sim = a_sim
         self.beta = beta
         self.b_sim = b_sim
+        self.tau = tau
         self.kappa = kappa
         self.kappa_g = kappa_g
         self.n_max_kurt = n_max_kurt
+        self.m_cvars = m_cvars
         self.kindbench = kindbench
         self.benchindex = benchindex
         self.benchweights = benchweights
@@ -427,6 +476,8 @@ class Portfolio(object):
         self.upperuci = upperuci
         self.upperem = upperem
         self.upperesm = upperesm
+        self.upperexpt = upperexpt
+        self.upperedd = upperedd
         self.p_1 = p_1
         self.p_2 = p_2
         self.p_3 = p_3
@@ -451,7 +502,7 @@ class Portfolio(object):
         self.S_2 = None
         self.mu_f = None
         self.cov_f = None
-        self._B = None
+        self.B = None
         self.feature_selection = None
         self.n_components = None
         self.mu_fm = None
@@ -467,6 +518,7 @@ class Portfolio(object):
         self.cov_ep = None
         self.skew_ep = None
         self.kurt_ep = None
+        self.probs = None
         self.z_EVaR = None
         self.z_EDaR = None
         self.z_RLVaR = None
@@ -506,7 +558,7 @@ class Portfolio(object):
         return self._returns
 
     @returns.setter
-    def returns(self, value):
+    def returns(self, value: pd.DataFrame | None):
         if value is not None and not isinstance(value, pd.DataFrame):
             raise TypeError("returns must be None or a DataFrame")
         elif isinstance(value, pd.DataFrame):
@@ -535,7 +587,7 @@ class Portfolio(object):
         return self._factors
 
     @factors.setter
-    def factors(self, value):
+    def factors(self, value: pd.DataFrame | pd.Series | None):
         if (
             value is not None
             and not isinstance(value, pd.DataFrame)
@@ -571,7 +623,7 @@ class Portfolio(object):
         return self._B
 
     @B.setter
-    def B(self, value):
+    def B(self, value: pd.DataFrame | None):
         if value is not None and not isinstance(value, pd.DataFrame):
             raise TypeError("Loadings matrix must be None or a DataFrame")
         elif isinstance(value, pd.DataFrame):
@@ -588,7 +640,7 @@ class Portfolio(object):
         return self._benchindex
 
     @benchindex.setter
-    def benchindex(self, value):
+    def benchindex(self, value: pd.DataFrame | pd.Series | None):
         if value is not None and not isinstance(value, (pd.DataFrame, pd.Series)):
             raise TypeError("benchindex must be a Series or a DataFrame")
         elif isinstance(value, (pd.DataFrame, pd.Series)) is True:
@@ -627,7 +679,7 @@ class Portfolio(object):
         return self._benchweights
 
     @benchweights.setter
-    def benchweights(self, value):
+    def benchweights(self, value: pd.DataFrame | pd.Series | None):
         if value is not None and not isinstance(value, (pd.DataFrame, pd.Series)):
             raise TypeError("benchweights must be a Series or a DataFrame")
         elif isinstance(value, (pd.DataFrame, pd.Series)) is True:
@@ -669,7 +721,7 @@ class Portfolio(object):
         return self._ainequality
 
     @ainequality.setter
-    def ainequality(self, value):
+    def ainequality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == self.numassets:
                 self._ainequality = value
@@ -685,7 +737,7 @@ class Portfolio(object):
         return self._binequality
 
     @binequality.setter
-    def binequality(self, value):
+    def binequality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == 1:
                 self._binequality = value
@@ -699,7 +751,7 @@ class Portfolio(object):
         return self._arcinequality
 
     @arcinequality.setter
-    def arcinequality(self, value):
+    def arcinequality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == self.numassets:
                 self._arcinequality = value
@@ -715,7 +767,7 @@ class Portfolio(object):
         return self._brcinequality
 
     @brcinequality.setter
-    def brcinequality(self, value):
+    def brcinequality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == 1:
                 self._brcinequality = value
@@ -729,7 +781,7 @@ class Portfolio(object):
         return self._afrcinequality
 
     @afrcinequality.setter
-    def afrcinequality(self, value):
+    def afrcinequality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == len(self.factorslist):
                 self._afrcinequality = value
@@ -745,7 +797,7 @@ class Portfolio(object):
         return self._bfrcinequality
 
     @bfrcinequality.setter
-    def bfrcinequality(self, value):
+    def bfrcinequality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == 1:
                 self._bfrcinequality = value
@@ -761,7 +813,7 @@ class Portfolio(object):
         return self._aintinequality
 
     @aintinequality.setter
-    def aintinequality(self, value):
+    def aintinequality(self, value: dict | None):
         if value is not None:
             if isinstance(value, dict):
                 for key in value.keys():
@@ -781,7 +833,7 @@ class Portfolio(object):
         return self._bintinequality
 
     @bintinequality.setter
-    def bintinequality(self, value):
+    def bintinequality(self, value: dict | None):
         if value is not None:
             if isinstance(value, dict):
                 for key in value.keys():
@@ -801,7 +853,7 @@ class Portfolio(object):
         return self._cintinequality
 
     @cintinequality.setter
-    def cintinequality(self, value):
+    def cintinequality(self, value: dict | None):
         if value is not None:
             if isinstance(value, dict):
                 for key in value.keys():
@@ -821,7 +873,7 @@ class Portfolio(object):
         return self._dintinequality
 
     @dintinequality.setter
-    def dintinequality(self, value):
+    def dintinequality(self, value: dict | None):
         if value is not None:
             if isinstance(value, dict):
                 for key in value.keys():
@@ -841,7 +893,7 @@ class Portfolio(object):
         return self._eintinequality
 
     @eintinequality.setter
-    def eintinequality(self, value):
+    def eintinequality(self, value: dict | None):
         if value is not None:
             if isinstance(value, dict):
                 for key in value.keys():
@@ -863,7 +915,7 @@ class Portfolio(object):
         return self._fintinequality
 
     @fintinequality.setter
-    def fintinequality(self, value):
+    def fintinequality(self, value: dict | None):
         if value is not None:
             if isinstance(value, dict):
                 for key in value.keys():
@@ -885,7 +937,7 @@ class Portfolio(object):
         return self._b
 
     @b.setter
-    def b(self, value):
+    def b(self, value: ArrayLike | None):
         if value is not None:
             if value.shape[0] == self.numassets and value.shape[1] == 1:
                 self._b = value
@@ -905,7 +957,7 @@ class Portfolio(object):
         return self._network_sdp
 
     @network_sdp.setter
-    def network_sdp(self, value):
+    def network_sdp(self, value: np.ndarray | pd.DataFrame | None):
         n = self.numassets
         if value is not None:
             if value.shape[0] == n and value.shape[1] == n:
@@ -924,7 +976,7 @@ class Portfolio(object):
         return self._cluster_sdp
 
     @cluster_sdp.setter
-    def cluster_sdp(self, value):
+    def cluster_sdp(self, value: np.ndarray | pd.DataFrame | None):
         n = self.numassets
         if value is not None:
             if value.shape[0] == n and value.shape[1] == n:
@@ -943,7 +995,7 @@ class Portfolio(object):
         return self._network_ip
 
     @network_ip.setter
-    def network_ip(self, value):
+    def network_ip(self, value: np.ndarray | pd.DataFrame | None):
         n = self.numassets
         if value is not None:
             if value.shape[1] == n:
@@ -961,7 +1013,7 @@ class Portfolio(object):
         return self._cluster_ip
 
     @cluster_ip.setter
-    def cluster_ip(self, value):
+    def cluster_ip(self, value: np.ndarray | pd.DataFrame | None):
         n = self.numassets
         if value is not None:
             if value.shape[1] == n:
@@ -979,13 +1031,13 @@ class Portfolio(object):
         return self._acentrality
 
     @acentrality.setter
-    def acentrality(self, value):
+    def acentrality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == self.numassets:
                 self._acentrality = value
             else:
                 raise ValueError(
-                    "The matrix ainequality must have the same number of columns than number of assets"
+                    "The matrix ainequality must have the same number of columns than number of assets."
                 )
         else:
             self._acentrality = None
@@ -995,26 +1047,80 @@ class Portfolio(object):
         return self._bcentrality
 
     @bcentrality.setter
-    def bcentrality(self, value):
+    def bcentrality(self, value: np.ndarray | pd.DataFrame | None):
         if value is not None:
             if value.shape[1] == 1:
                 self._bcentrality = value
             else:
-                raise NameError("The matrix binequality must have one column.")
+                raise NameError("The matrix binequality must have one column")
         else:
             self._bcentrality = None
+
+    @property
+    def alpha(self):
+        return self._alpha
+
+    @alpha.setter
+    def alpha(self, value: float | None):
+        if value is not None and not isinstance(value, float):
+            raise TypeError("alpha must be a float between 0 and 1")
+        elif isinstance(value, float):
+            if not 1e-8 <= value <= 1 - 1e-8:
+                raise ValueError("alpha must be a float between 0 and 1")
+            else:
+                self._alpha = value
+        elif value is None:
+            self._alpha = 0.05
+        else:
+            raise ValueError("alpha must be a float between 0 and 1")
+
+    @property
+    def beta(self):
+        return self._beta
+
+    @beta.setter
+    def beta(self, value: float | None):
+        if value is not None and not isinstance(value, float):
+            raise TypeError("beta must be None or a float between 0 and 1")
+        elif isinstance(value, float):
+            if not 1e-8 <= value <= 1 - 1e-8:
+                raise ValueError("beta must be None or a float between 0 and 1")
+            else:
+                self._beta = value
+        elif value is None:
+            self._beta = None
+        else:
+            raise ValueError("beta must be None or a float between 0 and 1")
+
+    @property
+    def tau(self):
+        return self._tau
+
+    @tau.setter
+    def tau(self, value: float | None):
+        if value is not None and not isinstance(value, float):
+            raise TypeError("tau must be None or a float between 0 and 0.5")
+        elif isinstance(value, float):
+            if not 1e-8 <= value <= 0.5:
+                raise ValueError("tau must be None or a float between 0 and 0.5")
+            else:
+                self._tau = value
+        elif value is None:
+            self._tau = 0.05
+        else:
+            raise ValueError("tau must be None or a float between 0 and 0.5")
 
     @property
     def kappa(self):
         return self._kappa
 
     @kappa.setter
-    def kappa(self, value):
+    def kappa(self, value: float | None):
         if value is not None and not isinstance(value, float):
-            raise TypeError("kappa_g must be None or a float.")
+            raise TypeError("kappa must be a float between 0.0001 and 0.9999")
         elif isinstance(value, float):
-            if value > 0.9999 or value < 0.0001:
-                raise ValueError("kappa_g must be a float between 0.0001 and 0.9999.")
+            if not 0.0001 <= value <= 0.9999:
+                raise ValueError("kappa must be a float between 0.0001 and 0.9999")
             else:
                 self._kappa = value
         elif value is None:
@@ -1027,11 +1133,11 @@ class Portfolio(object):
         return self._kappa_g
 
     @kappa_g.setter
-    def kappa_g(self, value):
+    def kappa_g(self, value: float | None):
         if value is not None and not isinstance(value, float):
             raise TypeError("kappa_g must be None or a float")
         elif isinstance(value, float):
-            if value > 0.9999 or value < 0.0001:
+            if not 0.0001 <= value <= 0.9999:
                 raise ValueError("kappa_g must be a float between 0.0001 and 0.9999")
             else:
                 self._kappa_g = value
@@ -1045,7 +1151,7 @@ class Portfolio(object):
         return self._p_em
 
     @p_em.setter
-    def p_em(self, value):
+    def p_em(self, value: int | None):
         if isinstance(value, int) and value >= 2:
             self._p_em = value
         elif value is None:
@@ -1060,7 +1166,7 @@ class Portfolio(object):
         return self._p_esm
 
     @p_esm.setter
-    def p_esm(self, value):
+    def p_esm(self, value: int | None):
         if isinstance(value, int) and value >= 2:
             self._p_esm = value
         elif value is None:
@@ -1072,12 +1178,12 @@ class Portfolio(object):
 
     def assets_stats(
         self,
-        method_mu="hist",
-        method_cov="hist",
-        method_kurt=None,
-        dict_mu={},
-        dict_cov={},
-        dict_kurt={},
+        method_mu: str = "hist",
+        method_cov: str = "hist",
+        method_kurt: str | None = None,
+        dict_mu: dict = {},
+        dict_cov: dict = {},
+        dict_kurt: dict = {},
     ):
         r"""
         Calculate the inputs that will be used by the optimization method when
@@ -1146,8 +1252,8 @@ class Portfolio(object):
         for i in range(5):
             if value is False:
                 try:
-                    self.cov = af.cov_fix(self.cov, method="clipped", threshold=1e-6)
-                    value = af.is_pos_def(self.cov, threshold=1e-6)
+                    self.cov = af.cov_fix(self.cov, method="clipped", threshold=1e-8)
+                    value = af.is_pos_def(self.cov, threshold=1e-8)
                     if value is True:
                         break
                 except ValueError:
@@ -1179,7 +1285,7 @@ class Portfolio(object):
                     if value is False:
                         try:
                             self.kurt = af.cov_fix(
-                                self.kurt, method="clipped", threshold=1e-5
+                                self.kurt, method="clipped", threshold=1e-8
                             )
                             value = af.is_pos_def(self.kurt, threshold=1e-8)
                             if value is True:
@@ -1196,9 +1302,9 @@ class Portfolio(object):
                     if value is False:
                         try:
                             self.skurt = af.cov_fix(
-                                self.skurt, method="clipped", threshold=1e-6
+                                self.skurt, method="clipped", threshold=1e-8
                             )
-                            value = af.is_pos_def(self.skurt, threshold=1e-6)
+                            value = af.is_pos_def(self.skurt, threshold=1e-8)
                             if value is True:
                                 break
                         except ValueError:
@@ -1217,16 +1323,16 @@ class Portfolio(object):
 
     def blacklitterman_stats(
         self,
-        P,
-        Q,
-        rf=0,
-        w=None,
-        delta=None,
-        eq=True,
-        method_mu="hist",
-        method_cov="hist",
-        dict_mu={},
-        dict_cov={},
+        P: ArrayLike,
+        Q: ArrayLike,
+        rf: float = 0,
+        w: ArrayLike | None = None,
+        delta: float | None = None,
+        eq: bool = True,
+        method_mu: str = "hist",
+        method_cov: str = "hist",
+        dict_mu: dict = {},
+        dict_cov: dict = {},
     ):
         r"""
         Calculate the inputs that will be used by the optimization method when
@@ -1234,15 +1340,15 @@ class Portfolio(object):
 
         Parameters
         ----------
-        P : DataFrame of shape (n_views, n_assets)
+        P : array_like of shape (n_views, n_assets)
             Analyst's views matrix, can be relative or absolute.
-        Q: DataFrame of shape (n_views, 1)
+        Q: array_like of shape (n_views, 1)
             Expected returns of analyst's views.
         delta: float
             Risk aversion factor. The default value is 1.
         rf: scalar, optional
             Risk free rate. The default is 0.
-        w : DataFrame of shape (n_assets, 1)
+        w : array_like of shape (n_assets, 1)
             Weights matrix, where n_assets is the number of assets.
             The default is None.
         eq: bool, optional
@@ -1289,14 +1395,11 @@ class Portfolio(object):
 
         if w is None:
             w_ = np.array(self.benchweights, ndmin=2)
-            bw = self.benchweights
         elif isinstance(w, (pd.Series, pd.DataFrame)):
             if w.shape[0] == self.numassets and w.shape[1] == 1:
                 w_ = np.array(w, ndmin=2)
-                bw = w.copy()
             elif w.shape[0] == 1 and w.shape[1] == self.numassets:
                 w_ = np.array(w, ndmin=2).T
-                bw = w.T.copy()
             else:
                 raise ValueError("w must have a size of shape (n_assets,1)")
         else:
@@ -1309,7 +1412,7 @@ class Portfolio(object):
 
         mu, cov, w = pe.black_litterman(
             X=X,
-            w=bw,
+            w=w_,
             P=P,
             Q=Q,
             delta=delta,
@@ -1341,16 +1444,16 @@ class Portfolio(object):
 
     def factors_stats(
         self,
-        method_mu="hist",
-        method_cov="hist",
-        method_kurt="hist",
-        B=None,
-        const=True,
-        higher_comoments=False,
-        dict_load={},
-        dict_mu={},
-        dict_cov={},
-        dict_kurt={},
+        method_mu: str = "hist",
+        method_cov: str = "hist",
+        method_kurt: str = "hist",
+        B: pd.DataFrame | None = None,
+        const: bool = True,
+        higher_comoments: bool = False,
+        dict_load: dict = {},
+        dict_mu: dict = {},
+        dict_cov: dict = {},
+        dict_kurt: dict = {},
     ):
         r"""
         Calculate the inputs that will be used by the optimization method when
@@ -1368,6 +1471,7 @@ class Portfolio(object):
             - 'JS': James-Stein estimator. For more information see :cite:`a-Meucci2005` and :cite:`a-Feng2016`.
             - 'BS': Bayes-Stein estimator. For more information see :cite:`a-Jorion1986`.
             - 'BOP': BOP estimator. For more information see :cite:`a-Bodnar2019`.
+
         method_cov : str, optional
             The method used to estimate the covariance matrix.
             The default is 'hist'. Possible values are:
@@ -1385,6 +1489,7 @@ class Portfolio(object):
             - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`a-MLforAM`.
             - 'gerber1': use the Gerber statistic 1. For more information see: :cite:`a-Gerber2021`.
             - 'gerber2': use the Gerber statistic 2. For more information see: :cite:`a-Gerber2021`.
+
         method_kurt : str, optional
             The method used to estimate the cokurtosis square matrix:
             The default is 'hist'. Possible values are:
@@ -1394,6 +1499,7 @@ class Portfolio(object):
             - 'fixed': denoise using fixed method. For more information see chapter 2 of :cite:`b-MLforAM`.
             - 'spectral': denoise using spectral method. For more information see chapter 2 of :cite:`b-MLforAM`.
             - 'shrink': denoise using shrink method. For more information see chapter 2 of :cite:`b-MLforAM`.
+
         B : DataFrame of shape (n_assets, n_factors), optional
             Loadings matrix, where the number of rows represent the assets and the
             columns the risk factors. If is not specified, is estimated using
@@ -1430,32 +1536,29 @@ class Portfolio(object):
         value = af.is_pos_def(self.cov_f, threshold=1e-6)
         if value is False:
             try:
-                self.cov = af.cov_fix(self.cov, method="clipped", threshold=1e-6)
-                value = af.is_pos_def(self.cov, threshold=1e-6)
+                self.cov = af.cov_fix(self.cov, method="clipped", threshold=1e-8)
+                value = af.is_pos_def(self.cov, threshold=1e-8)
                 if value is False:
                     print("You must convert self.cov to a positive definite matrix")
             except ValueError:
                 print("You must convert self.cov to a positive definite matrix")
 
         if B is None:
-            if self.B is None:
-                self.B = pe.loadings_matrix(X=X, Y=Y, **dict_load)
-                const = True
-                self.feature_selection = None
-                self.n_components = 0.95
-                if "feature_selection" in dict_load:
-                    if dict_load["feature_selection"] == "PCR":
-                        self.feature_selection = "PCR"
-                if "n_components" in dict_load:
-                    self.n_components = dict_load["n_components"]
-            elif self.B is not None:
-                self.feature_selection = None
+            self.B = pe.loadings_matrix(X=X, Y=Y, **dict_load)
+            const = True
+            self.feature_selection = None
+            self.n_components = 0.95
+            if "feature_selection" in dict_load:
+                if dict_load["feature_selection"] == "PCR":
+                    self.feature_selection = "PCR"
+            if "n_components" in dict_load:
+                self.n_components = dict_load["n_components"]
         elif B is not None:
             self.B = B
 
         mu, cov, returns, B_, skew, kurt = pe.risk_factors(
-            X,
-            Y,
+            X=X,
+            Y=Y,
             B=self.B,
             const=const,
             method_mu=method_mu,
@@ -1485,9 +1588,9 @@ class Portfolio(object):
             if value is False:
                 try:
                     self.cov_fm = af.cov_fix(
-                        self.cov_fm, method="clipped", threshold=1e-6
+                        self.cov_fm, method="clipped", threshold=1e-8
                     )
-                    value = af.is_pos_def(self.cov_fm, threshold=1e-6)
+                    value = af.is_pos_def(self.cov_fm, threshold=1e-8)
                     if value is True:
                         break
                 except ValueError:
@@ -1502,9 +1605,9 @@ class Portfolio(object):
                 if value is False:
                     try:
                         self.kurt_fm = af.cov_fix(
-                            self.kurt_fm, method="clipped", threshold=1e-6
+                            self.kurt_fm, method="clipped", threshold=1e-8
                         )
-                        value = af.is_pos_def(self.kurt_fm, threshold=1e-6)
+                        value = af.is_pos_def(self.kurt_fm, threshold=1e-8)
                         if value is True:
                             break
                     except ValueError:
@@ -1515,22 +1618,22 @@ class Portfolio(object):
 
     def blfactors_stats(
         self,
-        flavor="BLB",
-        B=None,
-        P=None,
-        Q=None,
-        P_f=None,
-        Q_f=None,
-        rf=0,
-        w=None,
-        delta=None,
-        eq=True,
-        const=True,
-        method_mu="hist",
-        method_cov="hist",
-        dict_load={},
-        dict_mu={},
-        dict_cov={},
+        flavor: str = "BLB",
+        B: pd.DataFrame | None = None,
+        P: ArrayLike | None = None,
+        Q: ArrayLike | None = None,
+        P_f: ArrayLike | None = None,
+        Q_f: ArrayLike | None = None,
+        rf: float = 0,
+        w: ArrayLike | pd.Series | None = None,
+        delta: float | None = None,
+        eq: bool = True,
+        const: bool = True,
+        method_mu: str = "hist",
+        method_cov: str = "hist",
+        dict_load: dict = {},
+        dict_mu: dict = {},
+        dict_cov: dict = {},
     ):
         r"""
         Calculate the inputs that will be used by the optimization method when
@@ -1543,19 +1646,19 @@ class Portfolio(object):
             Augmented Black Litterman. The default value is 'BLB'.
         B : DataFrame of shape (n_assets, n_features)
             Loadings matrix. The default value is None.
-        P : DataFrame of shape (n_views, n_assets)
+        P : array_like of shape (n_views, n_assets)
             Analyst's views matrix, can be relative or absolute.
-        Q: DataFrame of shape (n_views, 1)
+        Q: array_like of shape (n_views, 1)
             Expected returns of analyst's views.
-        P_f : DataFrame of shape (n_views, n_assets)
+        P_f : array_like of shape (n_views, n_assets)
             Analyst's factors views matrix, can be relative or absolute.
-        Q_f: DataFrame of shape (n_views, 1)
+        Q_f: array_like of shape (n_views, 1)
             Expected returns of analyst's factors views.
         delta: float
             Risk aversion factor. The default value is 1.
-        rf: scalar, optional
+        rf: float, optional
             Risk free rate. The default is 0.
-        w : DataFrame of shape (n_assets, 1)
+        w : array_like of shape (n_assets, 1)
             Weights matrix, where n_assets is the number of assets.
             The default is None.
         eq: bool, optional
@@ -1609,14 +1712,11 @@ class Portfolio(object):
 
         if w is None:
             w_ = np.array(self.benchweights, ndmin=2)
-            bw = self.benchweights
         elif isinstance(w, (pd.Series, pd.DataFrame)):
             if w.shape[0] == self.numassets and w.shape[1] == 1:
                 w_ = np.array(w, ndmin=2)
-                bw = w.copy()
             elif w.shape[0] == 1 and w.shape[1] == self.numassets:
                 w_ = np.array(w, ndmin=2).T
-                bw = w.T.copy()
             else:
                 raise ValueError("w must have a size of shape (n_assets,1)")
         else:
@@ -1628,11 +1728,8 @@ class Portfolio(object):
             delta = delta.item()
 
         if B is None:
-            if self.B is None:
-                self.B = pe.loadings_matrix(X=F, Y=X, **dict_load)
-                const = True
-            elif self.B is not None:
-                pass
+            self.B = pe.loadings_matrix(X=F, Y=X, **dict_load)
+            const = True
         elif B is not None:
             self.B = B
 
@@ -1655,7 +1752,7 @@ class Portfolio(object):
         elif flavor == "ABL":
             mu, cov, w = pe.augmented_black_litterman(
                 X=X,
-                w=bw,
+                w=w_,
                 F=F,
                 B=self.B,
                 P=P,
@@ -1680,9 +1777,9 @@ class Portfolio(object):
             if value is False:
                 try:
                     self.cov_bl_fm = af.cov_fix(
-                        self.cov_bl_fm, method="clipped", threshold=1e-6
+                        self.cov_bl_fm, method="clipped", threshold=1e-8
                     )
-                    value = af.is_pos_def(self.cov_bl_fm, threshold=1e-6)
+                    value = af.is_pos_def(self.cov_bl_fm, threshold=1e-8)
                     if value is True:
                         break
                 except ValueError:
@@ -1693,33 +1790,51 @@ class Portfolio(object):
 
     def entropy_pooling_stats(
         self,
-        P_eq: np.array = None,
-        Q_eq: np.array = None,
-        P_in: np.array = None,
-        Q_in: np.array = None,
+        P_eq: ArrayLike = None,
+        Q_eq: ArrayLike = None,
+        P_in: ArrayLike = None,
+        Q_in: ArrayLike = None,
+        prior: ArrayLike | None = None,
+        tail_views: pd.DataFrame | None = None,
         higher_comoments: bool = False,
         solver: str = "CLARABEL",
     ):
         r"""
-        Estimate the optimal scenario weights and comoments parameters using the
-        Entropy Pooling model. The Entropy Pooling model consist in solve the
-        following optimization problem:
+        Calculate the inputs that will be used by the optimization method when
+        we select the input model='EP'.
 
         Parameters
         ----------
-        P_eq : np.array, optional
-            Matrix P of views that can be expressed as equality constraints.
-        Q_eq : np.array, optional
-            Matrix Q of views that can be expressed as equality constraints.
-        P_in : np.array, optional
-            Matrix P of views that can be expressed as inequality constraints.
-        Q_in : np.array, optional
-            Matrix Q of views that can be expressed as inequality constraints.
+        P_eq : array_like, optional
+            Matrix P of views that can be expressed as equality constraints. Supply together
+            with Q_eq.
+        Q_eq : array_like, optional
+            Matrix Q of views that can be expressed as equality constraints. Supply together
+            with P_eq.
+        P_in : array_like, optional
+            Matrix P of views that can be expressed as inequality constraints. Supply together
+            with Q_in.
+        Q_in : array_like, optional
+            Matrix Q of views that can be expressed as inequality constraints. Supply together
+            with P_in.
+        tail_views : pd.DataFrame of shape (n_views, n_fields)
+            views DataFrame, where n_views is the number of views
+            and n_fields is the number of fields of views DataFrame, the fields
+            are:
+
+            - Disabled: (bool) indicates if the view is enable.
+            - Kind: (str) can be: 'VaR', 'CVaR', 'EVaR' and 'RLVaR'.
+            - Position: (str) the name of the asset of the view.
+            - Sign: (str) can be '>=' or '=='.
+            - Value: (float) is the value of the view.
+            - Alpha: (float) is the significance level of the tail risk measure.
+            - Kappa: (float) is the deformation parameter of the RLVaR view.
+
         higher_comoments : bool, optional
-            If True calculate coskewness tensor and cokurtosis square matrix.
+            If True, calculate coskewness tensor and cokurtosis square matrix.
         solver : str, optional
-            Solver used to solve the Entropy Pooling problem. The default value
-            is 'CLARABEL'.
+            CVXPY solver used to solve the Entropy Pooling problem. The default is
+            'CLARABEL'.
 
         See Also
         --------
@@ -1727,12 +1842,14 @@ class Portfolio(object):
 
         """
 
-        mu_ep, cov_ep, skew_ep, kurt_ep, _ = pe.entropy_pooling(
+        mu_ep, cov_ep, skew_ep, kurt_ep, probs = pe.entropy_pooling(
             self.returns,
             P_eq=P_eq,
             Q_eq=Q_eq,
             P_in=P_in,
             Q_in=Q_in,
+            prior=prior,
+            tail_views=tail_views,
             higher_comoments=higher_comoments,
             solver=solver,
         )
@@ -1741,21 +1858,22 @@ class Portfolio(object):
         self.cov_ep = cov_ep
         self.skew_ep = skew_ep
         self.kurt_ep = kurt_ep
+        self.probs = probs
 
     def wc_stats(
         self,
-        box="s",
-        ellip="s",
-        q=0.05,
-        n_sim=3000,
-        window=3,
-        diag=False,
-        threshold=1e-15,
-        dmu=0.1,
-        dcov=0.1,
-        method_k_mu="normal",
-        method_k_sigma="normal",
-        seed=0,
+        box: str = "s",
+        ellip: str = "s",
+        q: float = 0.05,
+        n_sim: int = 3000,
+        window: int = 3,
+        diag: bool = False,
+        threshold: float = 1e-15,
+        dmu: float = 0.1,
+        dcov: float = 0.1,
+        method_k_mu: str | float = "normal",
+        method_k_sigma: str | float = "normal",
+        seed: int = 0,
     ):
         r"""
         Calculate the inputs that will be used by the wc_optimization method.
@@ -1815,7 +1933,7 @@ class Portfolio(object):
 
             - 'normal': assumes normal distribution of returns. Uses a bootstrapping method. :cite:`a-Yang2019` and :cite:`a-Tutuncu2004` .
             - 'general': for any possible distribution of returns. Uses the ratio √((1-q)/q). :cite:`a-Fabozzi` and :cite:`a-ElGhaoui2003`.
-            - int or float value: we can use a custom distance parameter, that following lobo could be 1 or a near parameter. :cite:`a-Lobo`.
+            - float value: we can use a custom distance parameter, that following lobo could be 1 or a near parameter. :cite:`a-Lobo`.
 
         seed: int
             Seed used to generate the boostrapping sample. The defailt is 0.
@@ -1891,26 +2009,33 @@ class Portfolio(object):
             self.k_mu = k_mu
         elif method_k_mu == "general":
             self.k_mu = np.sqrt((1 - q) / q)
-        elif isinstance(method_k_mu, float) or isinstance(method_k_mu, int):
-            self.k_mu = method_k_mu
+        elif isinstance(method_k_mu, float):
+            self.k_mu = float(method_k_mu)
         else:
             raise ValueError(
-                "The only available values of parameter method_k_mu are 'normal' and 'general' or a float or integer number"
+                "The only available values of parameter method_k_mu are 'normal' and 'general' or a float number"
             )
 
         if method_k_sigma == "normal":
             self.k_sigma = k_sigma
         elif method_k_sigma == "general":
             self.k_sigma = np.sqrt((1 - q) / q)
-        elif isinstance(method_k_sigma, float) or isinstance(method_k_sigma, int):
-            self.k_mu = method_k_sigma
+        elif isinstance(method_k_sigma, float):
+            self.k_sigma = float(method_k_sigma)
         else:
             raise ValueError(
-                "The only available values of parameter method_k_sigma are 'normal' and 'general' or a float or integer number"
+                "The only available values of parameter method_k_sigma are 'normal' and 'general' or a float number"
             )
 
     def optimization(
-        self, model="Classic", rm="MV", obj="Sharpe", kelly=None, rf=0, l=2, hist=True
+        self,
+        model: str = "Classic",
+        rm: str = "MV",
+        obj: str = "Sharpe",
+        kelly: str | None = None,
+        rf: float = 0,
+        l: float = 2,
+        hist: bool = True
     ):
         r"""
         This method that calculates the optimal portfolio according to the
@@ -1938,14 +2063,14 @@ class Portfolio(object):
 
         Parameters
         ----------
-        model : str can be {'Classic', 'BL', 'FM', 'BLFM', 'EP'}
+        model : str can be {'Classic', 'BL', 'FM', 'BL_FM', 'EP'}
             The model used for optimize the portfolio.
             The default is 'Classic'. Possible values are:
 
             - 'Classic': use estimates of expected return vector and covariance matrix that depends on historical data.
             - 'BL': use estimates of expected return vector and covariance matrix based on the Black Litterman model.
             - 'FM': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on a Risk Factor model specified by the user.
-            - 'BLFM': use estimates of expected return vector and covariance matrix based on Black Litterman applied to a Risk Factor model specified by the user.
+            - 'BL_FM': use estimates of expected return vector and covariance matrix based on Black Litterman applied to a Risk Factor model specified by the user.
             - 'EP': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on Entropy Pooling model.
 
         rm : str, optional
@@ -1953,30 +2078,32 @@ class Portfolio(object):
             The default is 'MV'. Possible values are:
 
             - 'MV': Standard Deviation.
-            - 'KT': Square Root of Kurtosis.
+            - 'KT': Square Root of Kurtosis. It is recommended to use this risk measure with MOSEK solver.
             - 'EM': p_em Root of Even Moment of order 2 * p_em.
             - 'MAD': Mean Absolute Deviation.
             - 'GMD': Gini Mean Difference.
             - 'MSV': Semi Standard Deviation.
-            - 'SKT': Square Root of Semi Kurtosis.
+            - 'SKT': Square Root of Semi Kurtosis. It is recommended to use this risk measure with MOSEK solver.
             - 'ESM': p_esm Root of Even Semi Moment of order 2 * p_esm.
             - 'FLPM': First Lower Partial Moment (Omega Ratio).
             - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+            - 'EXPT': Expectile.
             - 'CVaR': Conditional Value at Risk.
             - 'TG': Tail Gini.
-            - 'EVaR': Entropic Value at Risk.
-            - 'RLVaR': Relativistic Value at Risk. I recommend only use this function with MOSEK solver.
+            - 'EVaR': Entropic Value at Risk. It is recommended to use this risk measure with MOSEK solver.
+            - 'RLVaR': Relativistic Value at Risk. It is recommended to use this risk measure with MOSEK solver.
             - 'WR': Worst Realization (Minimax).
             - 'RG': Range of returns.
             - 'CVRG': CVaR range of returns.
             - 'TGRG': Tail Gini range of returns.
-            - 'EVRG': EVaR range of returns.
-            - 'RVRG': RLVaR range of returns. I recommend only use this function with MOSEK solver.
+            - 'EVRG': EVaR range of returns. It is recommended to use this risk measure with MOSEK solver.
+            - 'RVRG': RLVaR range of returns. It is recommended to use this risk measure with MOSEK solver.
             - 'MDD': Maximum Drawdown of uncompounded cumulative returns (Calmar Ratio).
             - 'ADD': Average Drawdown of uncompounded cumulative returns.
+            - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
             - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
-            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
-            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. I recommend only use this function with MOSEK solver.
+            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with MOSEK solver.
+            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with MOSEK solver.
             - 'UCI': Ulcer Index of uncompounded cumulative returns.
 
         obj : str can be {'MinRisk', 'Utility', 'Sharpe' or 'MaxRet'}.
@@ -2024,6 +2151,7 @@ class Portfolio(object):
         sigma = None
         kurt = None
         returns = None
+        probs = None
         if model == "Classic":
             mu = np.array(self.mu, ndmin=2)
             sigma = np.array(self.cov, ndmin=2)
@@ -2079,12 +2207,22 @@ class Portfolio(object):
                 if self.kurt is not None:
                     kurt = np.array(self.kurt, ndmin=2)
             returns = np.array(self.returns, ndmin=2)
+            probs = np.array(self.probs, ndmin=2)
+        else:
+            raise ValueError("Parameter model does not support the value '" + model + "'")
+
+        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+            raise ValueError("Parameter obj does not support the value '" + obj + "'")
+        if rm not in rmeasures:
+            raise ValueError("Parameter rm does not support the value '" + rm + "'")
 
         # General Model Variables
 
         returns = np.array(returns, ndmin=2)
         T, N = returns.shape
         onesvec = np.ones((T, 1))
+        if probs is None:
+            probs = onesvec / T
         w = cp.Variable((N, 1))
         k = cp.Variable((1, 1))
         rf0 = rf
@@ -2163,12 +2301,12 @@ class Portfolio(object):
         madmodel = False
         Y = cp.Variable((T, 1))
         Rc = returns - np.repeat(mu, T, axis=0)
-        risk2 = cp.sum(Y) / T
+        risk2 = probs.T @ Y
         madconstraints = [Y * 1000 >= -Rc @ w * 1000, Y * 1000 >= 0]
 
         # Semi Variance Model Variables
 
-        risk3 = cp.norm(Y, "fro") / cp.sqrt(T - 1)
+        risk3 = cp.pnorm(cp.multiply(probs**0.5, Y), p=2) * cp.sqrt(T/ (T - 1))
 
         # CVaR Model Variables
 
@@ -2177,7 +2315,7 @@ class Portfolio(object):
         alpha = self.alpha
         X = returns @ w
         Z1 = cp.Variable((T, 1))
-        CVaR_L = VaR_1 + 1 / (alpha * T) * cp.sum(Z1)
+        CVaR_L = VaR_1 + 1 / alpha * probs.T @ Z1
         risk4 = CVaR_L
         cvarconstraints = [Z1 * 1000 >= 0, Z1 * 1000 >= -X * 1000 - VaR_1 * 1000]
 
@@ -2201,11 +2339,11 @@ class Portfolio(object):
 
         # First Lower Partial Moment (Omega) Model Variables
 
-        risk6 = cp.sum(lpm) / T
+        risk6 = probs.T @ lpm
 
         # Second Lower Partial Moment (Sortino) Model Variables
 
-        risk7 = cp.norm(lpm, "fro") / cp.sqrt(T - 1)
+        risk7 = cp.pnorm(cp.multiply(probs**0.5, lpm), p=2) * np.sqrt(T / (T - 1))
 
         # Drawdown Model Variables
 
@@ -2225,13 +2363,13 @@ class Portfolio(object):
 
         # Average Drawdown Model Variables
 
-        risk9 = 1 / T * cp.sum(U[1:])
+        risk9 = probs.T @ U[1:]
 
         # Conditional Drawdown Model Variables
 
         DaR = cp.Variable((1, 1))
         Zd1 = cp.Variable((T, 1))
-        risk10 = DaR + 1 / (alpha * T) * cp.sum(Zd1)
+        risk10 = DaR + 1 / alpha * probs.T @ Zd1
         cdarconstraints = [
             Zd1 * 1000 >= U[1:] * 1000 - DaR * 1000,
             Zd1 * 1000 >= 0,
@@ -2239,222 +2377,256 @@ class Portfolio(object):
 
         # Ulcer Index Model Variables
 
-        risk11 = cp.pnorm(U[1:] * 1000, p=2) / np.sqrt(T)
+        risk11 = cp.pnorm(cp.multiply(probs**0.5, U[1:]) * 1000, p=2)
 
         # Entropic Value at Risk Model Variables
 
         t1 = cp.Variable((1, 1))
         s1 = cp.Variable((1, 1), nonneg=True)
         u1 = cp.Variable((T, 1))
-        EVaR_L = t1 + s1 * np.log(1 / (alpha * T))
+        EVaR_L = t1 + s1 * np.log(1 / alpha)
         risk12 = EVaR_L
         evarmodel = False
 
         if obj == "Sharpe":
-            evarconstraints = [cp.sum(u1) * 1000 <= s1 * 1000]
+            evarconstraints = [probs.T @ u1 * 1000 <= s1 * 1000]
             evarconstraints += [
                 cp.ExpCone(-X * 1000 - t1 * 1000, onesvec @ s1 * 1000, u1 * 1000)
             ]
         else:
-            evarconstraints = [cp.sum(u1) <= s1]
+            evarconstraints = [probs.T @ u1 <= s1]
             evarconstraints += [cp.ExpCone(-X - t1, onesvec @ s1, u1)]
 
         # Entropic Drawdown at Risk Model Variables
 
         t2 = cp.Variable((1, 1))
         s2 = cp.Variable((1, 1), nonneg=True)
-        uj = cp.Variable((T, 1))
-        risk13 = t2 + s2 * np.log(1 / (alpha * T))
+        u2 = cp.Variable((T, 1))
+        risk13 = t2 + s2 * np.log(1 / alpha)
 
         if obj == "Sharpe":
-            edarconstraints = [cp.sum(uj) * 1000 <= s2 * 1000]
+            edarconstraints = [probs.T @ u2 * 1000 <= s2 * 1000]
             edarconstraints += [
                 cp.ExpCone(
                     U[1:] * 1000 - t2 * 1000,
                     onesvec @ s2 * 1000,
-                    uj * 1000,
+                    u2 * 1000,
                 )
             ]
         else:
-            edarconstraints = [cp.sum(uj) <= s2]
-            edarconstraints += [cp.ExpCone(U[1:] - t2, onesvec @ s2, uj)]
+            edarconstraints = [probs.T @ u2 <= s2]
+            edarconstraints += [cp.ExpCone(U[1:] - t2, onesvec @ s2, u2)]
 
         # Gini Mean Difference Model Variables
 
-        p_1, p_2, p_3, p_4, p_5 = self.p_1, self.p_2, self.p_3, self.p_4, self.p_5
+        if probs is None:
+            p_1, p_2, p_3, p_4, p_5 = self.p_1, self.p_2, self.p_3, self.p_4, self.p_5
 
-        t5 = cp.Variable((1, 1))
-        nu5 = cp.Variable((T, 1), nonneg=True)
-        eta5 = cp.Variable((T, 1), nonneg=True)
+            t5 = cp.Variable((1, 1))
+            nu5 = cp.Variable((T, 1), nonneg=True)
+            eta5 = cp.Variable((T, 1), nonneg=True)
 
-        epsilon51 = cp.Variable((T, 1))
-        psi51 = cp.Variable((T, 1))
-        Z51 = cp.Variable((1, 1))
-        Y51 = cp.Variable((1, 1), nonneg=True)
+            epsilon51 = cp.Variable((T, 1))
+            psi51 = cp.Variable((T, 1))
+            Z51 = cp.Variable((1, 1))
+            Y51 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon52 = cp.Variable((T, 1))
-        psi52 = cp.Variable((T, 1))
-        Z52 = cp.Variable((1, 1))
-        Y52 = cp.Variable((1, 1), nonneg=True)
+            epsilon52 = cp.Variable((T, 1))
+            psi52 = cp.Variable((T, 1))
+            Z52 = cp.Variable((1, 1))
+            Y52 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon53 = cp.Variable((T, 1))
-        psi53 = cp.Variable((T, 1))
-        Z53 = cp.Variable((1, 1))
-        Y53 = cp.Variable((1, 1), nonneg=True)
+            epsilon53 = cp.Variable((T, 1))
+            psi53 = cp.Variable((T, 1))
+            Z53 = cp.Variable((1, 1))
+            Y53 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon54 = cp.Variable((T, 1))
-        psi54 = cp.Variable((T, 1))
-        Z54 = cp.Variable((1, 1))
-        Y54 = cp.Variable((1, 1), nonneg=True)
+            epsilon54 = cp.Variable((T, 1))
+            psi54 = cp.Variable((T, 1))
+            Z54 = cp.Variable((1, 1))
+            Y54 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon55 = cp.Variable((T, 1))
-        psi55 = cp.Variable((T, 1))
-        Z55 = cp.Variable((1, 1))
-        Y55 = cp.Variable((1, 1), nonneg=True)
+            epsilon55 = cp.Variable((T, 1))
+            psi55 = cp.Variable((T, 1))
+            Z55 = cp.Variable((1, 1))
+            Y55 = cp.Variable((1, 1), nonneg=True)
 
-        gmd_w = -owa.owa_gmd(T)
+            gmd_w = -owa.owa_gmd(T)
 
-        c51 = gmd_w.sum()
-        c52 = gmd_w.min()
-        c53 = gmd_w.max()
-        d51 = norm(gmd_w.flatten(), ord=p_1)
-        d52 = norm(gmd_w.flatten(), ord=p_2)
-        d53 = norm(gmd_w.flatten(), ord=p_3)
-        d54 = norm(gmd_w.flatten(), ord=p_4)
-        d55 = norm(gmd_w.flatten(), ord=p_5)
+            c51 = gmd_w.sum()
+            c52 = gmd_w.min()
+            c53 = gmd_w.max()
+            d51 = norm(gmd_w.flatten(), ord=p_1)
+            d52 = norm(gmd_w.flatten(), ord=p_2)
+            d53 = norm(gmd_w.flatten(), ord=p_3)
+            d54 = norm(gmd_w.flatten(), ord=p_4)
+            d55 = norm(gmd_w.flatten(), ord=p_5)
 
-        risk14 = (
-            c51 * t5
-            - c52 * cp.sum(nu5)
-            + d51 * Y51
-            + d52 * Y52
-            + d53 * Y53
-            + d54 * Y54
-            + d55 * Y55
-            + c53 * cp.sum(eta5)
-        )
+            risk14 = (
+                c51 * t5
+                - c52 * cp.sum(nu5)
+                + d51 * Y51
+                + d52 * Y52
+                + d53 * Y53
+                + d54 * Y54
+                + d55 * Y55
+                + c53 * cp.sum(eta5)
+            )
 
-        gmdconstraints = [
-            X
-            + t5
-            - nu5
-            + eta5
-            - epsilon51
-            - epsilon52
-            - epsilon53
-            - epsilon54
-            - epsilon55
-            == 0,
-            Z51 + Y51 == cp.sum(psi51),
-            Z52 + Y52 == cp.sum(psi52),
-            Z53 + Y53 == cp.sum(psi53),
-            Z54 + Y54 == cp.sum(psi54),
-            Z55 + Y55 == cp.sum(psi55),
-            cp.PowCone3D(
-                -Z51 * p_1 * onesvec, psi51 * p_1 / (p_1 - 1), epsilon51, 1 / p_1
-            ),
-            cp.PowCone3D(
-                -Z52 * p_2 * onesvec, psi52 * p_2 / (p_2 - 1), epsilon52, 1 / p_2
-            ),
-            cp.PowCone3D(
-                -Z53 * p_3 * onesvec, psi53 * p_3 / (p_3 - 1), epsilon53, 1 / p_3
-            ),
-            cp.PowCone3D(
-                -Z54 * p_4 * onesvec, psi54 * p_4 / (p_4 - 1), epsilon54, 1 / p_4
-            ),
-            cp.PowCone3D(
-                -Z55 * p_5 * onesvec, psi55 * p_5 / (p_5 - 1), epsilon55, 1 / p_5
-            ),
-        ]
+            gmdconstraints = [
+                X
+                + t5
+                - nu5
+                + eta5
+                - epsilon51
+                - epsilon52
+                - epsilon53
+                - epsilon54
+                - epsilon55
+                == 0,
+                Z51 + Y51 == cp.sum(psi51),
+                Z52 + Y52 == cp.sum(psi52),
+                Z53 + Y53 == cp.sum(psi53),
+                Z54 + Y54 == cp.sum(psi54),
+                Z55 + Y55 == cp.sum(psi55),
+                cp.PowCone3D(
+                    -Z51 * p_1 * onesvec, psi51 * p_1 / (p_1 - 1), epsilon51, 1 / p_1
+                ),
+                cp.PowCone3D(
+                    -Z52 * p_2 * onesvec, psi52 * p_2 / (p_2 - 1), epsilon52, 1 / p_2
+                ),
+                cp.PowCone3D(
+                    -Z53 * p_3 * onesvec, psi53 * p_3 / (p_3 - 1), epsilon53, 1 / p_3
+                ),
+                cp.PowCone3D(
+                    -Z54 * p_4 * onesvec, psi54 * p_4 / (p_4 - 1), epsilon54, 1 / p_4
+                ),
+                cp.PowCone3D(
+                    -Z55 * p_5 * onesvec, psi55 * p_5 / (p_5 - 1), epsilon55, 1 / p_5
+                ),
+            ]
+        else:
+            alphas5 = np.arange(1, self.m_cvars + 1) / self.m_cvars
+            weights5 = np.zeros((self.m_cvars,))
+            for i in range(0, self.m_cvars - 1):
+                weights5[i] = 2 * (i+1) / self.m_cvars**2
+            weights5[-1] = 1 / self.m_cvars
+
+            t5 = cp.Variable((self.m_cvars, 1))
+            Z5 = cp.Variable((T, self.m_cvars))
+            gmdconstraints = [Z5 * 1000 >= 0]
+
+            risk14 = 2 * mu @ w
+            for i in range(self.m_cvars):
+                risk14 += (t5[i,0] + 1 / alphas5[i] * probs.T @ Z5[:,i:i+1]) * weights5[i] * 2
+                gmdconstraints += [Z5[:,i:i+1] * 1000 >= -X * 1000 - t5[i,0] * 1000]
+
 
         # Tail Gini Model Variables
 
         tgmodel = False
-        t6 = cp.Variable((1, 1))
-        nu6 = cp.Variable((T, 1), nonneg=True)
-        eta6 = cp.Variable((T, 1), nonneg=True)
+        if probs is None:
+            t6 = cp.Variable((1, 1))
+            nu6 = cp.Variable((T, 1), nonneg=True)
+            eta6 = cp.Variable((T, 1), nonneg=True)
 
-        epsilon61 = cp.Variable((T, 1))
-        psi61 = cp.Variable((T, 1))
-        Z61 = cp.Variable((1, 1))
-        Y61 = cp.Variable((1, 1), nonneg=True)
+            epsilon61 = cp.Variable((T, 1))
+            psi61 = cp.Variable((T, 1))
+            Z61 = cp.Variable((1, 1))
+            Y61 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon62 = cp.Variable((T, 1))
-        psi62 = cp.Variable((T, 1))
-        Z62 = cp.Variable((1, 1))
-        Y62 = cp.Variable((1, 1), nonneg=True)
+            epsilon62 = cp.Variable((T, 1))
+            psi62 = cp.Variable((T, 1))
+            Z62 = cp.Variable((1, 1))
+            Y62 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon63 = cp.Variable((T, 1))
-        psi63 = cp.Variable((T, 1))
-        Z63 = cp.Variable((1, 1))
-        Y63 = cp.Variable((1, 1), nonneg=True)
+            epsilon63 = cp.Variable((T, 1))
+            psi63 = cp.Variable((T, 1))
+            Z63 = cp.Variable((1, 1))
+            Y63 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon64 = cp.Variable((T, 1))
-        psi64 = cp.Variable((T, 1))
-        Z64 = cp.Variable((1, 1))
-        Y64 = cp.Variable((1, 1), nonneg=True)
+            epsilon64 = cp.Variable((T, 1))
+            psi64 = cp.Variable((T, 1))
+            Z64 = cp.Variable((1, 1))
+            Y64 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon65 = cp.Variable((T, 1))
-        psi65 = cp.Variable((T, 1))
-        Z65 = cp.Variable((1, 1))
-        Y65 = cp.Variable((1, 1), nonneg=True)
+            epsilon65 = cp.Variable((T, 1))
+            psi65 = cp.Variable((T, 1))
+            Z65 = cp.Variable((1, 1))
+            Y65 = cp.Variable((1, 1), nonneg=True)
 
-        a_sim = self.a_sim
-        tg_w = -owa.owa_tg(T, alpha=alpha, a_sim=a_sim)
+            a_sim = self.a_sim
+            tg_w = -owa.owa_tg(T, alpha=alpha, a_sim=a_sim)
 
-        c61 = tg_w.sum()
-        c62 = tg_w.min()
-        c63 = tg_w.max()
-        d61 = norm(tg_w.flatten(), ord=p_1)
-        d62 = norm(tg_w.flatten(), ord=p_2)
-        d63 = norm(tg_w.flatten(), ord=p_3)
-        d64 = norm(tg_w.flatten(), ord=p_4)
-        d65 = norm(tg_w.flatten(), ord=p_5)
+            c61 = tg_w.sum()
+            c62 = tg_w.min()
+            c63 = tg_w.max()
+            d61 = norm(tg_w.flatten(), ord=p_1)
+            d62 = norm(tg_w.flatten(), ord=p_2)
+            d63 = norm(tg_w.flatten(), ord=p_3)
+            d64 = norm(tg_w.flatten(), ord=p_4)
+            d65 = norm(tg_w.flatten(), ord=p_5)
 
-        TG_L = (
-            c61 * t6
-            - c62 * cp.sum(nu6)
-            + d61 * Y61
-            + d62 * Y62
-            + d63 * Y63
-            + d64 * Y64
-            + d65 * Y65
-            + c63 * cp.sum(eta6)
-        )
-        risk15 = TG_L
+            TG_L = (
+                c61 * t6
+                - c62 * cp.sum(nu6)
+                + d61 * Y61
+                + d62 * Y62
+                + d63 * Y63
+                + d64 * Y64
+                + d65 * Y65
+                + c63 * cp.sum(eta6)
+            )
+            risk15 = TG_L
 
-        tgconstraints = [
-            X * 100
-            + t6 * 100
-            - nu6 * 100
-            + eta6 * 100
-            - epsilon61 * 100
-            - epsilon62 * 100
-            - epsilon63 * 100
-            - epsilon64 * 100
-            - epsilon65 * 100
-            == 0,
-            Z61 + Y61 == cp.sum(psi61),
-            Z62 + Y62 == cp.sum(psi62),
-            Z63 + Y63 == cp.sum(psi63),
-            Z64 + Y64 == cp.sum(psi64),
-            Z65 + Y65 == cp.sum(psi65),
-            cp.PowCone3D(
-                -Z61 * p_1 * onesvec, psi61 * p_1 / (p_1 - 1), epsilon61, 1 / p_1
-            ),
-            cp.PowCone3D(
-                -Z62 * p_2 * onesvec, psi62 * p_2 / (p_2 - 1), epsilon62, 1 / p_2
-            ),
-            cp.PowCone3D(
-                -Z63 * p_3 * onesvec, psi63 * p_3 / (p_3 - 1), epsilon63, 1 / p_3
-            ),
-            cp.PowCone3D(
-                -Z64 * p_4 * onesvec, psi64 * p_4 / (p_4 - 1), epsilon64, 1 / p_4
-            ),
-            cp.PowCone3D(
-                -Z65 * p_5 * onesvec, psi65 * p_5 / (p_5 - 1), epsilon65, 1 / p_5
-            ),
-        ]
+            tgconstraints = [
+                X * 100
+                + t6 * 100
+                - nu6 * 100
+                + eta6 * 100
+                - epsilon61 * 100
+                - epsilon62 * 100
+                - epsilon63 * 100
+                - epsilon64 * 100
+                - epsilon65 * 100
+                == 0,
+                Z61 + Y61 == cp.sum(psi61),
+                Z62 + Y62 == cp.sum(psi62),
+                Z63 + Y63 == cp.sum(psi63),
+                Z64 + Y64 == cp.sum(psi64),
+                Z65 + Y65 == cp.sum(psi65),
+                cp.PowCone3D(
+                    -Z61 * p_1 * onesvec, psi61 * p_1 / (p_1 - 1), epsilon61, 1 / p_1
+                ),
+                cp.PowCone3D(
+                    -Z62 * p_2 * onesvec, psi62 * p_2 / (p_2 - 1), epsilon62, 1 / p_2
+                ),
+                cp.PowCone3D(
+                    -Z63 * p_3 * onesvec, psi63 * p_3 / (p_3 - 1), epsilon63, 1 / p_3
+                ),
+                cp.PowCone3D(
+                    -Z64 * p_4 * onesvec, psi64 * p_4 / (p_4 - 1), epsilon64, 1 / p_4
+                ),
+                cp.PowCone3D(
+                    -Z65 * p_5 * onesvec, psi65 * p_5 / (p_5 - 1), epsilon65, 1 / p_5
+                ),
+            ]
+        else:
+            alphas6 = np.arange(1, self.m_cvars + 1) * alpha / self.m_cvars
+            weights6 = np.zeros((self.m_cvars,))
+            for i in range(0, self.m_cvars - 1):
+                weights6[i] = 2 * (i+1) / self.m_cvars**2
+            weights6[-1] = 1 / self.m_cvars
+
+            t6 = cp.Variable((self.m_cvars, 1))
+            Z6 = cp.Variable((T, self.m_cvars))
+            tgconstraints = [Z6 * 1000 >= 0]
+
+            TG_L = 0
+            for i in range(self.m_cvars):
+                TG_L += (t6[i,0] + 1 / alphas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
+                tgconstraints += [Z6[:,i:i+1] * 1000 >= -X * 1000 - t6[i,0] * 1000]
+            risk15 = TG_L
 
         # Range Model Variables
 
@@ -2472,101 +2644,118 @@ class Portfolio(object):
         else:
             beta = self.beta
 
-        CVaR_G = VaR_2 + 1 / (beta * T) * cp.sum(Z2)
+        CVaR_G = VaR_2 + 1 / beta * probs.T @ Z2
         risk17 = CVaR_L - CVaR_G
         cvrgconstraints = [Z2 * 1000 <= 0, Z2 * 1000 <= -X * 1000 - VaR_2 * 1000]
 
         # Tail Gini Range Model Variables
 
-        t7 = cp.Variable((1, 1))
-        nu7 = cp.Variable((T, 1), nonneg=True)
-        eta7 = cp.Variable((T, 1), nonneg=True)
+        if probs is None:
+            t7 = cp.Variable((1, 1))
+            nu7 = cp.Variable((T, 1), nonneg=True)
+            eta7 = cp.Variable((T, 1), nonneg=True)
 
-        epsilon71 = cp.Variable((T, 1))
-        psi71 = cp.Variable((T, 1))
-        Z71 = cp.Variable((1, 1))
-        Y71 = cp.Variable((1, 1), nonneg=True)
+            epsilon71 = cp.Variable((T, 1))
+            psi71 = cp.Variable((T, 1))
+            Z71 = cp.Variable((1, 1))
+            Y71 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon72 = cp.Variable((T, 1))
-        psi72 = cp.Variable((T, 1))
-        Z72 = cp.Variable((1, 1))
-        Y72 = cp.Variable((1, 1), nonneg=True)
+            epsilon72 = cp.Variable((T, 1))
+            psi72 = cp.Variable((T, 1))
+            Z72 = cp.Variable((1, 1))
+            Y72 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon73 = cp.Variable((T, 1))
-        psi73 = cp.Variable((T, 1))
-        Z73 = cp.Variable((1, 1))
-        Y73 = cp.Variable((1, 1), nonneg=True)
+            epsilon73 = cp.Variable((T, 1))
+            psi73 = cp.Variable((T, 1))
+            Z73 = cp.Variable((1, 1))
+            Y73 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon74 = cp.Variable((T, 1))
-        psi74 = cp.Variable((T, 1))
-        Z74 = cp.Variable((1, 1))
-        Y74 = cp.Variable((1, 1), nonneg=True)
+            epsilon74 = cp.Variable((T, 1))
+            psi74 = cp.Variable((T, 1))
+            Z74 = cp.Variable((1, 1))
+            Y74 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon75 = cp.Variable((T, 1))
-        psi75 = cp.Variable((T, 1))
-        Z75 = cp.Variable((1, 1))
-        Y75 = cp.Variable((1, 1), nonneg=True)
+            epsilon75 = cp.Variable((T, 1))
+            psi75 = cp.Variable((T, 1))
+            Z75 = cp.Variable((1, 1))
+            Y75 = cp.Variable((1, 1), nonneg=True)
 
-        if self.b_sim is None:
-            b_sim = a_sim
+            if self.b_sim is None:
+                b_sim = a_sim
+            else:
+                b_sim = self.b_sim
+
+            tgrg_w = -owa.owa_tg(T, alpha=beta, a_sim=b_sim)
+
+            c71 = tgrg_w.sum()
+            c72 = tgrg_w.min()
+            c73 = tgrg_w.max()
+            d71 = norm(tgrg_w.flatten(), ord=p_1)
+            d72 = norm(tgrg_w.flatten(), ord=p_2)
+            d73 = norm(tgrg_w.flatten(), ord=p_3)
+            d74 = norm(tgrg_w.flatten(), ord=p_4)
+            d75 = norm(tgrg_w.flatten(), ord=p_5)
+
+            TG_G = (
+                c71 * t7
+                - c72 * cp.sum(nu7)
+                + d71 * Y71
+                + d72 * Y72
+                + d73 * Y73
+                + d74 * Y74
+                + d75 * Y75
+                + c73 * cp.sum(eta7)
+            )
+            risk18 = TG_L + TG_G
+
+            tgrgconstraints = [
+                -X * 100
+                + t7 * 100
+                - nu7 * 100
+                + eta7 * 100
+                - epsilon71 * 100
+                - epsilon72 * 100
+                - epsilon73 * 100
+                - epsilon74 * 100
+                - epsilon75 * 100
+                == 0,
+                Z71 + Y71 == cp.sum(psi71),
+                Z72 + Y72 == cp.sum(psi72),
+                Z73 + Y73 == cp.sum(psi73),
+                Z74 + Y74 == cp.sum(psi74),
+                Z75 + Y75 == cp.sum(psi75),
+                cp.PowCone3D(
+                    -Z71 * p_1 * onesvec, psi71 * p_1 / (p_1 - 1), epsilon71, 1 / p_1
+                ),
+                cp.PowCone3D(
+                    -Z72 * p_2 * onesvec, psi72 * p_2 / (p_2 - 1), epsilon72, 1 / p_2
+                ),
+                cp.PowCone3D(
+                    -Z73 * p_3 * onesvec, psi73 * p_3 / (p_3 - 1), epsilon73, 1 / p_3
+                ),
+                cp.PowCone3D(
+                    -Z74 * p_4 * onesvec, psi74 * p_4 / (p_4 - 1), epsilon74, 1 / p_4
+                ),
+                cp.PowCone3D(
+                    -Z75 * p_5 * onesvec, psi75 * p_5 / (p_5 - 1), epsilon75, 1 / p_5
+                ),
+            ]
         else:
-            b_sim = self.b_sim
+            betas6 = np.arange(1, self.m_cvars + 1) * beta / self.m_cvars
+            weights6 = np.zeros((self.m_cvars,))
+            for i in range(0, self.m_cvars - 1):
+                weights6[i] = 2 * (i+1) / self.m_cvars**2
+            weights6[-1] = 1 / self.m_cvars
 
-        tgrg_w = -owa.owa_tg(T, alpha=beta, a_sim=b_sim)
+            t6 = cp.Variable((self.m_cvars, 1))
+            Z6 = cp.Variable((T, self.m_cvars))
+            tgrgconstraints = [Z6 * 1000 <= 0]
 
-        c71 = tgrg_w.sum()
-        c72 = tgrg_w.min()
-        c73 = tgrg_w.max()
-        d71 = norm(tgrg_w.flatten(), ord=p_1)
-        d72 = norm(tgrg_w.flatten(), ord=p_2)
-        d73 = norm(tgrg_w.flatten(), ord=p_3)
-        d74 = norm(tgrg_w.flatten(), ord=p_4)
-        d75 = norm(tgrg_w.flatten(), ord=p_5)
-
-        TG_G = (
-            c71 * t7
-            - c72 * cp.sum(nu7)
-            + d71 * Y71
-            + d72 * Y72
-            + d73 * Y73
-            + d74 * Y74
-            + d75 * Y75
-            + c73 * cp.sum(eta7)
-        )
-        risk18 = TG_L + TG_G
-
-        tgrgconstraints = [
-            -X * 100
-            + t7 * 100
-            - nu7 * 100
-            + eta7 * 100
-            - epsilon71 * 100
-            - epsilon72 * 100
-            - epsilon73 * 100
-            - epsilon74 * 100
-            - epsilon75 * 100
-            == 0,
-            Z71 + Y71 == cp.sum(psi71),
-            Z72 + Y72 == cp.sum(psi72),
-            Z73 + Y73 == cp.sum(psi73),
-            Z74 + Y74 == cp.sum(psi74),
-            Z75 + Y75 == cp.sum(psi75),
-            cp.PowCone3D(
-                -Z71 * p_1 * onesvec, psi71 * p_1 / (p_1 - 1), epsilon71, 1 / p_1
-            ),
-            cp.PowCone3D(
-                -Z72 * p_2 * onesvec, psi72 * p_2 / (p_2 - 1), epsilon72, 1 / p_2
-            ),
-            cp.PowCone3D(
-                -Z73 * p_3 * onesvec, psi73 * p_3 / (p_3 - 1), epsilon73, 1 / p_3
-            ),
-            cp.PowCone3D(
-                -Z74 * p_4 * onesvec, psi74 * p_4 / (p_4 - 1), epsilon74, 1 / p_4
-            ),
-            cp.PowCone3D(
-                -Z75 * p_5 * onesvec, psi75 * p_5 / (p_5 - 1), epsilon75, 1 / p_5
-            ),
-        ]
+            TG_G = 0
+            for i in range(self.m_cvars):
+                TG_G += (t6[i,0] + 1 / betas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
+                tgrgconstraints += [Z6[:,i:i+1] * 1000 <= -X * 1000 - t6[i,0] * 1000]
+            risk18 = TG_L - TG_G
 
         # Kurtosis Model Variables
 
@@ -2660,7 +2849,7 @@ class Portfolio(object):
         ln_k = ((1 / (alpha * T)) ** kappa - (1 / (alpha * T)) ** (-kappa)) / (
             2 * kappa
         )
-        RLVaR_L = t3 + ln_k * s3 + cp.sum(psi3 + theta3)
+        RLVaR_L = t3 + ln_k * s3 + T * probs.T @ (psi3 + theta3)
         risk21 = RLVaR_L
         rlvarmodel = False
 
@@ -2689,23 +2878,23 @@ class Portfolio(object):
             U[1:] * 1000 - t4 * 1000 + epsilon4 * 1000 + omega4 * 1000 <= 0,
         ]
 
-        risk22 = t4 + ln_k * s4 + cp.sum(psi4 + theta4)
+        risk22 = t4 + ln_k * s4 + T * probs.T @ (psi4 + theta4)
 
         # Entropic Value at Risk Range Model Variables
 
         t8 = cp.Variable((1, 1))
         s8 = cp.Variable((1, 1), nonpos=True)
         u8 = cp.Variable((T, 1))
-        EVaR_G = t8 + s8 * np.log(1 / (beta * T))
+        EVaR_G = t8 + s8 * np.log(1 / beta)
         risk23 = EVaR_L - EVaR_G
 
         if obj == "Sharpe":
-            evrgconstraints = [cp.sum(u8) * 1000 >= s8 * 1000]
+            evrgconstraints = [probs.T @ u8 * 1000 >= s8 * 1000]
             evrgconstraints += [
                 cp.ExpCone(X * 1000 + t8 * 1000, onesvec @ -s8 * 1000, -u8 * 1000)
             ]
         else:
-            evrgconstraints = [cp.sum(u8) >= s8]
+            evrgconstraints = [probs.T @ u8 >= s8]
             evrgconstraints += [cp.ExpCone(X + t8, onesvec @ -s8, -u8)]
 
         # Relativistic Value at Risk Range Variables
@@ -2742,7 +2931,7 @@ class Portfolio(object):
             2 * kappa_g
         )
 
-        RLVaR_G = t9 + ln_k_g * s9 + cp.sum(psi9 + theta9)
+        RLVaR_G = t9 + ln_k_g * s9 + T * probs.T @ (psi9 + theta9)
         risk24 = RLVaR_L - RLVaR_G
 
         # Even Moment of order 2p Risk Variables
@@ -2754,7 +2943,7 @@ class Portfolio(object):
 
         emconstraints = [
             cp.sum(u10) <= g10,
-            cp.PowCone3D(u10 * T, g10 * onesvec, theta10, 1 / p_em),
+            cp.PowCone3D(u10 / probs, g10 * onesvec, theta10, 1 / p_em),
         ]
         if obj == "Sharpe":
             emconstraints += [
@@ -2777,7 +2966,7 @@ class Portfolio(object):
 
         esmconstraints = [
             cp.sum(u11) <= g11,
-            cp.PowCone3D(u11 * T, g11 * onesvec, theta11, 1 / p_esm),
+            cp.PowCone3D(u11 / probs, g11 * onesvec, theta11, 1 / p_esm),
             y >= -Rc @ w,
         ]
         if obj == "Sharpe":
@@ -2790,6 +2979,33 @@ class Portfolio(object):
             ]
 
         risk26 = g11
+
+        # Expectile Risk Variables
+
+        tau = self.tau
+        t10 = cp.Variable()
+        d_pos10 = cp.Variable((T,1), nonneg=True)
+        d_neg10 = cp.Variable((T,1), nonneg=True)
+
+        exptconstraints = [
+            (1 - tau) * probs.T @ d_pos10 == tau * probs.T @ d_neg10,
+            -X - t10 == d_pos10 - d_neg10,
+            ]
+
+        risk27 = t10
+
+        # Expectile of Drawdowns Risk Variables
+
+        t11 = cp.Variable()
+        d_pos11 = cp.Variable((T,1), nonneg=True)
+        d_neg11 = cp.Variable((T,1), nonneg=True)
+
+        eddconstraints = [
+            (1 - tau) * probs.T @ d_pos11 == tau * probs.T @ d_neg11,
+            U[1:] - t11 == d_pos11 - d_neg11,
+            ]
+
+        risk28 = t11
 
         # Boolean Variables
 
@@ -2909,46 +3125,46 @@ class Portfolio(object):
                 for key in self.aintinequality.keys():
                     if min(self.aintinequality[key].shape) > 0:
                         constraints += [
-                            self.aintinequality[key] @ e <= self.bintinequality[key]
+                            np.array(self.aintinequality[key], ndmin=2) @ e <= np.array(self.bintinequality[key], ndmin=2)
                         ]
                     if min(self.cintinequality[key].shape) > 0:
                         e_set[key] = cp.Variable(
-                            (int(self.cintinequality[key].shape[0] / 2), 1),
+                            (int(np.array(self.cintinequality[key], ndmin=2).shape[0] / 2), 1),
                             boolean=True,
                         )
                         constraints += [
-                            self.cintinequality[key] @ e
+                            np.array(self.cintinequality[key], ndmin=2) @ e
                             <= cp.multiply(
-                                self.dintinequality[key],
+                                np.array(self.dintinequality[key], ndmin=2),
                                 cp.vstack([e_set[key], e_set[key]]),
                             ),
-                            self.eintinequality[key] @ e_set[key]
-                            <= self.fintinequality[key],
+                            np.array(self.eintinequality[key], ndmin=2) @ e_set[key]
+                            <= np.array(self.fintinequality[key], ndmin=2),
                         ]
 
             # Network IP Constraint
 
             if self.network_ip is not None:
                 constraints += [
-                    np.unique(self.network_ip + np.identity(N), axis=0) @ e <= 1
+                    np.unique(np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
                 ]
             # Cluster IP Constraint
 
             if self.cluster_ip is not None:
                 constraints += [
-                    np.unique(self.cluster_ip + np.identity(N), axis=0) @ e <= 1
+                    np.unique(np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
                 ]
         else:
 
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(self.network_sdp, W) == 0]
+                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(self.cluster_sdp, W) == 0]
+                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0]
 
         # Problem Linear Constraints
 
@@ -3020,9 +3236,9 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [self.acentrality @ w == self.bcentrality * k]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
             else:
-                constraints += [self.acentrality @ w == self.bcentrality]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
 
         # Problem risk Constraints
 
@@ -3107,7 +3323,7 @@ class Portfolio(object):
 
         if self.upperuci is not None:
             if obj == "Sharpe":
-                constraints += [risk11 <= self.upperuci * 1000 * k]
+                constraints += [risk11 <= self.upperuci * k * 1000]
             else:
                 constraints += [risk11 <= self.upperuci * 1000]
             drawdown = True
@@ -3224,6 +3440,20 @@ class Portfolio(object):
             else:
                 constraints += [risk26 <= self.upperesm]
             constraints += esmconstraints
+
+        if self.upperexpt is not None:
+            if obj == "Sharpe":
+                constraints += [risk27 <= self.upperexpt * k]
+            else:
+                constraints += [risk27 <= self.upperexpt]
+            constraints += exptconstraints
+
+        if self.upperedd is not None:
+            if obj == "Sharpe":
+                constraints += [risk28 <= self.upperedd * k]
+            else:
+                constraints += [risk28 <= self.upperedd]
+            constraints += eddconstraints
 
         # Defining risk function
 
@@ -3343,6 +3573,16 @@ class Portfolio(object):
             risk = risk26
             if self.upperesm is None:
                 constraints += esmconstraints
+        elif rm == "EXPT":
+            risk = risk27
+            if self.upperexpt is None:
+                constraints += exptconstraints
+        elif rm == "EDD":
+            risk = risk28
+            drawdown = True
+            if self.upperedd is None:
+                constraints += eddconstraints
+
 
         if madmodel is True:
             constraints += madconstraints
@@ -3460,7 +3700,13 @@ class Portfolio(object):
         return self.optimal
 
     def rp_optimization(
-        self, model="Classic", rm="MV", rf=0, b=None, b_f=None, hist=True
+        self,
+        model: str = "Classic",
+        rm: str = "MV",
+        rf: float = 0,
+        b: ArrayLike | float | None = None,
+        b_f: ArrayLike | float | None = None,
+        hist: bool = True,
     ):
         r"""
         This method that calculates the risk parity portfolio using the risk
@@ -3501,32 +3747,35 @@ class Portfolio(object):
             - 'Classic': uses estimates of expected return vector and covariance matrix that depends on historical data.
             - 'FM': uses estimates of expected return vector and covariance matrix based on a Risk Factor model specified by the user.
             - 'FC': uses risk contributions based on risk factors.
+            - 'EP': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on Entropy Pooling model.
 
         rm : str, optional
             The risk measure used to optimize the portfolio.
             The default is 'MV'. Possible values are:
 
             - 'MV': Standard Deviation.
-            - 'KT': Square Root of Kurtosis.
+            - 'KT': Square Root of Kurtosis. It is recommended to use this risk measure with MOSEK solver.
             - 'EM': p_em Root of Even Moment of order 2 * p_em.
             - 'MAD': Mean Absolute Deviation.
             - 'GMD': Gini Mean Difference.
             - 'MSV': Semi Standard Deviation.
-            - 'SKT': Square Root of Semi Kurtosis.
+            - 'SKT': Square Root of Semi Kurtosis. It is recommended to use this risk measure with MOSEK solver.
             - 'ESM': p_esm Root of Even Semi Moment of order 2 * p_esm.
             - 'FLPM': First Lower Partial Moment (Omega Ratio).
             - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+            - 'EXPT': Expectile.
             - 'CVaR': Conditional Value at Risk.
             - 'TG': Tail Gini.
-            - 'EVaR': Entropic Value at Risk.
-            - 'RLVaR': Relativistic Value at Risk.
+            - 'EVaR': Entropic Value at Risk. It is recommended to use this risk measure with MOSEK solver.
+            - 'RLVaR': Relativistic Value at Risk. It is recommended to use this risk measure with MOSEK solver.
             - 'CVRG': CVaR range of returns.
             - 'TGRG': Tail Gini range of returns.
-            - 'EVRG': EVaR range of returns.
-            - 'RVRG': RLVaR range of returns.
+            - 'EVRG': EVaR range of returns. It is recommended to use this risk measure with MOSEK solver.
+            - 'RVRG': RLVaR range of returns. It is recommended to use this risk measure with MOSEK solver.
+            - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
             - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
-            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
-            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns.
+            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with MOSEK solver.
+            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with MOSEK solver.
             - 'UCI': Ulcer Index of uncompounded cumulative returns.
 
         rf : float, optional
@@ -3559,6 +3808,7 @@ class Portfolio(object):
         sigma = None
         kurt = None
         returns = None
+        probs = None
         if model in ["Classic", "FC"]:
             mu = np.array(self.mu, ndmin=2)
             sigma = np.array(self.cov, ndmin=2)
@@ -3577,11 +3827,30 @@ class Portfolio(object):
                 if self.kurt is not None:
                     kurt = np.array(self.kurt, ndmin=2)
                 returns = np.array(self.returns, ndmin=2)
+        elif model == "EP":
+            mu = np.array(self.mu_ep, ndmin=2)
+            if hist is False:
+                sigma = np.array(self.cov_ep, ndmin=2)
+                if self.kurt_ep is not None:
+                    kurt = np.array(self.kurt_ep, ndmin=2)
+            elif hist is True:
+                sigma = np.array(self.cov, ndmin=2)
+                if self.kurt is not None:
+                    kurt = np.array(self.kurt, ndmin=2)
+            returns = np.array(self.returns, ndmin=2)
+            probs = np.array(self.probs, ndmin=2)
+        else:
+            raise ValueError("Parameter model does not support the value '" + model + "'")
+
+        if rm not in rmeasuresrp:
+            raise ValueError("Parameter rm does not support the value '" + rm + "'")
 
         # General Model Variables
 
         T, N = returns.shape
         onesvec = np.ones((T, 1))
+        if probs is None:
+            probs = onesvec/T
         returns = np.array(returns, ndmin=2)
 
         if model == "FC":
@@ -3591,16 +3860,15 @@ class Portfolio(object):
                 B1 = self.B.to_numpy()[:, 1:]
 
             if self.feature_selection == "PCR":
-                scaler = StandardScaler()
-                scaler.fit(self.factors)
-                X_std = scaler.transform(self.factors)
-                if self.n_components > 0 and self.n_components < 1:
+                mean = np.array(np.mean(self.factors, axis=0), ndmin=2)
+                std = np.array(np.std(self.factors, axis=0, ddof=1), ndmin=2)
+                X_std = (np.array(self.factors, ndmin=2) - mean)/std
+                if 0 < self.n_components < 1:
                     pca = PCA(n_components=self.n_components)
                 elif self.n_components >= 1:
                     pca = PCA(n_components=int(self.n_components))
                 pca.fit(X_std)
                 V_p = pca.components_.T
-                std = np.array(np.std(self.factors, axis=0, ddof=1), ndmin=2)
                 B1 = (pinv(V_p) @ (B1.T * std.T)).T
 
             B2 = pinv(B1.T)
@@ -3612,7 +3880,7 @@ class Portfolio(object):
                 rb = np.ones((N_f, 1))
                 rb = rb / N_f
             else:
-                self.b_f = b_f.copy()
+                self.b_f = np.array(b_f, ndmin=2)
                 rb = self.b_f
         else:
             w = cp.Variable((N, 1))
@@ -3620,7 +3888,7 @@ class Portfolio(object):
                 rb = np.ones((N, 1))
                 rb = rb / N
             else:
-                self.b = b.copy()
+                self.b = np.array(b, ndmin=2)
                 rb = self.b
 
         k = cp.Variable((1, 1))
@@ -3640,12 +3908,12 @@ class Portfolio(object):
 
         Y = cp.Variable((T, 1))
         Rc = returns - np.repeat(mu, T, axis=0)
-        risk2 = cp.sum(Y) / T
+        risk2 = probs.T @ Y
         madconstraints = [Y * 1000 >= -Rc @ w * 1000, Y * 1000 >= 0]
 
         # Semi Variance Model Variables
 
-        risk3 = cp.norm(Y, "fro") / cp.sqrt(T - 1)
+        risk3 = cp.pnorm(cp.multiply(probs**0.5, Y), p=2) * cp.sqrt(T/ (T - 1))
 
         # CVaR Model Variables
 
@@ -3653,7 +3921,7 @@ class Portfolio(object):
         alpha = self.alpha
         X = returns @ w
         Z1 = cp.Variable((T, 1))
-        CVaR_L = VaR_1 + 1 / (alpha * T) * cp.sum(Z1)
+        CVaR_L = VaR_1 + 1 / alpha * probs.T @ Z1
         risk4 = CVaR_L
         cvarconstraints = [Z1 * 1000 >= 0, Z1 * 1000 >= -X * 1000 - VaR_1 * 1000]
 
@@ -3664,15 +3932,14 @@ class Portfolio(object):
 
         # First Lower Partial Moment (Omega) Model Variables
 
-        risk6 = cp.sum(lpm) / T
+        risk6 = probs.T @ lpm
 
         # Second Lower Partial Moment (Sortino) Model Variables
 
-        risk7 = cp.norm(lpm, "fro") / cp.sqrt(T - 1)
+        risk7 = cp.pnorm(cp.multiply(probs**0.5, lpm), p=2) * np.sqrt(T / (T - 1))
 
         # Drawdown Model Variables
 
-        # X1 = k + np.cumsum(returns, axis=0) @ w
         U = cp.Variable((T + 1, 1))
         ddconstraints = [
             U[1:] * 1000 >= U[:-1] * 1000 - X * 1000,
@@ -3683,219 +3950,253 @@ class Portfolio(object):
         # Conditional Drawdown Model Variables
 
         DaR = cp.Variable((1, 1))
-        Zd = cp.Variable((T, 1))
-        risk10 = DaR + 1 / (alpha * T) * cp.sum(Zd)
+        Zd1 = cp.Variable((T, 1))
+        risk10 = DaR + 1 / alpha * probs.T @ Zd1
         cdarconstraints = [
-            Zd * 1000 >= U[1:] * 1000 - DaR * 1000,
-            Zd * 1000 >= 0,
+            Zd1 * 1000 >= U[1:] * 1000 - DaR * 1000,
+            Zd1 * 1000 >= 0,
         ]
 
         # Ulcer Index Model Variables
 
-        risk11 = cp.pnorm(U[1:] * 1000, p=2) / np.sqrt(T)
+        risk11 = cp.pnorm(cp.multiply(probs**0.5, U[1:]) * 1000, p=2)
 
         # Entropic Value at Risk Model Variables
 
         t1 = cp.Variable((1, 1))
         s1 = cp.Variable((1, 1), nonneg=True)
-        ui = cp.Variable((T, 1))
-        EVaR_L = t1 + s1 * np.log(1 / (alpha * T))
+        u1 = cp.Variable((T, 1))
+        EVaR_L = t1 + s1 * np.log(1 / alpha)
         risk12 = EVaR_L
-        evarconstraints = [cp.sum(ui) * 1000 <= s1 * 1000]
+        evarconstraints = [probs.T @ u1 * 1000 <= s1 * 1000]
         evarconstraints += [
-            cp.ExpCone(-X * 1000 - t1 * 1000, onesvec @ s1 * 1000, ui * 1000)
+            cp.ExpCone(-X * 1000 - t1 * 1000, onesvec @ s1 * 1000, u1 * 1000)
         ]
 
         # Entropic Drawdown at Risk Model Variables
 
         t2 = cp.Variable((1, 1))
         s2 = cp.Variable((1, 1), nonneg=True)
-        uj = cp.Variable((T, 1))
-        risk13 = t2 + s2 * np.log(1 / (alpha * T))
-        edarconstraints = [cp.sum(uj) * 1000 <= s2 * 1000]
+        u2 = cp.Variable((T, 1))
+        risk13 = t2 + s2 * np.log(1 / alpha)
+        edarconstraints = [probs.T @ u2 * 1000 <= s2 * 1000]
         edarconstraints += [
             cp.ExpCone(
                 U[1:] * 1000 - t2 * 1000,
                 onesvec @ s2 * 1000,
-                uj * 1000,
+                u2 * 1000,
             )
         ]
 
         # Gini Mean Difference Model Variables
 
-        p_1, p_2, p_3, p_4, p_5 = self.p_1, self.p_2, self.p_3, self.p_4, self.p_5
+        if probs is None:
+            p_1, p_2, p_3, p_4, p_5 = self.p_1, self.p_2, self.p_3, self.p_4, self.p_5
 
-        t5 = cp.Variable((1, 1))
-        nu5 = cp.Variable((T, 1), nonneg=True)
-        eta5 = cp.Variable((T, 1), nonneg=True)
+            t5 = cp.Variable((1, 1))
+            nu5 = cp.Variable((T, 1), nonneg=True)
+            eta5 = cp.Variable((T, 1), nonneg=True)
 
-        epsilon51 = cp.Variable((T, 1))
-        psi51 = cp.Variable((T, 1))
-        Z51 = cp.Variable((1, 1))
-        Y51 = cp.Variable((1, 1), nonneg=True)
+            epsilon51 = cp.Variable((T, 1))
+            psi51 = cp.Variable((T, 1))
+            Z51 = cp.Variable((1, 1))
+            Y51 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon52 = cp.Variable((T, 1))
-        psi52 = cp.Variable((T, 1))
-        Z52 = cp.Variable((1, 1))
-        Y52 = cp.Variable((1, 1), nonneg=True)
+            epsilon52 = cp.Variable((T, 1))
+            psi52 = cp.Variable((T, 1))
+            Z52 = cp.Variable((1, 1))
+            Y52 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon53 = cp.Variable((T, 1))
-        psi53 = cp.Variable((T, 1))
-        Z53 = cp.Variable((1, 1))
-        Y53 = cp.Variable((1, 1), nonneg=True)
+            epsilon53 = cp.Variable((T, 1))
+            psi53 = cp.Variable((T, 1))
+            Z53 = cp.Variable((1, 1))
+            Y53 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon54 = cp.Variable((T, 1))
-        psi54 = cp.Variable((T, 1))
-        Z54 = cp.Variable((1, 1))
-        Y54 = cp.Variable((1, 1), nonneg=True)
+            epsilon54 = cp.Variable((T, 1))
+            psi54 = cp.Variable((T, 1))
+            Z54 = cp.Variable((1, 1))
+            Y54 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon55 = cp.Variable((T, 1))
-        psi55 = cp.Variable((T, 1))
-        Z55 = cp.Variable((1, 1))
-        Y55 = cp.Variable((1, 1), nonneg=True)
+            epsilon55 = cp.Variable((T, 1))
+            psi55 = cp.Variable((T, 1))
+            Z55 = cp.Variable((1, 1))
+            Y55 = cp.Variable((1, 1), nonneg=True)
 
-        gmd_w = -owa.owa_gmd(T)
+            gmd_w = -owa.owa_gmd(T)
 
-        c51 = gmd_w.sum()
-        c52 = gmd_w.min()
-        c53 = gmd_w.max()
-        d51 = norm(gmd_w.flatten(), ord=p_1)
-        d52 = norm(gmd_w.flatten(), ord=p_2)
-        d53 = norm(gmd_w.flatten(), ord=p_3)
-        d54 = norm(gmd_w.flatten(), ord=p_4)
-        d55 = norm(gmd_w.flatten(), ord=p_5)
+            c51 = gmd_w.sum()
+            c52 = gmd_w.min()
+            c53 = gmd_w.max()
+            d51 = norm(gmd_w.flatten(), ord=p_1)
+            d52 = norm(gmd_w.flatten(), ord=p_2)
+            d53 = norm(gmd_w.flatten(), ord=p_3)
+            d54 = norm(gmd_w.flatten(), ord=p_4)
+            d55 = norm(gmd_w.flatten(), ord=p_5)
 
-        risk14 = (
-            c51 * t5
-            - c52 * cp.sum(nu5)
-            + d51 * Y51
-            + d52 * Y52
-            + d53 * Y53
-            + d54 * Y54
-            + d55 * Y55
-            + c53 * cp.sum(eta5)
-        )
+            risk14 = (
+                c51 * t5
+                - c52 * cp.sum(nu5)
+                + d51 * Y51
+                + d52 * Y52
+                + d53 * Y53
+                + d54 * Y54
+                + d55 * Y55
+                + c53 * cp.sum(eta5)
+            )
 
-        gmdconstraints = [
-            X
-            + t5
-            - nu5
-            + eta5
-            - epsilon51
-            - epsilon52
-            - epsilon53
-            - epsilon54
-            - epsilon55
-            == 0,
-            Z51 + Y51 == cp.sum(psi51),
-            Z52 + Y52 == cp.sum(psi52),
-            Z53 + Y53 == cp.sum(psi53),
-            Z54 + Y54 == cp.sum(psi54),
-            Z55 + Y55 == cp.sum(psi55),
-            cp.PowCone3D(
-                -Z51 * p_1 * onesvec, psi51 * p_1 / (p_1 - 1), epsilon51, 1 / p_1
-            ),
-            cp.PowCone3D(
-                -Z52 * p_2 * onesvec, psi52 * p_2 / (p_2 - 1), epsilon52, 1 / p_2
-            ),
-            cp.PowCone3D(
-                -Z53 * p_3 * onesvec, psi53 * p_3 / (p_3 - 1), epsilon53, 1 / p_3
-            ),
-            cp.PowCone3D(
-                -Z54 * p_4 * onesvec, psi54 * p_4 / (p_4 - 1), epsilon54, 1 / p_4
-            ),
-            cp.PowCone3D(
-                -Z55 * p_5 * onesvec, psi55 * p_5 / (p_5 - 1), epsilon55, 1 / p_5
-            ),
-        ]
+            gmdconstraints = [
+                X
+                + t5
+                - nu5
+                + eta5
+                - epsilon51
+                - epsilon52
+                - epsilon53
+                - epsilon54
+                - epsilon55
+                == 0,
+                Z51 + Y51 == cp.sum(psi51),
+                Z52 + Y52 == cp.sum(psi52),
+                Z53 + Y53 == cp.sum(psi53),
+                Z54 + Y54 == cp.sum(psi54),
+                Z55 + Y55 == cp.sum(psi55),
+                cp.PowCone3D(
+                    -Z51 * p_1 * onesvec, psi51 * p_1 / (p_1 - 1), epsilon51, 1 / p_1
+                ),
+                cp.PowCone3D(
+                    -Z52 * p_2 * onesvec, psi52 * p_2 / (p_2 - 1), epsilon52, 1 / p_2
+                ),
+                cp.PowCone3D(
+                    -Z53 * p_3 * onesvec, psi53 * p_3 / (p_3 - 1), epsilon53, 1 / p_3
+                ),
+                cp.PowCone3D(
+                    -Z54 * p_4 * onesvec, psi54 * p_4 / (p_4 - 1), epsilon54, 1 / p_4
+                ),
+                cp.PowCone3D(
+                    -Z55 * p_5 * onesvec, psi55 * p_5 / (p_5 - 1), epsilon55, 1 / p_5
+                ),
+            ]
+        else:
+            alphas5 = np.arange(1, self.m_cvars + 1) / self.m_cvars
+            weights5 = np.zeros((self.m_cvars,))
+            for i in range(0, self.m_cvars - 1):
+                weights5[i] = 2 * (i+1) / self.m_cvars**2
+            weights5[-1] = 1 / self.m_cvars
+
+            t5 = cp.Variable((self.m_cvars, 1))
+            Z5 = cp.Variable((T, self.m_cvars))
+            gmdconstraints = [Z5 * 1000 >= 0]
+
+            risk14 = 2 * mu @ w
+            for i in range(self.m_cvars):
+                risk14 += (t5[i,0] + 1 / alphas5[i] * probs.T @ Z5[:,i:i+1]) * weights5[i] * 2
+                gmdconstraints += [Z5[:,i:i+1] * 1000 >= -X * 1000 - t5[i,0] * 1000]
+
 
         # Tail Gini Model Variables
 
-        t6 = cp.Variable((1, 1))
-        nu6 = cp.Variable((T, 1), nonneg=True)
-        eta6 = cp.Variable((T, 1), nonneg=True)
+        if probs is None:
+            t6 = cp.Variable((1, 1))
+            nu6 = cp.Variable((T, 1), nonneg=True)
+            eta6 = cp.Variable((T, 1), nonneg=True)
 
-        epsilon61 = cp.Variable((T, 1))
-        psi61 = cp.Variable((T, 1))
-        Z61 = cp.Variable((1, 1))
-        Y61 = cp.Variable((1, 1), nonneg=True)
+            epsilon61 = cp.Variable((T, 1))
+            psi61 = cp.Variable((T, 1))
+            Z61 = cp.Variable((1, 1))
+            Y61 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon62 = cp.Variable((T, 1))
-        psi62 = cp.Variable((T, 1))
-        Z62 = cp.Variable((1, 1))
-        Y62 = cp.Variable((1, 1), nonneg=True)
+            epsilon62 = cp.Variable((T, 1))
+            psi62 = cp.Variable((T, 1))
+            Z62 = cp.Variable((1, 1))
+            Y62 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon63 = cp.Variable((T, 1))
-        psi63 = cp.Variable((T, 1))
-        Z63 = cp.Variable((1, 1))
-        Y63 = cp.Variable((1, 1), nonneg=True)
+            epsilon63 = cp.Variable((T, 1))
+            psi63 = cp.Variable((T, 1))
+            Z63 = cp.Variable((1, 1))
+            Y63 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon64 = cp.Variable((T, 1))
-        psi64 = cp.Variable((T, 1))
-        Z64 = cp.Variable((1, 1))
-        Y64 = cp.Variable((1, 1), nonneg=True)
+            epsilon64 = cp.Variable((T, 1))
+            psi64 = cp.Variable((T, 1))
+            Z64 = cp.Variable((1, 1))
+            Y64 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon65 = cp.Variable((T, 1))
-        psi65 = cp.Variable((T, 1))
-        Z65 = cp.Variable((1, 1))
-        Y65 = cp.Variable((1, 1), nonneg=True)
+            epsilon65 = cp.Variable((T, 1))
+            psi65 = cp.Variable((T, 1))
+            Z65 = cp.Variable((1, 1))
+            Y65 = cp.Variable((1, 1), nonneg=True)
 
-        a_sim = self.a_sim
-        tg_w = -owa.owa_tg(T, alpha=alpha, a_sim=a_sim)
+            a_sim = self.a_sim
+            tg_w = -owa.owa_tg(T, alpha=alpha, a_sim=a_sim)
 
-        c61 = tg_w.sum()
-        c62 = tg_w.min()
-        c63 = tg_w.max()
-        d61 = norm(tg_w.flatten(), ord=p_1)
-        d62 = norm(tg_w.flatten(), ord=p_2)
-        d63 = norm(tg_w.flatten(), ord=p_3)
-        d64 = norm(tg_w.flatten(), ord=p_4)
-        d65 = norm(tg_w.flatten(), ord=p_5)
+            c61 = tg_w.sum()
+            c62 = tg_w.min()
+            c63 = tg_w.max()
+            d61 = norm(tg_w.flatten(), ord=p_1)
+            d62 = norm(tg_w.flatten(), ord=p_2)
+            d63 = norm(tg_w.flatten(), ord=p_3)
+            d64 = norm(tg_w.flatten(), ord=p_4)
+            d65 = norm(tg_w.flatten(), ord=p_5)
 
-        TG_L = (
-            c61 * t6
-            - c62 * cp.sum(nu6)
-            + d61 * Y61
-            + d62 * Y62
-            + d63 * Y63
-            + d64 * Y64
-            + d65 * Y65
-            + c63 * cp.sum(eta6)
-        )
-        risk15 = TG_L
+            TG_L = (
+                c61 * t6
+                - c62 * cp.sum(nu6)
+                + d61 * Y61
+                + d62 * Y62
+                + d63 * Y63
+                + d64 * Y64
+                + d65 * Y65
+                + c63 * cp.sum(eta6)
+            )
+            risk15 = TG_L
 
-        tgconstraints = [
-            X * 100
-            + t6 * 100
-            - nu6 * 100
-            + eta6 * 100
-            - epsilon61 * 100
-            - epsilon62 * 100
-            - epsilon63 * 100
-            - epsilon64 * 100
-            - epsilon65 * 100
-            == 0,
-            Z61 + Y61 == cp.sum(psi61),
-            Z62 + Y62 == cp.sum(psi62),
-            Z63 + Y63 == cp.sum(psi63),
-            Z64 + Y64 == cp.sum(psi64),
-            Z65 + Y65 == cp.sum(psi65),
-            cp.PowCone3D(
-                -Z61 * p_1 * onesvec, psi61 * p_1 / (p_1 - 1), epsilon61, 1 / p_1
-            ),
-            cp.PowCone3D(
-                -Z62 * p_2 * onesvec, psi62 * p_2 / (p_2 - 1), epsilon62, 1 / p_2
-            ),
-            cp.PowCone3D(
-                -Z63 * p_3 * onesvec, psi63 * p_3 / (p_3 - 1), epsilon63, 1 / p_3
-            ),
-            cp.PowCone3D(
-                -Z64 * p_4 * onesvec, psi64 * p_4 / (p_4 - 1), epsilon64, 1 / p_4
-            ),
-            cp.PowCone3D(
-                -Z65 * p_5 * onesvec, psi65 * p_5 / (p_5 - 1), epsilon65, 1 / p_5
-            ),
-        ]
+            tgconstraints = [
+                X * 100
+                + t6 * 100
+                - nu6 * 100
+                + eta6 * 100
+                - epsilon61 * 100
+                - epsilon62 * 100
+                - epsilon63 * 100
+                - epsilon64 * 100
+                - epsilon65 * 100
+                == 0,
+                Z61 + Y61 == cp.sum(psi61),
+                Z62 + Y62 == cp.sum(psi62),
+                Z63 + Y63 == cp.sum(psi63),
+                Z64 + Y64 == cp.sum(psi64),
+                Z65 + Y65 == cp.sum(psi65),
+                cp.PowCone3D(
+                    -Z61 * p_1 * onesvec, psi61 * p_1 / (p_1 - 1), epsilon61, 1 / p_1
+                ),
+                cp.PowCone3D(
+                    -Z62 * p_2 * onesvec, psi62 * p_2 / (p_2 - 1), epsilon62, 1 / p_2
+                ),
+                cp.PowCone3D(
+                    -Z63 * p_3 * onesvec, psi63 * p_3 / (p_3 - 1), epsilon63, 1 / p_3
+                ),
+                cp.PowCone3D(
+                    -Z64 * p_4 * onesvec, psi64 * p_4 / (p_4 - 1), epsilon64, 1 / p_4
+                ),
+                cp.PowCone3D(
+                    -Z65 * p_5 * onesvec, psi65 * p_5 / (p_5 - 1), epsilon65, 1 / p_5
+                ),
+            ]
+        else:
+            alphas6 = np.arange(1, self.m_cvars + 1) * alpha / self.m_cvars
+            weights6 = np.zeros((self.m_cvars,))
+            for i in range(0, self.m_cvars - 1):
+                weights6[i] = 2 * (i+1) / self.m_cvars**2
+            weights6[-1] = 1 / self.m_cvars
+
+            t6 = cp.Variable((self.m_cvars, 1))
+            Z6 = cp.Variable((T, self.m_cvars))
+            tgconstraints = [Z6 * 1000 >= 0]
+
+            TG_L = 0
+            for i in range(self.m_cvars):
+                TG_L += (t6[i,0] + 1 / alphas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
+                tgconstraints += [Z6[:,i:i+1] * 1000 >= -X * 1000 - t6[i,0] * 1000]
+            risk15 = TG_L
 
         # CVaR Range Model Variables
 
@@ -3907,101 +4208,118 @@ class Portfolio(object):
         else:
             beta = self.beta
 
-        CVaR_G = VaR_2 + 1 / (beta * T) * cp.sum(Z2)
+        CVaR_G = VaR_2 + 1 / beta * probs.T @ Z2
         risk17 = CVaR_L - CVaR_G
         cvrgconstraints = [Z2 * 1000 <= 0, Z2 * 1000 <= -X * 1000 - VaR_2 * 1000]
 
         # Tail Gini Range Model Variables
 
-        t7 = cp.Variable((1, 1))
-        nu7 = cp.Variable((T, 1), nonneg=True)
-        eta7 = cp.Variable((T, 1), nonneg=True)
+        if probs is None:
+            t7 = cp.Variable((1, 1))
+            nu7 = cp.Variable((T, 1), nonneg=True)
+            eta7 = cp.Variable((T, 1), nonneg=True)
 
-        epsilon71 = cp.Variable((T, 1))
-        psi71 = cp.Variable((T, 1))
-        Z71 = cp.Variable((1, 1))
-        Y71 = cp.Variable((1, 1), nonneg=True)
+            epsilon71 = cp.Variable((T, 1))
+            psi71 = cp.Variable((T, 1))
+            Z71 = cp.Variable((1, 1))
+            Y71 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon72 = cp.Variable((T, 1))
-        psi72 = cp.Variable((T, 1))
-        Z72 = cp.Variable((1, 1))
-        Y72 = cp.Variable((1, 1), nonneg=True)
+            epsilon72 = cp.Variable((T, 1))
+            psi72 = cp.Variable((T, 1))
+            Z72 = cp.Variable((1, 1))
+            Y72 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon73 = cp.Variable((T, 1))
-        psi73 = cp.Variable((T, 1))
-        Z73 = cp.Variable((1, 1))
-        Y73 = cp.Variable((1, 1), nonneg=True)
+            epsilon73 = cp.Variable((T, 1))
+            psi73 = cp.Variable((T, 1))
+            Z73 = cp.Variable((1, 1))
+            Y73 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon74 = cp.Variable((T, 1))
-        psi74 = cp.Variable((T, 1))
-        Z74 = cp.Variable((1, 1))
-        Y74 = cp.Variable((1, 1), nonneg=True)
+            epsilon74 = cp.Variable((T, 1))
+            psi74 = cp.Variable((T, 1))
+            Z74 = cp.Variable((1, 1))
+            Y74 = cp.Variable((1, 1), nonneg=True)
 
-        epsilon75 = cp.Variable((T, 1))
-        psi75 = cp.Variable((T, 1))
-        Z75 = cp.Variable((1, 1))
-        Y75 = cp.Variable((1, 1), nonneg=True)
+            epsilon75 = cp.Variable((T, 1))
+            psi75 = cp.Variable((T, 1))
+            Z75 = cp.Variable((1, 1))
+            Y75 = cp.Variable((1, 1), nonneg=True)
 
-        if self.b_sim is None:
-            b_sim = a_sim
+            if self.b_sim is None:
+                b_sim = a_sim
+            else:
+                b_sim = self.b_sim
+
+            tgrg_w = -owa.owa_tg(T, alpha=beta, a_sim=b_sim)
+
+            c71 = tgrg_w.sum()
+            c72 = tgrg_w.min()
+            c73 = tgrg_w.max()
+            d71 = norm(tgrg_w.flatten(), ord=p_1)
+            d72 = norm(tgrg_w.flatten(), ord=p_2)
+            d73 = norm(tgrg_w.flatten(), ord=p_3)
+            d74 = norm(tgrg_w.flatten(), ord=p_4)
+            d75 = norm(tgrg_w.flatten(), ord=p_5)
+
+            TG_G = (
+                c71 * t7
+                - c72 * cp.sum(nu7)
+                + d71 * Y71
+                + d72 * Y72
+                + d73 * Y73
+                + d74 * Y74
+                + d75 * Y75
+                + c73 * cp.sum(eta7)
+            )
+            risk18 = TG_L + TG_G
+
+            tgrgconstraints = [
+                -X * 100
+                + t7 * 100
+                - nu7 * 100
+                + eta7 * 100
+                - epsilon71 * 100
+                - epsilon72 * 100
+                - epsilon73 * 100
+                - epsilon74 * 100
+                - epsilon75 * 100
+                == 0,
+                Z71 + Y71 == cp.sum(psi71),
+                Z72 + Y72 == cp.sum(psi72),
+                Z73 + Y73 == cp.sum(psi73),
+                Z74 + Y74 == cp.sum(psi74),
+                Z75 + Y75 == cp.sum(psi75),
+                cp.PowCone3D(
+                    -Z71 * p_1 * onesvec, psi71 * p_1 / (p_1 - 1), epsilon71, 1 / p_1
+                ),
+                cp.PowCone3D(
+                    -Z72 * p_2 * onesvec, psi72 * p_2 / (p_2 - 1), epsilon72, 1 / p_2
+                ),
+                cp.PowCone3D(
+                    -Z73 * p_3 * onesvec, psi73 * p_3 / (p_3 - 1), epsilon73, 1 / p_3
+                ),
+                cp.PowCone3D(
+                    -Z74 * p_4 * onesvec, psi74 * p_4 / (p_4 - 1), epsilon74, 1 / p_4
+                ),
+                cp.PowCone3D(
+                    -Z75 * p_5 * onesvec, psi75 * p_5 / (p_5 - 1), epsilon75, 1 / p_5
+                ),
+            ]
         else:
-            b_sim = self.b_sim
+            betas6 = np.arange(1, self.m_cvars + 1) * beta / self.m_cvars
+            weights6 = np.zeros((self.m_cvars,))
+            for i in range(0, self.m_cvars - 1):
+                weights6[i] = 2 * (i+1) / self.m_cvars**2
+            weights6[-1] = 1 / self.m_cvars
 
-        tgrg_w = -owa.owa_tg(T, alpha=beta, a_sim=b_sim)
+            t6 = cp.Variable((self.m_cvars, 1))
+            Z6 = cp.Variable((T, self.m_cvars))
+            tgrgconstraints = [Z6 * 1000 <= 0]
 
-        c71 = tgrg_w.sum()
-        c72 = tgrg_w.min()
-        c73 = tgrg_w.max()
-        d71 = norm(tgrg_w.flatten(), ord=p_1)
-        d72 = norm(tgrg_w.flatten(), ord=p_2)
-        d73 = norm(tgrg_w.flatten(), ord=p_3)
-        d74 = norm(tgrg_w.flatten(), ord=p_4)
-        d75 = norm(tgrg_w.flatten(), ord=p_5)
-
-        TG_G = (
-            c71 * t7
-            - c72 * cp.sum(nu7)
-            + d71 * Y71
-            + d72 * Y72
-            + d73 * Y73
-            + d74 * Y74
-            + d75 * Y75
-            + c73 * cp.sum(eta7)
-        )
-        risk18 = TG_L + TG_G
-
-        tgrgconstraints = [
-            -X * 100
-            + t7 * 100
-            - nu7 * 100
-            + eta7 * 100
-            - epsilon71 * 100
-            - epsilon72 * 100
-            - epsilon73 * 100
-            - epsilon74 * 100
-            - epsilon75 * 100
-            == 0,
-            Z71 + Y71 == cp.sum(psi71),
-            Z72 + Y72 == cp.sum(psi72),
-            Z73 + Y73 == cp.sum(psi73),
-            Z74 + Y74 == cp.sum(psi74),
-            Z75 + Y75 == cp.sum(psi75),
-            cp.PowCone3D(
-                -Z71 * p_1 * onesvec, psi71 * p_1 / (p_1 - 1), epsilon71, 1 / p_1
-            ),
-            cp.PowCone3D(
-                -Z72 * p_2 * onesvec, psi72 * p_2 / (p_2 - 1), epsilon72, 1 / p_2
-            ),
-            cp.PowCone3D(
-                -Z73 * p_3 * onesvec, psi73 * p_3 / (p_3 - 1), epsilon73, 1 / p_3
-            ),
-            cp.PowCone3D(
-                -Z74 * p_4 * onesvec, psi74 * p_4 / (p_4 - 1), epsilon74, 1 / p_4
-            ),
-            cp.PowCone3D(
-                -Z75 * p_5 * onesvec, psi75 * p_5 / (p_5 - 1), epsilon75, 1 / p_5
-            ),
-        ]
+            TG_G = 0
+            for i in range(self.m_cvars):
+                TG_G += (t6[i,0] + 1 / betas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
+                tgrgconstraints += [Z6[:,i:i+1] * 1000 <= -X * 1000 - t6[i,0] * 1000]
+            risk18 = TG_L - TG_G
 
         # Kurtosis Model Variables
 
@@ -4103,7 +4421,7 @@ class Portfolio(object):
         ln_k = ((1 / (alpha * T)) ** kappa - (1 / (alpha * T)) ** (-kappa)) / (
             2 * kappa
         )
-        RLVaR_L = t3 + ln_k * s3 + onesvec.T @ psi3 + onesvec.T @ theta3
+        RLVaR_L = t3 + ln_k * s3 + T * probs.T @ (psi3 + theta3)
         risk21 = RLVaR_L
 
         # Relativistic Drawdown at Risk Variables
@@ -4131,16 +4449,16 @@ class Portfolio(object):
             U[1:] * 1000 - t4 * 1000 + epsilon4 * 1000 + omega4 * 1000 <= 0,
         ]
 
-        risk22 = t4 + ln_k * s4 + onesvec.T @ psi4 + onesvec.T @ theta4
+        risk22 = t4 + ln_k * s4 + T * probs.T @ (psi4 + theta4)
 
         # Entropic Value at Risk Range Model Variables
 
         t8 = cp.Variable((1, 1))
         s8 = cp.Variable((1, 1), nonpos=True)
         u8 = cp.Variable((T, 1))
-        EVaR_G = t8 + s8 * np.log(1 / (beta * T))
+        EVaR_G = t8 + s8 * np.log(1 / beta)
         risk23 = EVaR_L - EVaR_G
-        evrgconstraints = [cp.sum(u8) * 1000 >= s8 * 1000]
+        evrgconstraints = [probs.T @ u8 * 1000 >= s8 * 1000]
         evrgconstraints += [
             cp.ExpCone(X * 1000 + t8 * 1000, onesvec @ -s8 * 1000, -u8 * 1000)
         ]
@@ -4179,7 +4497,7 @@ class Portfolio(object):
             2 * kappa_g
         )
 
-        RLVaR_G = t9 + ln_k_g * s9 + cp.sum(psi9 + theta9)
+        RLVaR_G = t9 + ln_k_g * s9 + T * probs.T @ (psi9 + theta9)
         risk24 = RLVaR_L - RLVaR_G
 
         # Even Moment of order 2 * p_em Risk Variables
@@ -4191,7 +4509,7 @@ class Portfolio(object):
 
         emconstraints = [
             cp.sum(u10) <= g10,
-            cp.PowCone3D(u10 * T, g10 * onesvec, theta10, 1 / p_em),
+            cp.PowCone3D(u10 / probs, g10 * onesvec, theta10, 1 / p_em),
             cp.PowCone3D(theta10, onesvec, Rc @ w, 1 / 2),
         ]
 
@@ -4207,12 +4525,39 @@ class Portfolio(object):
 
         esmconstraints = [
             cp.sum(u11) <= g11,
-            cp.PowCone3D(u11 * T, g11 * onesvec, theta11, 1 / p_esm),
+            cp.PowCone3D(u11 / probs, g11 * onesvec, theta11, 1 / p_esm),
             cp.PowCone3D(theta11, onesvec, y, 1 / 2),
             y >= -Rc @ w,
         ]
 
         risk26 = g11
+
+        # Expectile Risk Variables
+
+        tau = self.tau
+        t10 = cp.Variable()
+        d_pos10 = cp.Variable((T,1), nonneg=True)
+        d_neg10 = cp.Variable((T,1), nonneg=True)
+
+        exptconstraints = [
+            (1 - tau) * probs.T @ d_pos10 == tau * probs.T @ d_neg10,
+            -X - t10 == d_pos10 - d_neg10,
+            ]
+
+        risk27 = t10
+
+        # Expectile of Drawdowns Risk Variables
+
+        t11 = cp.Variable()
+        d_pos11 = cp.Variable((T,1), nonneg=True)
+        d_neg11 = cp.Variable((T,1), nonneg=True)
+
+        eddconstraints = [
+            (1 - tau) * probs.T @ d_pos11 == tau * probs.T @ d_neg11,
+            U[1:] - t11 == d_pos11 - d_neg11,
+            ]
+
+        risk28 = t11
 
         # Problem Linear Constraints
 
@@ -4311,6 +4656,13 @@ class Portfolio(object):
         elif rm == "ESM":
             risk = risk26
             constraints += esmconstraints
+        elif rm == "EXPT":
+            risk = risk27
+            constraints += exptconstraints
+        elif rm == "EDD":
+            risk = risk28
+            constraints += ddconstraints
+            constraints += eddconstraints
 
         # Risk budgeting constraint
 
@@ -4387,7 +4739,14 @@ class Portfolio(object):
 
         return self.rp_optimal
 
-    def rrp_optimization(self, model="Classic", version="A", l=1, b=None, hist=True):
+    def rrp_optimization(
+        self,
+        model: str = "Classic",
+        version: str = "A",
+        l: float = 1,
+        b: ArrayLike | float | None = None,
+        hist: bool = True,
+    ):
         r"""
         This method that calculates the relaxed risk parity portfolio according
         to the optimization model and version selected by the user
@@ -4438,6 +4797,7 @@ class Portfolio(object):
 
             - 'Classic': use estimates of expected return vector and covariance matrix that depends on historical data.
             - 'FM': use estimates of expected return vector and covariance matrix based on a Risk Factor model specified by the user.
+            - 'EP': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on Entropy Pooling model.
 
         version : str can be 'A', 'B' or 'C'
             Relaxed risk parity model version proposed in :cite:`a-RichardRoncalli`.
@@ -4470,32 +4830,39 @@ class Portfolio(object):
 
         mu = None
         sigma = None
-        returns = None
         if model == "Classic":
             mu = np.array(self.mu, ndmin=2)
             sigma = np.array(self.cov, ndmin=2)
-            returns = np.array(self.returns, ndmin=2)
         elif model == "FM":
             mu = np.array(self.mu_fm, ndmin=2)
             if hist is False:
                 sigma = np.array(self.cov_fm, ndmin=2)
-                returns = np.array(self.returns_fm, ndmin=2)
             elif hist is True:
                 sigma = np.array(self.cov, ndmin=2)
-                returns = np.array(self.returns, ndmin=2)
+        elif model == "EP":
+            mu = np.array(self.mu_ep, ndmin=2)
+            if hist is False:
+                sigma = np.array(self.cov_ep, ndmin=2)
+            elif hist is True:
+                sigma = np.array(self.cov, ndmin=2)
+        else:
+            raise ValueError("Parameter model does not support the value '" + model + "'")
+
+        if version not in ['A', 'B', 'C']:
+            raise ValueError("Parameter version does not support the value '" + version + "'")
+
 
         # General Model Variables
 
-        T, N = returns.shape
+        _, N = sigma.shape
 
         if b is None:
             rb = np.ones((N, 1))
             rb = rb / N
         else:
-            self.b = b.copy()
+            self.b = np.array(b, ndmin=2)
             rb = self.b
 
-        returns = np.array(returns, ndmin=2)
         w = cp.Variable((mu.shape[1], 1))
         ret = mu @ w
 
@@ -4603,7 +4970,14 @@ class Portfolio(object):
 
         return self.rrp_optimal
 
-    def wc_optimization(self, obj="Sharpe", rf=0, l=2, Umu="box", Ucov="box"):
+    def wc_optimization(
+        self,
+        obj: str = "Sharpe",
+        rf: float = 0,
+        l: float = 2,
+        Umu: str = "box",
+        Ucov: str = "box",
+    ):
         r"""
         This method that calculates the worst case mean variance portfolio
         according to the objective function and uncertainty sets selected by
@@ -4648,6 +5022,9 @@ class Portfolio(object):
             The weights of optimal portfolio.
 
         """
+
+        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+            raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # General model Variables
 
@@ -4867,26 +5244,26 @@ class Portfolio(object):
 
             if self.network_ip is not None:
                 constraints += [
-                    np.unique(self.network_ip + np.identity(N), axis=0) @ e <= 1
+                    np.unique(np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
                 ]
 
             # Cluster IP Constraint
 
             if self.cluster_ip is not None:
                 constraints += [
-                    np.unique(self.cluster_ip + np.identity(N), axis=0) @ e <= 1
+                    np.unique(np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
                 ]
         else:
 
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(self.network_sdp, W) == 0]
+                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(self.cluster_sdp, W) == 0]
+                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0]
 
         # Number of effective assets constraints
 
@@ -4940,9 +5317,9 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [self.acentrality @ w == self.bcentrality * k]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
             else:
-                constraints += [self.acentrality @ w == self.bcentrality]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
 
         # SDP constraints
 
@@ -5004,7 +5381,13 @@ class Portfolio(object):
         return self.wc_optimal
 
     def frc_optimization(
-        self, model="Classic", obj="Sharpe", kelly=None, rf=0, l=2, hist=True
+        self,
+        model: str = "Classic",
+        obj: str = "Sharpe",
+        kelly: str | None = None,
+        rf: float = 0,
+        l: float = 2,
+        hist: bool = True,
     ):
         r"""
         This method that calculates the risk parity portfolio using the risk
@@ -5043,6 +5426,7 @@ class Portfolio(object):
 
             - 'Classic': uses estimates of expected return vector and covariance matrix that depends on historical data.
             - 'FM': uses estimates of expected return vector and covariance matrix based on a Risk Factor model specified by the user.
+            - 'EP': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on Entropy Pooling model.
 
         obj : str can be {'MinRisk', 'Utility', 'Sharpe' or 'MaxRet'}.
             Objective function of the optimization model.
@@ -5078,11 +5462,17 @@ class Portfolio(object):
 
         """
 
+        if model not in ['Classic', 'FM', 'EP']:
+            raise ValueError("Parameter model does not support the value '" + model + "'")
+        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+            raise ValueError("Parameter rm does not support the value '" + obj + "'")
+
         # General model Variables
 
         mu = None
         sigma = None
-        if model in ["Classic"]:
+        returns = None
+        if model == "Classic":
             mu = np.array(self.mu, ndmin=2)
             sigma = np.array(self.cov, ndmin=2)
             returns = np.array(self.returns, ndmin=2)
@@ -5094,6 +5484,13 @@ class Portfolio(object):
             elif hist is True:
                 sigma = np.array(self.cov, ndmin=2)
                 returns = np.array(self.returns, ndmin=2)
+        elif model == "EP":
+            mu = np.array(self.mu_ep, ndmin=2)
+            if hist is False:
+                sigma = np.array(self.cov_ep, ndmin=2)
+            elif hist is True:
+                sigma = np.array(self.cov, ndmin=2)
+            returns = np.array(self.returns, ndmin=2)
 
         # General Model Variables
 
@@ -5106,16 +5503,15 @@ class Portfolio(object):
             B1 = self.B.to_numpy()[:, 1:]
 
         if self.feature_selection == "PCR":
-            scaler = StandardScaler()
-            scaler.fit(self.factors)
-            X_std = scaler.transform(self.factors)
-            if self.n_components > 0 and self.n_components < 1:
+            mean = np.array(np.mean(self.factors, axis=0), ndmin=2)
+            std = np.array(np.std(self.factors, axis=0, ddof=1), ndmin=2)
+            X_std = (np.array(self.factors, ndmin=2) - mean)/std
+            if 0 < self.n_components < 1:
                 pca = PCA(n_components=self.n_components)
             elif self.n_components >= 1:
                 pca = PCA(n_components=int(self.n_components))
             pca.fit(X_std)
             V_p = pca.components_.T
-            std = np.array(np.std(self.factors, axis=0, ddof=1), ndmin=2)
             B1 = (pinv(V_p) @ (B1.T * std.T)).T
 
         B2 = pinv(B1.T)
@@ -5196,12 +5592,12 @@ class Portfolio(object):
         # Network SDP Constraint
 
         if self.network_sdp is not None:
-            constraints += [cp.multiply(self.network_sdp, W1) == 0]
+            constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W1) == 0]
 
         # Cluster SDP Constraint
 
         if self.cluster_sdp is not None:
-            constraints += [cp.multiply(self.cluster_sdp, W1) == 0]
+            constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W1) == 0]
 
         # Problem Linear Constraints
 
@@ -5274,9 +5670,9 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [self.acentrality @ w == self.bcentrality * k]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
             else:
-                constraints += [self.acentrality @ w == self.bcentrality]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
 
         # Problem risk Constraints
 
@@ -5359,7 +5755,14 @@ class Portfolio(object):
 
         return self.frc_optimal
 
-    def owa_optimization(self, obj="Sharpe", owa_w=None, kelly=None, rf=0, l=2):
+    def owa_optimization(
+        self,
+        obj: str = "Sharpe",
+        owa_w: ArrayLike | None = None,
+        kelly: str | None = None,
+        rf: float = 0,
+        l: float = 2,
+    ):
         r"""
         This method that calculates the owa optimal portfolio according to the
         weight vector given by the user. The general problem that
@@ -5409,6 +5812,9 @@ class Portfolio(object):
             The weights of optimal portfolio.
 
         """
+
+        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+            raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # General model Variables
 
@@ -5609,26 +6015,26 @@ class Portfolio(object):
 
             if self.network_ip is not None:
                 constraints += [
-                    np.unique(self.network_ip + np.identity(N), axis=0) @ e <= 1
+                    np.unique(np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
                 ]
 
             # Cluster IP Constraint
 
             if self.cluster_ip is not None:
                 constraints += [
-                    np.unique(self.cluster_ip + np.identity(N), axis=0) @ e <= 1
+                    np.unique(np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
                 ]
         else:
 
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(self.network_sdp, W) == 0]
+                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(self.cluster_sdp, W) == 0]
+                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0]
 
         # Problem Linear Constraints
 
@@ -5690,9 +6096,9 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [self.acentrality @ w == self.bcentrality * k]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
             else:
-                constraints += [self.acentrality @ w == self.bcentrality]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
 
         # SDP constraints
 
@@ -5773,7 +6179,12 @@ class Portfolio(object):
         return self.owa_optimal
 
     def mvsk_optimization(
-        self, model="Classic", obj="Sharpe", rf=0, l=[2, 3, 4], solvers=["SCS"]
+        self,
+        model: str = "Classic",
+        obj: str = "Sharpe",
+        rf: float = 0,
+        l: list[float] = [2, 3, 4],
+        solvers: list[str] = ["SCS"],
     ):
         r"""
         This method that calculates the MVSK portfolio using a semidefinite
@@ -5828,6 +6239,11 @@ class Portfolio(object):
             The weights of optimal MVSK portfolio.
 
         """
+
+        if model not in ['Classic', 'FM', 'EP']:
+            raise ValueError("Parameter model does not support the value '" + model + "'")
+        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+            raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # General model Variables
 
@@ -5930,12 +6346,12 @@ class Portfolio(object):
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(self.network_sdp, W2) == 0]
+                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W2) == 0]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(self.cluster_sdp, W2) == 0]
+                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W2) == 0]
 
         # Problem Linear Constraints
 
@@ -6015,9 +6431,9 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [self.acentrality @ w == self.bcentrality * k]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
             else:
-                constraints += [self.acentrality @ w == self.bcentrality]
+                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
 
         # Frontier Variables
 
@@ -6076,21 +6492,28 @@ class Portfolio(object):
 
         return self.mvsk_optimal
 
-    def frontier_limits(self, model="Classic", rm="MV", kelly=None, rf=0, hist=True):
+    def frontier_limits(
+        self,
+        model: str = "Classic",
+        rm: str = "MV",
+        kelly: str | None = None,
+        rf: float = 0,
+        hist: bool = True,
+    ):
         r"""
         Method that calculates the minimum risk and maximum return portfolios
         available with current assets and constraints.
 
         Parameters
         ----------
-        model : str can be {'Classic', 'BL', 'FM', 'BLFM', 'EP'}
+        model : str can be {'Classic', 'BL', 'FM', 'BL_FM', 'EP'}
             The model used for optimize the portfolio.
             The default is 'Classic'. Possible values are:
 
             - 'Classic': use estimates of expected return vector and covariance matrix that depends on historical data.
             - 'BL': use estimates of expected return vector and covariance matrix based on the Black Litterman model.
             - 'FM': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on a Risk Factor model specified by the user.
-            - 'BLFM': use estimates of expected return vector and covariance matrix based on Black Litterman applied to a Risk Factor model specified by the user.
+            - 'BL_FM': use estimates of expected return vector and covariance matrix based on Black Litterman applied to a Risk Factor model specified by the user.
             - 'EP': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on Entropy Pooling model.
 
         rm : str, optional
@@ -6098,30 +6521,32 @@ class Portfolio(object):
             The default is 'MV'. Possible values are:
 
             - 'MV': Standard Deviation.
-            - 'KT': Square Root of Kurtosis.
+            - 'KT': Square Root of Kurtosis. It is recommended to use this risk measure with the MOSEK solver.
             - 'EM': p_em Root of Even Moment of order 2 * p_em.
             - 'MAD': Mean Absolute Deviation.
             - 'GMD': Gini Mean Difference.
             - 'MSV': Semi Standard Deviation.
-            - 'SKT': Square Root of Semi Kurtosis.
+            - 'SKT': Square Root of Semi Kurtosis. It is recommended to use this risk measure with the MOSEK solver.
             - 'ESM': p_esm Root of Even Semi Moment of order 2 * p_esm.
             - 'FLPM': First Lower Partial Moment (Omega Ratio).
             - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+            - 'EXPT': Expectile.
             - 'CVaR': Conditional Value at Risk.
             - 'TG': Tail Gini.
-            - 'EVaR': Entropic Value at Risk.
-            - 'RLVaR': Relativistic Value at Risk.
+            - 'EVaR': Entropic Value at Risk. It is recommended to use this risk measure with the MOSEK solver.
+            - 'RLVaR': Relativistic Value at Risk. It is recommended to use this risk measure with the MOSEK solver.
             - 'WR': Worst Realization (Minimax).
             - 'RG': Range of returns.
             - 'CVRG': CVaR range of returns.
             - 'TGRG': Tail Gini range of returns.
-            - 'EVRG': EVaR range of returns.
-            - 'RVRG': RLVaR range of returns. I recommend only use this function with MOSEK solver.
+            - 'EVRG': EVaR range of returns. It is recommended to use this risk measure with the MOSEK solver.
+            - 'RVRG': RLVaR range of returns. It is recommended to use this risk measure with the MOSEK solver.
             - 'MDD': Maximum Drawdown of uncompounded cumulative returns (Calmar Ratio).
             - 'ADD': Average Drawdown of uncompounded cumulative returns.
+            - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
             - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
-            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
-            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. I recommend only use this function with MOSEK solver.
+            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with the MOSEK solver.
+            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with the MOSEK solver.
             - 'UCI': Ulcer Index of uncompounded cumulative returns.
 
         kelly : str, optional
@@ -6171,13 +6596,13 @@ class Portfolio(object):
 
     def efficient_frontier(
         self,
-        model="Classic",
-        rm="MV",
-        kelly=None,
-        points=20,
-        rf=0,
-        solver="CLARABEL",
-        hist=True,
+        model: str = "Classic",
+        rm: str = "MV",
+        kelly: str | None = None,
+        points: int = 20,
+        rf: float = 0,
+        solver: str = "CLARABEL",
+        hist: bool | int = True,
     ):
         r"""
         Method that calculates several portfolios in the efficient frontier
@@ -6186,14 +6611,14 @@ class Portfolio(object):
 
         Parameters
         ----------
-        model : str can be {'Classic', 'BL', 'FM', 'BLFM', 'EP'}
+        model : str can be {'Classic', 'BL', 'FM', 'BL_FM', 'EP'}
             The model used for optimize the portfolio.
             The default is 'Classic'. Possible values are:
 
             - 'Classic': use estimates of expected return vector and covariance matrix that depends on historical data.
             - 'BL': use estimates of expected return vector and covariance matrix based on the Black Litterman model.
             - 'FM': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on a Risk Factor model specified by the user.
-            - 'BLFM': use estimates of expected return vector and covariance matrix based on Black Litterman applied to a Risk Factor model specified by the user.
+            - 'BL_FM': use estimates of expected return vector and covariance matrix based on Black Litterman applied to a Risk Factor model specified by the user.
             - 'EP': use estimates of expected return vector, covariance matrix and cokurtosis square matrix based on Entropy Pooling model.
 
         rm : str, optional
@@ -6201,30 +6626,32 @@ class Portfolio(object):
             The default is 'MV'. Possible values are:
 
             - 'MV': Standard Deviation.
-            - 'KT': Square Root of Kurtosis.
+            - 'KT': Square Root of Kurtosis. It It is recommended to use this risk measure with the MOSEK solver.
             - 'EM': p_em Root of Even Moment of order 2 * p_em.
             - 'MAD': Mean Absolute Deviation.
             - 'GMD': Gini Mean Difference.
             - 'MSV': Semi Standard Deviation.
-            - 'SKT': Square Root of Semi Kurtosis.
+            - 'SKT': Square Root of Semi Kurtosis. It is recommended to use this risk measure with the MOSEK solver.
             - 'ESM': p_esm Root of Even Semi Moment of order 2 * p_esm.
             - 'FLPM': First Lower Partial Moment (Omega Ratio).
             - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+            - 'EXPT': Expectile.
             - 'CVaR': Conditional Value at Risk.
             - 'TG': Tail Gini.
-            - 'EVaR': Entropic Value at Risk.
-            - 'RLVaR': Relativistic Value at Risk.
+            - 'EVaR': Entropic Value at Risk. It is recommended to use this risk measure with the MOSEK solver.
+            - 'RLVaR': Relativistic Value at Risk. It is recommended to use this risk measure with the MOSEK solver.
             - 'WR': Worst Realization (Minimax).
             - 'RG': Range of returns.
             - 'CVRG': CVaR range of returns.
             - 'TGRG': Tail Gini range of returns.
-            - 'EVRG': EVaR range of returns.
-            - 'RVRG': RLVaR range of returns. I recommend only use this function with MOSEK solver.
+            - 'EVRG': EVaR range of returns. It is recommended to use this risk measure with the MOSEK solver.
+            - 'RVRG': RLVaR range of returns. It is recommended to use this risk measure with the MOSEK solver.
             - 'MDD': Maximum Drawdown of uncompounded cumulative returns (Calmar Ratio).
             - 'ADD': Average Drawdown of uncompounded cumulative returns.
+            - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
             - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
-            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
-            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. I recommend only use this function with MOSEK solver.
+            - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with the MOSEK solver.
+            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this risk measure with the MOSEK solver.
             - 'UCI': Ulcer Index of uncompounded cumulative returns.
 
         kelly : str, optional
@@ -6268,6 +6695,7 @@ class Portfolio(object):
         mu = None
         sigma = None
         returns = None
+        probs = None
         if model == "Classic":
             mu = np.array(self.mu, ndmin=2)
             sigma = np.array(self.cov, ndmin=2)
@@ -6305,9 +6733,11 @@ class Portfolio(object):
             elif hist is True:
                 sigma = np.array(self.cov, ndmin=2)
             returns = np.array(self.returns, ndmin=2)
+            probs = np.array(self.probs, ndmin=2)
 
         alpha = self.alpha
         a_sim = self.a_sim
+        tau = self.tau
 
         if self.beta is None:
             beta = alpha
@@ -6341,80 +6771,86 @@ class Portfolio(object):
             risk_min = np.sqrt(w_min.T @ sigma @ w_min).item()
             risk_max = np.sqrt(w_max.T @ sigma @ w_max).item()
         elif rm == "KT":
-            risk_min = rk.Kurtosis(returns @ w_min)
-            risk_max = rk.Kurtosis(returns @ w_max)
+            risk_min = rk.Kurtosis(returns @ w_min, probs=probs)
+            risk_max = rk.Kurtosis(returns @ w_max, probs=probs)
         elif rm == "MAD":
-            risk_min = rk.MAD(returns @ w_min)
-            risk_max = rk.MAD(returns @ w_max)
+            risk_min = rk.MAD(returns @ w_min, probs=probs)
+            risk_max = rk.MAD(returns @ w_max, probs=probs)
         elif rm == "MSV":
-            risk_min = rk.SemiDeviation(returns @ w_min)
-            risk_max = rk.SemiDeviation(returns @ w_max)
+            risk_min = rk.SemiDeviation(returns @ w_min, probs=probs)
+            risk_max = rk.SemiDeviation(returns @ w_max, probs=probs)
         elif rm == "SKT":
-            risk_min = rk.SemiKurtosis(returns @ w_min)
-            risk_max = rk.SemiKurtosis(returns @ w_max)
+            risk_min = rk.SemiKurtosis(returns @ w_min, probs=probs)
+            risk_max = rk.SemiKurtosis(returns @ w_max, probs=probs)
         elif rm == "CVaR":
-            risk_min = rk.CVaR_Hist(returns @ w_min, alpha)
-            risk_max = rk.CVaR_Hist(returns @ w_max, alpha)
+            risk_min = rk.CVaR_Hist(returns @ w_min, alpha=alpha, probs=probs)
+            risk_max = rk.CVaR_Hist(returns @ w_max, alpha=alpha, probs=probs)
         elif rm == "WR":
             risk_min = rk.WR(returns @ w_min)
             risk_max = rk.WR(returns @ w_max)
         elif rm == "FLPM":
-            risk_min = rk.LPM(returns @ w_min, rf, 1)
-            risk_max = rk.LPM(returns @ w_max, rf, 1)
+            risk_min = rk.LPM(returns @ w_min, MAR=rf, p=1, probs=probs)
+            risk_max = rk.LPM(returns @ w_max, MAR=rf, p=1, probs=probs)
         elif rm == "SLPM":
-            risk_min = rk.LPM(returns @ w_min, rf, 2)
-            risk_max = rk.LPM(returns @ w_max, rf, 2)
+            risk_min = rk.LPM(returns @ w_min, MAR=rf, p=2, probs=probs)
+            risk_max = rk.LPM(returns @ w_max, MAR=rf, p=2, probs=probs)
         elif rm == "MDD":
             risk_min = rk.MDD_Abs(returns @ w_min)
             risk_max = rk.MDD_Abs(returns @ w_max)
         elif rm == "ADD":
-            risk_min = rk.ADD_Abs(returns @ w_min)
-            risk_max = rk.ADD_Abs(returns @ w_max)
+            risk_min = rk.ADD_Abs(returns @ w_min, probs=probs)
+            risk_max = rk.ADD_Abs(returns @ w_max, probs=probs)
         elif rm == "CDaR":
-            risk_min = rk.CDaR_Abs(returns @ w_min, alpha)
-            risk_max = rk.CDaR_Abs(returns @ w_max, alpha)
+            risk_min = rk.CDaR_Abs(returns @ w_min, alpha=alpha, probs=probs)
+            risk_max = rk.CDaR_Abs(returns @ w_max, alpha=alpha, probs=probs)
         elif rm == "UCI":
-            risk_min = rk.UCI_Abs(returns @ w_min)
-            risk_max = rk.UCI_Abs(returns @ w_max)
+            risk_min = rk.UCI_Abs(returns @ w_min, probs=probs)
+            risk_max = rk.UCI_Abs(returns @ w_max, probs=probs)
         elif rm == "EVaR":
-            risk_min = rk.EVaR_Hist(returns @ w_min, alpha)[0]
-            risk_max = rk.EVaR_Hist(returns @ w_max, alpha)[0]
+            risk_min = rk.EVaR_Hist(returns @ w_min, alpha=alpha, probs=probs)[0]
+            risk_max = rk.EVaR_Hist(returns @ w_max, alpha=alpha, probs=probs)[0]
         elif rm == "EDaR":
-            risk_min = rk.EDaR_Abs(returns @ w_min, alpha)[0]
-            risk_max = rk.EDaR_Abs(returns @ w_max, alpha)[0]
+            risk_min = rk.EDaR_Abs(returns @ w_min, alpha=alpha, probs=probs)[0]
+            risk_max = rk.EDaR_Abs(returns @ w_max, alpha=alpha, probs=probs)[0]
         elif rm == "GMD":
             risk_min = rk.GMD(returns @ w_min)
             risk_max = rk.GMD(returns @ w_max)
         elif rm == "TG":
-            risk_min = rk.TG(returns @ w_min, alpha, a_sim)
-            risk_max = rk.TG(returns @ w_max, alpha, a_sim)
+            risk_min = rk.TG(returns @ w_min, alpha=alpha, a_sim=a_sim, probs=probs)
+            risk_max = rk.TG(returns @ w_max, alpha=alpha, a_sim=a_sim, probs=probs)
         elif rm == "RG":
             risk_min = rk.RG(returns @ w_min)
             risk_max = rk.RG(returns @ w_max)
         elif rm == "CVRG":
-            risk_min = rk.CVRG(returns @ w_min, alpha, beta)
-            risk_max = rk.CVRG(returns @ w_max, alpha, beta)
+            risk_min = rk.CVRG(returns @ w_min, alpha=alpha, beta=beta, probs=probs)
+            risk_max = rk.CVRG(returns @ w_max, alpha=alpha, beta=beta, probs=probs)
         elif rm == "TGRG":
-            risk_min = rk.TGRG(returns @ w_min, alpha, a_sim, beta, b_sim)
-            risk_max = rk.TGRG(returns @ w_max, alpha, a_sim, beta, b_sim)
+            risk_min = rk.TGRG(returns @ w_min, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs)
+            risk_max = rk.TGRG(returns @ w_max, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs)
         elif rm == "RLVaR":
-            risk_min = rk.RLVaR_Hist(returns @ w_min, alpha, kappa, solver)
-            risk_max = rk.RLVaR_Hist(returns @ w_max, alpha, kappa, solver)
+            risk_min = rk.RLVaR_Hist(returns @ w_min, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
+            risk_max = rk.RLVaR_Hist(returns @ w_max, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
         elif rm == "RLDaR":
-            risk_min = rk.RLDaR_Abs(returns @ w_min, alpha, kappa, solver)
-            risk_max = rk.RLDaR_Abs(returns @ w_max, alpha, kappa, solver)
+            risk_min = rk.RLDaR_Abs(returns @ w_min, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
+            risk_max = rk.RLDaR_Abs(returns @ w_max, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
         elif rm == "EVRG":
-            risk_min = rk.EVRG(returns @ w_min, alpha, beta, solver)
-            risk_max = rk.EVRG(returns @ w_max, alpha, beta, solver)
+            risk_min = rk.EVRG(returns @ w_min, alpha=alpha, beta=beta, probs=probs, solver=solver)
+            risk_max = rk.EVRG(returns @ w_max, alpha=alpha, beta=beta, probs=probs, solver=solver)
         elif rm == "RVRG":
-            risk_min = rk.RVRG(returns @ w_min, alpha, beta, kappa, kappa_g, solver)
-            risk_max = rk.RVRG(returns @ w_max, alpha, beta, kappa, kappa_g, solver)
+            risk_min = rk.RVRG(returns @ w_min, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs, solver=solver)
+            risk_max = rk.RVRG(returns @ w_max, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs, solver=solver)
         elif rm == "EM":
-            risk_min = rk.EvenMoment(returns @ w_min, p_em)
-            risk_max = rk.EvenMoment(returns @ w_max, p_em)
+            risk_min = rk.EvenMoment(returns @ w_min, p=p_em, probs=probs)
+            risk_max = rk.EvenMoment(returns @ w_max, p=p_em, probs=probs)
         elif rm == "ESM":
-            risk_min = rk.EvenSemiMoment(returns @ w_min, p_esm)
-            risk_max = rk.EvenSemiMoment(returns @ w_max, p_esm)
+            risk_min = rk.EvenSemiMoment(returns @ w_min, p=p_esm, probs=probs)
+            risk_max = rk.EvenSemiMoment(returns @ w_max, p=p_esm, probs=probs)
+        elif rm == "EXPT":
+            risk_min = rk.Expectile(returns @ w_min, tau=tau, probs=probs)
+            risk_max = rk.Expectile(returns @ w_max, tau=tau, probs=probs)
+        elif rm == "EDD":
+            risk_min = rk.EDD_Abs(returns @ w_min, tau=tau, probs=probs)
+            risk_max = rk.EDD_Abs(returns @ w_max, tau=tau, probs=probs)
         else:
             raise ValueError("rm must be a valid risk measure, got " + str(rm))
 
@@ -6443,6 +6879,8 @@ class Portfolio(object):
             "upperrvrg",
             "upperflpm",
             "upperslpm",
+            "upperexpt",
+            "upperedd",
             "uppermdd",
             "upperadd",
             "upperCDaR",
@@ -6472,6 +6910,8 @@ class Portfolio(object):
             "RVRG",
             "FLPM",
             "SLPM",
+            "EXPT",
+            "EDD",
             "MDD",
             "ADD",
             "CDaR",
@@ -6481,6 +6921,7 @@ class Portfolio(object):
         ]
 
         item = risk_names.index(rm)
+        current_bound = getattr(self, risk_lims[item])
 
         frontier = []
         n = 0
@@ -6510,7 +6951,7 @@ class Portfolio(object):
                 n += 1
                 frontier.append(w)
 
-        setattr(self, risk_lims[item], None)
+        setattr(self, risk_lims[item], current_bound)
         self.frontier = pd.concat(frontier, axis=1)
         self.frontier.columns = list(range(n))
 
@@ -6540,6 +6981,8 @@ class Portfolio(object):
             "upperrvrg",
             "upperflpm",
             "upperslpm",
+            "upperexpt",
+            "upperedd",
             "uppermdd",
             "upperadd",
             "upperCDaR",
@@ -6602,6 +7045,7 @@ class Portfolio(object):
             "cov_ep",
             "skew_ep",
             "kurt_ep",
+            "probs",
             "cov_l",
             "cov_u",
             "cov_mu",
@@ -6637,11 +7081,13 @@ class Portfolio(object):
         self.a_sim = 100
         self.beta = None
         self.b_sim = None
+        self.tau = 0.05
         self.kappa = 0.30
         self.kappa_g = None
         self.p_em = 2
         self.p_esm = 2
         self.n_max_kurt = 50
+        self.m_cvars = 50
         self.kindbench = True
         self.benchindex = None
         self.benchweights = None

@@ -4,21 +4,19 @@
 # License available at https://github.com/dcajasn/Riskfolio-Lib/blob/master/LICENSE.txt
 
 
-import numpy as np
-import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-import scipy.stats as st
+import numpy as np
+import pandas as pd
 import scipy.cluster.hierarchy as hr
+from astropy.stats import freedman_bin_width, knuth_bin_width, scott_bin_width
 from scipy import linalg as LA
-from statsmodels.stats.correlation_tools import cov_nearest
-from scipy.spatial.distance import squareform
 from scipy.optimize import minimize
-from sklearn.metrics import mutual_info_score
-from sklearn.neighbors import KernelDensity
+from scipy.spatial.distance import squareform, pdist
 from sklearn.metrics import silhouette_samples
-from astropy.stats import knuth_bin_width, freedman_bin_width, scott_bin_width
-import riskfolio.external.cppfunctions as cf
+from sklearn.neighbors import KernelDensity
+from statsmodels.stats.correlation_tools import cov_nearest
+
 import riskfolio.src.GerberStatistic as gs
 
 __all__ = [
@@ -55,8 +53,14 @@ __all__ = [
 # Additional Matrix Functions
 ###############################################################################
 
+ArrayLike = np.ndarray | pd.DataFrame
+ArrayLike2 = np.ndarray | pd.DataFrame | pd.Series
+ArrayLike3 = pd.DataFrame | pd.Series
 
-def is_pos_def(cov, threshold=1e-8):
+def is_pos_def(
+    cov: ArrayLike,
+    threshold: float = 1e-8,
+    ):
     r"""
     Indicate if a matrix is positive (semi)definite.
 
@@ -69,10 +73,6 @@ def is_pos_def(cov, threshold=1e-8):
     -------
     value : bool
         True if matrix is positive (semi)definite.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -89,7 +89,7 @@ def is_pos_def(cov, threshold=1e-8):
     return value
 
 
-def cov2corr(cov):
+def cov2corr(cov: ArrayLike):
     r"""
     Generate a correlation matrix from a covariance matrix cov.
 
@@ -102,10 +102,6 @@ def cov2corr(cov):
     -------
     corr : DataFrame or ndarray
         A correlation matrix.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -129,7 +125,10 @@ def cov2corr(cov):
     return corr
 
 
-def corr2cov(corr, std):
+def corr2cov(
+    corr: ArrayLike,
+    std: ArrayLike2,
+    ):
     r"""
     Generate a covariance matrix from a correlation matrix corr and a standard
     deviation vector std.
@@ -137,20 +136,15 @@ def corr2cov(corr, std):
     Parameters
     ----------
     corr : DataFrame or ndarray of shape (n_assets, n_assets)
-        Covariance matrix, where n_assets is the number of assets.
-    std : 1darray
-        Assets standard deviation vector of size n_features, where
-        n_features is the number of features.
+        Correlation matrix, where n_assets is the number of assets.
+    std : ndarray
+        Assets standard deviation vector of size n_assets.
 
 
     Returns
     -------
     cov : DataFrame or ndarray
         A covariance matrix.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -172,7 +166,11 @@ def corr2cov(corr, std):
     return cov
 
 
-def cov_fix(cov, method="clipped", threshold=1e-8):
+def cov_fix(
+    cov: ArrayLike,
+    method: str = "clipped",
+    threshold: float = 1e-8,
+    ):
     r"""
     Fix a covariance matrix to a positive definite matrix.
 
@@ -189,10 +187,6 @@ def cov_fix(cov, method="clipped", threshold=1e-8):
     -------
     cov_ : DataFrame or ndarray
         A positive definite covariance matrix.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -216,7 +210,10 @@ def cov_fix(cov, method="clipped", threshold=1e-8):
     return cov_
 
 
-def cov_returns(cov, seed=0):
+def cov_returns(
+    cov: ArrayLike,
+    seed: int = 0,
+    ):
     r"""
     Generate a matrix of returns that have a covariance matrix cov.
 
@@ -229,10 +226,6 @@ def cov_returns(cov, seed=0):
     -------
     a : DataFrame or ndarray
         A matrix of returns that have a covariance matrix cov.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -267,7 +260,11 @@ def cov_returns(cov, seed=0):
     return a
 
 
-def block_vec_pq(A, p, q):
+def block_vec_pq(
+    A: ArrayLike,
+    p: int,
+    q: int,
+    ):
     r"""
     Calculates block vectorization operator as shown in :cite:`d-VanLoan1993`
     and :cite:`d-Ojeda2015`.
@@ -286,11 +283,8 @@ def block_vec_pq(A, p, q):
     bvec_A : ndarray
         The block vectorized matrix.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     """
+
     if not np.all(np.isfinite(A)):
         raise ValueError("A must not contain NaN or infinite values")
 
@@ -329,76 +323,144 @@ def block_vec_pq(A, p, q):
 ###############################################################################
 
 
-def dcorr(X, Y):
+def dcorr(
+    X: ArrayLike2,
+    Y: ArrayLike2,
+    ):
     r"""
     Calculate the distance correlation between two variables :cite:`d-Szekely`.
 
     Parameters
     ----------
-    X : 1d-array
-        Returns series, must have of shape n_sample x 1.
-    Y : 1d-array
-        Returns series, must have of shape n_sample x 1.
+    X : ndarray
+        Returns series, must have shape n_sample x 1.
+    Y : ndarray
+        Returns series, must have shape n_sample x 1.
 
     Returns
     -------
     value : float
         The distance correlation between variables X and Y.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     """
 
-    X = np.atleast_1d(X)
-    Y = np.atleast_1d(Y)
+    if np.prod(X.shape) == len(X) and np.prod(Y.shape) == len(Y) and  Y.shape[0] == X.shape[0]:
+        x = np.array(X, dtype=np.float64).ravel()
+        y = np.array(Y, dtype=np.float64).ravel()
+    else:
+        raise ValueError("X and Y must be 1-dimensional and have the same number of samples")
 
-    if np.prod(X.shape) == len(X):
-        X = X[:, None]
-    if np.prod(Y.shape) == len(Y):
-        Y = Y[:, None]
+    # Pairwise distances
+    A = np.abs(x[:, None] - x)
+    B = np.abs(y[:, None] - y)
 
-    X = np.atleast_2d(X)
-    Y = np.atleast_2d(Y)
+    # Double centering (symmetric distance matrices)
+    mean_A = A.mean(axis=0)
+    grand_A = mean_A.mean()
 
-    if Y.shape[0] != X.shape[0]:
-        raise ValueError("Number of samples must match")
+    A -= mean_A[None, :]
+    A -= mean_A[:, None]
+    A += grand_A
 
-    value = cf.d_corr(X, Y)
+    mean_B = B.mean(axis=0)
+    grand_B = mean_B.mean()
+
+    B -= mean_B[None, :]
+    B -= mean_B[:, None]
+    B += grand_B
+
+    # Frobenius inner products
+    xy = np.einsum("ij,ij->", A, B)
+    xx = np.einsum("ij,ij->", A, A)
+    yy = np.einsum("ij,ij->", B, B)
+
+    denominator = np.sqrt(xx * yy)
+
+    if denominator <= 0.0:
+        return 0.0
+
+    value = np.sqrt(max(xy / denominator, 0.0))
 
     return value
 
 
-def dcorr_matrix(X):
+def dcorr_matrix(X: ArrayLike, block_size: int = 16):
     r"""
     Calculate the distance correlation matrix of n variables.
 
     Parameters
     ----------
-    X : DataFrame of shape (n_samples, n_assets)
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets)
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
+    block_size : int, optional
+        Block size for the distance correlation matrix calculation (default is 16).
 
     Returns
     -------
     corr : ndarray
-        The distance correlation matrix of shape n_features x n_features.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
+        The distance correlation matrix of shape n_assets x n_assets.
 
     """
+
     flag = False
     if isinstance(X, pd.DataFrame):
         cols = X.columns.tolist()
         X1 = X.to_numpy()
         flag = True
     else:
-        X1 = X.copy()
+        X1 = np.array(X, ndmin=2)
 
-    corr = cf.d_corr_matrix(X1)
+    n, p = X1.shape
+
+    corr = np.eye(p)
+
+    # Precompute centered distance matrices for one block
+    for i in range(0, p, block_size):
+
+        i_end = min(i + block_size, p)
+        A = np.empty((i_end - i, n * n))
+
+        for k, j in enumerate(range(i, i_end)):
+            D = squareform(pdist(X1[:, j:j+1]))
+            D -= D.mean(axis=0, keepdims=True)
+            D -= D.mean(axis=1, keepdims=True)
+            D += D.mean()
+
+            A[k] = D.ravel()
+
+        # Norms of the centered distance matrices
+        norms_i = np.einsum("ij,ij->i", A, A)
+
+        # Calculate correlations with subsequent blocks
+        for j in range(i, p, block_size):
+
+            if j == i:
+                B = A
+            else:
+                j_end = min(j + block_size, p)
+                B = np.empty((j_end - j, n * n))
+
+                for k, l in enumerate(range(j, j_end)):
+                    D = squareform(pdist(X[:, l:l+1]))
+                    D -= D.mean(axis=0, keepdims=True)
+                    D -= D.mean(axis=1, keepdims=True)
+                    D += D.mean()
+
+                    B[k] = D.ravel()
+
+            norms_j = np.einsum("ij,ij->i", B, B)
+            products = A @ B.T
+            denominator = np.sqrt(norms_i[:, None] * norms_j[None, :])
+            values = np.zeros_like(products)
+            np.divide(products, denominator, out=values, where=denominator > 0)
+            values = np.sqrt(np.maximum(values, 0.0))
+            corr[i:i_end, j:min(j + block_size, p)] = values
+
+            if j != i:
+                corr[j:min(j + block_size, p), i:i_end] = values.T
+
+    np.fill_diagonal(corr, 1.0)
 
     if flag:
         corr = pd.DataFrame(corr, index=cols, columns=cols)
@@ -408,7 +470,7 @@ def dcorr_matrix(X):
     return corr
 
 
-def numBins(n_samples, corr=None):
+def numBins(n_samples: int, corr: float | None = None):
     r"""
     Calculate the optimal number of bins for discretization of mutual
     information and variation of information.
@@ -426,10 +488,6 @@ def numBins(n_samples, corr=None):
     bins : int
         The optimal number of bins.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     """
     # univariate case
     if corr is None:
@@ -446,14 +504,180 @@ def numBins(n_samples, corr=None):
     return bins
 
 
-def mutual_info_matrix(X, bins_info="KN", normalize=True):
+def _information_matrix(
+    X,
+    bins_info: int | str = "KN",
+    normalize: bool = True,
+    variation: bool = False,
+):
+    r"""
+    Shared implementation of mutual information and variation of information.
+
+    Parameters
+    ----------
+    X : array_like of shape (n_samples, n_assets)
+        Assets returns matrix, where n_samples is the number of
+        observations and n_assets is the number of assets.
+    bins_info: int or str
+        Number of bins used to calculate mutual information. The default
+        value is 'KN'. Possible values are:
+
+        - 'KN': Knuth's choice method. See more in `knuth_bin_width <https://docs.astropy.org/en/stable/api/astropy.stats.knuth_bin_width.html>`_.
+        - 'FD': Freedman–Diaconis' choice method. See more in `freedman_bin_width <https://docs.astropy.org/en/stable/api/astropy.stats.freedman_bin_width.html>`_.
+        - 'SC': Scotts' choice method. See more in `scott_bin_width <https://docs.astropy.org/en/stable/api/astropy.stats.scott_bin_width.html>`_.
+        - 'HGR': Hacine-Gharbi and Ravier' choice method.
+        - int: integer value choice by user.
+
+    normalize: bool
+        If normalize variation of information. The default value is True.
+    variation : bool, optional
+        If True, compute variation of information instead of mutual information. Default is False.
+
+    Returns
+    -------
+    mat : ndarray
+        Matrix of mutual information or variation of information values.
+
+    """
+
+    flag = False
+    if isinstance(X, pd.DataFrame):
+        cols = X.columns
+        X1 = X.to_numpy()
+        flag = True
+    else:
+        X1 = np.array(X, ndmin=2)
+
+    m, n = X1.shape
+
+    # Precompute the bin counts for each individual variable
+    if isinstance(bins_info, int):
+        if bins_info < 1:
+            raise ValueError("bins_info must be 'KN', 'FD', 'SC', 'HGR', or a positive integer")
+        bin_counts = None
+    elif bins_info in ("KN", "FD", "SC"):
+        methods = {
+            "KN": knuth_bin_width,
+            "FD": freedman_bin_width,
+            "SC": scott_bin_width,
+        }
+        method = methods[bins_info]
+
+        bin_counts = np.empty(n, dtype=np.int64)
+
+        for i in range(n):
+            x = X1[:, i]
+            width = method(x)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                k = (np.max(x) - np.min(x)) / width
+
+            if np.isfinite(k):
+                bin_counts[i] = max(1, int(np.round(k)))
+            else:
+                bin_counts[i] = 1
+
+    elif bins_info == "HGR":
+        # Calculate the correlation matrix only once
+        corr = np.corrcoef(X1, rowvar=False)
+
+        if n == 1:
+            corr = np.ones((1, 1))
+
+        # Handle constant or otherwise undefined correlations
+        corr = np.nan_to_num(corr, nan=0.0, posinf=0.0, neginf=0.0)
+
+        bin_counts = None
+        univariate_bins = numBins(m, None)
+
+    else:
+        raise ValueError("bins_info must be 'KN', 'FD', 'SC', 'HGR', or a positive integer")
+
+    # Calculate information measures
+    mat = np.zeros((n, n), dtype=np.float64)
+
+    for i in range(n):
+        xi = X1[:, i]
+
+        for j in range(i, n):
+            xj = X1[:, j]
+
+            # Determine the number of bins
+            if isinstance(bins_info, int):
+                bins = int(bins_info)
+
+            elif bins_info == "HGR":
+                rho = np.clip(corr[i, j], -1.0, 1.0)
+
+                if abs(rho) >= 1.0 - 1e-12:
+                    bins = univariate_bins
+                else:
+                    bins = max(1, int(numBins(m, rho)))
+
+            else:
+                bins = max(bin_counts[i], bin_counts[j])
+
+            # Joint histogram
+            cXY = np.histogram2d(xi, xj, bins=bins)[0]
+
+            # Marginal histograms from the joint histogram
+            hX_counts = cXY.sum(axis=1)
+            hY_counts = cXY.sum(axis=0)
+
+            # Nonzero cells of the joint histogram
+            nz = cXY > 0
+            c = cXY[nz]
+
+            # Entropies of the marginal distributions
+            # H(X) = log(m) - sum(count * log(count)) / m
+            hX = np.log(m) - np.sum(hX_counts[hX_counts > 0] * np.log(hX_counts[hX_counts > 0])) / m
+            hY = np.log(m) - np.sum(hY_counts[hY_counts > 0] * np.log(hY_counts[hY_counts > 0])) / m
+
+            # Mutual information:
+            # MI(X,Y) = sum(pXY * log(pXY / (pX * pY)))
+            denominator = (hX_counts[:, None] * hY_counts[None, :])[nz]
+            iXY = np.sum(c * np.log(c * m / denominator)) / m
+
+            # Mutual information or variation of information
+            if variation:
+                value = hX + hY - 2.0 * iXY
+                if normalize:
+                    hXY = hX + hY - iXY
+                    if hXY > 0:
+                        value = value / hXY
+                    else:
+                        value = 0.0
+            else:
+                value = iXY
+                if normalize:
+                    hmin = min(hX, hY)
+                    if hmin > 0:
+                        value = value / hmin
+                    else:
+                        value = 0.0
+
+            mat[i, j] = value
+            mat[j, i] = value
+
+    mat = np.clip(np.round(mat, 8), 0.0, np.inf)
+
+    if flag:
+        mat = pd.DataFrame(mat, index=cols, columns=cols)
+
+    return mat
+
+
+def mutual_info_matrix(
+    X: ArrayLike,
+    bins_info: int | str = "KN",
+    normalize: bool = True,
+    ):
     r"""
     Calculate the mutual information matrix of n variables.
 
     Parameters
     ----------
-    X : DataFrame of shape (n_samples, n_assets)
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets)
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
     bins_info: int or str
         Number of bins used to calculate mutual information. The default
@@ -470,86 +694,33 @@ def mutual_info_matrix(X, bins_info="KN", normalize=True):
 
     Returns
     -------
-    corr : ndarray
-        The mutual information matrix of shape n_features x n_features.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
+    mat : DataFrame or ndarray
+        The mutual information matrix of shape n_assets x n_assets.
 
     """
-    flag = False
-    if isinstance(X, pd.DataFrame):
-        cols = X.columns.tolist()
-        X1 = X.to_numpy()
-        flag = True
-    else:
-        X1 = X.copy()
 
-    m = X1.shape[0]
-    n = X1.shape[1]
-    mat = np.zeros((n, n))
-    indices = np.triu_indices(n)
-
-    for i, j in zip(indices[0], indices[1]):
-        if bins_info == "KN":
-            k1 = (np.max(X1[:, i]) - np.min(X1[:, i])) / knuth_bin_width(X1[:, i])
-            bins = np.int32(np.round(k1))
-            if i != j:
-                k2 = (np.max(X1[:, j]) - np.min(X1[:, j])) / knuth_bin_width(X1[:, j])
-                bins = np.int32(np.round(np.maximum(k1, k2)))
-        elif bins_info == "FD":
-            k1 = (np.max(X1[:, i]) - np.min(X1[:, i])) / freedman_bin_width(X1[:, i])
-            bins = np.int32(np.round(k1))
-            if i != j:
-                k2 = (np.max(X1[:, j]) - np.min(X1[:, j])) / freedman_bin_width(
-                    X1[:, j]
-                )
-                bins = np.int32(np.round(np.maximum(k1, k2)))
-        elif bins_info == "SC":
-            k1 = (np.max(X1[:, i]) - np.min(X1[:, i])) / scott_bin_width(X1[:, i])
-            bins = np.int32(np.round(k1))
-            if i != j:
-                k2 = (np.max(X1[:, j]) - np.min(X1[:, j])) / scott_bin_width(X1[:, j])
-                bins = np.int32(np.round(np.maximum(k1, k2)))
-        elif bins_info == "HGR":
-            corr = np.corrcoef(X1[:, i], X1[:, j])[0, 1]
-            if corr == 1:
-                bins = numBins(m, None)
-            else:
-                bins = numBins(m, corr)
-        elif isinstance(bins_info, np.int32) or isinstance(bins_info, int):
-            bins = bins_info
-
-        cXY = np.histogram2d(X1[:, i], X1[:, j], bins)[0]
-        hX = st.entropy(np.histogram(X1[:, i], bins)[0])  # marginal
-        hY = st.entropy(np.histogram(X1[:, j], bins)[0])  # marginal
-        iXY = mutual_info_score(None, None, contingency=cXY)  # mutual information
-        if normalize is True:
-            iXY = iXY / np.min([hX, hY])  # normalized mutual information
-            # hXY = hX + hY - iXY # joint
-            # hX_Y = hXY - hY # conditional
-            # hY_X = hXY - hX # conditional
-
-        mat[i, j] = iXY
-        mat[j, i] = mat[i, j]
-
-    mat = np.clip(np.round(mat, 8), a_min=0.0, a_max=np.inf)
-
-    if flag:
-        mat = pd.DataFrame(mat, index=cols, columns=cols)
+    mat = _information_matrix(
+        X,
+        bins_info=bins_info,
+        normalize=normalize,
+        variation=False,
+    )
 
     return mat
 
 
-def var_info_matrix(X, bins_info="KN", normalize=True):
+def var_info_matrix(
+    X: ArrayLike,
+    bins_info: int | str = "KN",
+    normalize: bool = True,
+    ):
     r"""
     Calculate the variation of information matrix of n variables.
 
     Parameters
     ----------
-    X : DataFrame of shape (n_samples, n_assets)
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets)
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
     bins_info: int or str
         Number of bins used to calculate variation of information. The default
@@ -566,86 +737,33 @@ def var_info_matrix(X, bins_info="KN", normalize=True):
 
     Returns
     -------
-    corr : ndarray
-        The mutual information matrix of shape n_features x n_features.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
+    mat : DataFrame or ndarray
+        The variation of information matrix of shape n_assets x n_assets.
 
     """
-    flag = False
-    if isinstance(X, pd.DataFrame):
-        cols = X.columns.tolist()
-        X1 = X.to_numpy()
-        flag = True
-    else:
-        X1 = X.copy()
 
-    m = X1.shape[0]
-    n = X1.shape[1]
-    mat = np.zeros((n, n))
-    indices = np.triu_indices(n)
-
-    for i, j in zip(indices[0], indices[1]):
-        if bins_info == "KN":
-            k1 = (np.max(X1[:, i]) - np.min(X1[:, i])) / knuth_bin_width(X1[:, i])
-            bins = np.int32(np.round(k1))
-            if i != j:
-                k2 = (np.max(X1[:, j]) - np.min(X1[:, j])) / knuth_bin_width(X1[:, j])
-                bins = np.int32(np.round(np.maximum(k1, k2)))
-        elif bins_info == "FD":
-            k1 = (np.max(X1[:, i]) - np.min(X1[:, i])) / freedman_bin_width(X1[:, i])
-            bins = np.int32(np.round(k1))
-            if i != j:
-                k2 = (np.max(X1[:, j]) - np.min(X1[:, j])) / freedman_bin_width(
-                    X1[:, j]
-                )
-                bins = np.int32(np.round(np.maximum(k1, k2)))
-        elif bins_info == "SC":
-            k1 = (np.max(X1[:, i]) - np.min(X1[:, i])) / scott_bin_width(X1[:, i])
-            bins = np.int32(np.round(k1))
-            if i != j:
-                k2 = (np.max(X1[:, j]) - np.min(X1[:, j])) / scott_bin_width(X1[:, j])
-                bins = np.int32(np.round(np.maximum(k1, k2)))
-        elif bins_info == "HGR":
-            corr = np.corrcoef(X1[:, i], X1[:, j])[0, 1]
-            if corr == 1:
-                bins = numBins(m, None)
-            else:
-                bins = numBins(m, corr)
-        elif isinstance(bins_info, np.int32) or isinstance(bins_info, int):
-            bins = bins_info
-
-        cXY = np.histogram2d(X1[:, i], X1[:, j], bins)[0]
-        hX = st.entropy(np.histogram(X1[:, i], bins)[0])  # marginal
-        hY = st.entropy(np.histogram(X1[:, j], bins)[0])  # marginal
-        iXY = mutual_info_score(None, None, contingency=cXY)  # mutual information
-        vXY = hX + hY - 2 * iXY  # variation of information
-        if normalize is True:
-            hXY = hX + hY - iXY  # joint
-            vXY = vXY / hXY  # normalized variation of information
-
-        mat[i, j] = vXY
-        mat[j, i] = mat[i, j]
-
-    mat = np.clip(np.round(mat, 8), a_min=0.0, a_max=np.inf)
-
-    if flag:
-        mat = pd.DataFrame(mat, index=cols, columns=cols)
+    mat = _information_matrix(
+        X,
+        bins_info=bins_info,
+        normalize=normalize,
+        variation=True,
+    )
 
     return mat
 
 
-def ltdi_matrix(X, alpha=0.05):
+def ltdi_matrix(
+    X: ArrayLike,
+    alpha: float = 0.05,
+    ):
     r"""
     Calculate the lower tail dependence index matrix using the empirical
     approach.
 
     Parameters
     ----------
-    X : DataFrame of shape (n_samples, n_assets)
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets)
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
     alpha : float, optional
         Significance level for lower tail dependence index.
@@ -653,13 +771,9 @@ def ltdi_matrix(X, alpha=0.05):
 
     Returns
     -------
-    corr : ndarray
-        The lower tail dependence index matrix of shape n_features x
-        n_features.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
+    mat : DataFrame or ndarray
+        The lower tail dependence index matrix of shape n_assets x
+        n_assets.
 
     """
 
@@ -669,55 +783,49 @@ def ltdi_matrix(X, alpha=0.05):
         X1 = X.to_numpy()
         flag = True
     else:
-        X1 = X.copy()
+        X1 = np.array(X, ndmin=2)
 
-    m = X1.shape[0]
-    n = X1.shape[1]
-    k = np.int32(np.ceil(m * alpha))
-    mat = np.ones((n, n))
+    m, n = X1.shape
+    k = int(np.ceil(m * alpha))
+
+    mat = np.ones((n, n), dtype=np.float64)
 
     if k > 0:
-        indices = np.triu_indices(n)
+        # Calculate the k-th order statistic for each column.
+        thresholds = np.partition(X1, k - 1, axis=0)[k - 1, :]
 
-        for i, j in zip(indices[0], indices[1]):
-            u = np.sort(X1[:, i])[k - 1]
-            v = np.sort(X1[:, j])[k - 1]
-            ltd = (
-                np.sum(np.where(np.logical_and(X1[:, i] <= u, X1[:, j] <= v), 1, 0)) / k
-            )
+        # Calculate the lower-tail indicators once.
+        tail = X1 <= thresholds
 
-            mat[i, j] = ltd
-            mat[j, i] = mat[i, j]
+        # Calculate the upper triangular matrix.
+        for i in range(n):
+            for j in range(i + 1, n):
+                ltd = np.count_nonzero(tail[:, i] & tail[:, j]) / k
+                mat[i, j] = ltd
+                mat[j, i] = ltd
 
-        for i in range(0, n):
-            u = np.sort(X1[:, i])[k - 1]
-            v = np.sort(X1[:, i])[k - 1]
-            ltd = (
-                np.sum(np.where(np.logical_and(X1[:, i] <= u, X1[:, i] <= v), 1, 0)) / k
-            )
-
-            mat[i, i] = ltd
-
-    mat = np.clip(np.round(mat, 8), a_min=1.0e-8, a_max=1)
+    mat = np.clip(np.round(mat, 8), 1.0e-8, 1.0)
 
     if flag:
         mat = pd.DataFrame(mat, index=cols, columns=cols)
-    else:
-        mat = pd.DataFrame(mat)
 
     return mat
 
 
-def two_diff_gap_stat(dist, clustering, max_k=10):
+def two_diff_gap_stat(
+    dist: pd.DataFrame,
+    clustering: np.ndarray,
+    max_k: int = 10,
+    ):
     r"""
     Calculate the optimal number of clusters based on the two difference gap
     statistic :cite:`d-twogap`.
 
     Parameters
     ----------
-    dist : str, optional
+    dist : DataFrame, optional
         A distance measure based on the codependence matrix.
-    clustering : str, optional
+    clustering : ndarray, optional
         The hierarchical clustering encoded as a linkage matrix, see `linkage <https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html?highlight=linkage#scipy.cluster.hierarchy.linkage>`_ for more details.
     max_k : int, optional
         Max number of clusters used by the two difference gap statistic
@@ -727,10 +835,8 @@ def two_diff_gap_stat(dist, clustering, max_k=10):
     -------
     k : int
         The optimal number of clusters based on the two difference gap statistic.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
+    clustering_inds : list
+        The indices of the clusters for each observation associated to the optimal number of clusters.
 
     """
     flag = False
@@ -796,16 +902,20 @@ def two_diff_gap_stat(dist, clustering, max_k=10):
     return k, clustering_inds
 
 
-def std_silhouette_score(dist, clustering, max_k=10):
+def std_silhouette_score(
+    dist: pd.DataFrame,
+    clustering: np.ndarray,
+    max_k: int = 10,
+    ):
     r"""
     Calculate the optimal number of clusters based on the standarized silhouette
     score index :cite:`d-Prado2`.
 
     Parameters
     ----------
-    dist : str, optional
+    dist : DataFrame, optional
         A distance measure based on the codependence matrix.
-    clustering : str, optional
+    clustering : ndarray, optional
         The hierarchical clustering encoded as a linkage matrix, see `linkage <https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html?highlight=linkage#scipy.cluster.hierarchy.linkage>`_ for more details.
     max_k : int, optional
         Max number of clusters used by the standarized silhouette score
@@ -815,10 +925,6 @@ def std_silhouette_score(dist, clustering, max_k=10):
     -------
     k : int
         The optimal number of clusters based on the standarized silhouette score.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
     flag = False
@@ -840,7 +946,7 @@ def std_silhouette_score(dist, clustering, max_k=10):
     cluster_k = cluster_lvls.nunique(axis=0).tolist()
     scores_list = []
     n = dist.shape[0]
-
+    print(cluster_k)
     # get within-cluster dissimilarity for each k
     for k in cluster_k:
         if k == 1:
@@ -849,7 +955,7 @@ def std_silhouette_score(dist, clustering, max_k=10):
             break
         else:
             level = cluster_lvls[level_k[cluster_k.index(k)]]  # get k clusters
-            b = silhouette_samples(dist, level)
+            b = silhouette_samples(dist, level, metric='precomputed')
             scores_list.append(b.mean() / b.std())
 
     scores_list = pd.Series(scores_list)
@@ -872,22 +978,22 @@ def std_silhouette_score(dist, clustering, max_k=10):
 
 
 def codep_dist(
-    returns,
-    custom_cov=None,
-    codependence="pearson",
-    bins_info="KN",
-    alpha_tail=0.05,
-    gs_threshold=0.5,
-):
+    returns: pd.DataFrame,
+    custom_cov: ArrayLike | None = None,
+    codependence: str = "pearson",
+    bins_info: int | str = "KN",
+    alpha_tail: float = 0.05,
+    gs_threshold: float = 0.5,
+    ):
     r"""
     Calculate the codependence and distance matrix according the selected method.
 
     Parameters
     ----------
     returns : DataFrame of shape (n_samples, n_assets)
-        Assets returns DataFrame, where n_samples is the number of
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
-    custom_cov : DataFrame or None, optional
+    custom_cov : array_like or None, optional
         Custom covariance matrix, used when codependence parameter has value
         'custom_cov'. The default is None.
     codependence : str, can be {'pearson', 'spearman', 'abs_pearson', 'abs_spearman', 'distance', 'mutual_info', 'tail' or 'custom_cov'}
@@ -929,12 +1035,8 @@ def codep_dist(
     dist : DataFrame
         Distance matrix.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
-
     """
+
     if codependence in {"pearson", "spearman", "kendall"}:
         codep = returns.corr(method=codependence)
         dist = np.sqrt(np.clip((1 - codep) / 2, a_min=0.0, a_max=1.0))
@@ -961,6 +1063,8 @@ def codep_dist(
     elif codependence in {"custom_cov"}:
         codep = cov2corr(custom_cov).astype(float)
         dist = np.sqrt(np.clip((1 - codep) / 2, a_min=0.0, a_max=1.0))
+    else:
+        raise ValueError("Invalid codependence method")
 
     return codep, dist
 
@@ -970,7 +1074,12 @@ def codep_dist(
 ###############################################################################
 
 
-def fitKDE(obs, bWidth=0.01, kernel="gaussian", x=None):
+def fitKDE(
+    obs: np.ndarray,
+    bWidth: float = 0.01,
+    kernel: str = "gaussian",
+    x: np.ndarray | None = None,
+    ):
     """
     Fit kernel to a series of obs, and derive the prob of obs x is the array of
     values on which the fit KDE will be evaluated. It is the empirical Probability
@@ -998,12 +1107,8 @@ def fitKDE(obs, bWidth=0.01, kernel="gaussian", x=None):
 
     Returns
     -------
-    pdf : pd.series
+    pdf : Series
         Empirical PDF.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -1024,7 +1129,11 @@ def fitKDE(obs, bWidth=0.01, kernel="gaussian", x=None):
     return pdf
 
 
-def mpPDF(var, q, pts):
+def mpPDF(
+    var: float,
+    q: float,
+    pts: int,
+    ):
     r"""
     Creates a Marchenko-Pastur Probability Density Function (PDF). For more
     information see chapter 2 of :cite:`d-MLforAM`.
@@ -1040,12 +1149,8 @@ def mpPDF(var, q, pts):
 
     Returns
     -------
-    pdf : pd.series
+    pdf : Series
         Marchenko-Pastur PDF.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
 
@@ -1061,7 +1166,13 @@ def mpPDF(var, q, pts):
     return pdf
 
 
-def errPDFs(var, eVal, q, bWidth=0.01, pts=1000):
+def errPDFs(
+    var: float,
+    eVal: np.ndarray,
+    q: float,
+    bWidth: float = 0.01,
+    pts: int = 1000,
+    ):
     r"""
     Fit error of Empirical PDF (uses Marchenko-Pastur PDF). For more information
     see chapter 2 of :cite:`d-MLforAM`.
@@ -1084,9 +1195,6 @@ def errPDFs(var, eVal, q, bWidth=0.01, pts=1000):
     pdf : float
         Sum squared error.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
     """
 
     # Fit error
@@ -1097,7 +1205,11 @@ def errPDFs(var, eVal, q, bWidth=0.01, pts=1000):
     return sse
 
 
-def findMaxEval(eVal, q, bWidth=0.01):
+def findMaxEval(
+    eVal: np.ndarray,
+    q: float,
+    bWidth: float = 0.01,
+    ):
     r"""
     Find max random eVal by fitting Marchenko’s dist (i.e) everything else
     larger than this, is a signal eigenvalue. For more information see chapter
@@ -1114,13 +1226,10 @@ def findMaxEval(eVal, q, bWidth=0.01):
 
     Returns
     -------
-    pdf : tuple (float, float)
+    pdf : tuple
        First value is the maximum random eigenvalue and second is the variance
        attributed to noise (1-result) is one way to measure signal-to-noise.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
     """
 
     out = minimize(
@@ -1137,25 +1246,22 @@ def findMaxEval(eVal, q, bWidth=0.01):
     return eMax, var
 
 
-def getPCA(matrix):
+def getPCA(matrix: ArrayLike):
     r"""
     Gets the Eigenvalues and Eigenvector values from a Hermitian Matrix.
     For more information see chapter 2 of :cite:`d-MLforAM`.
 
     Parameters
     ----------
-    matrix : ndarray or pd.DataFrame
+    matrix : array_like
         Correlation matrix.
 
     Returns
     -------
-    pdf : tuple (float, float)
+    pdf : tuple
        First value are the eigenvalues of correlation matrix and second are
        the Eigenvectors of correlation matrix.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
     """
 
     # Get eVal,eVec from a Hermitian matrix
@@ -1167,7 +1273,10 @@ def getPCA(matrix):
     return eVal, eVec
 
 
-def k_eigh(matrix, k):
+def k_eigh(
+    matrix: ArrayLike,
+    k: int = 2,
+    ):
     r"""
     Gets the k largest eigenvalues and their eigenvectors of a symmetric
     matrix, using the implicitly restarted Lanczos method.
@@ -1178,11 +1287,12 @@ def k_eigh(matrix, k):
 
     Parameters
     ----------
-    matrix : ndarray or pd.DataFrame
+    matrix : array_like
         A symmetric square matrix.
-    k : int
+    k : int, optional
         Number of largest eigenvalues to calculate. Must satisfy
         :math:`0 < k < n` where n is the number of rows of the matrix.
+        The default is 2.
 
     Returns
     -------
@@ -1191,10 +1301,6 @@ def k_eigh(matrix, k):
     eVec : ndarray
         The corresponding eigenvectors, one per column.
 
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
     """
 
     matrix = np.array(matrix, ndmin=2)
@@ -1205,14 +1311,19 @@ def k_eigh(matrix, k):
     return eVal[indices], eVec[:, indices]
 
 
-def denoisedCorr(eVal, eVec, nFacts, kind="fixed"):
+def denoisedCorr(
+    eVal: np.ndarray,
+    eVec: np.ndarray,
+    nFacts: int,
+    kind: str = "fixed",
+    ):
     r"""
     Remove noise from correlation matrix using fixing random eigenvalues and
     spectral method. For more information see chapter 2 of :cite:`d-MLforAM`.
 
     Parameters
     ----------
-    eVal : 1darray
+    eVal : ndarray
         Eigenvalues.
     eVec : ndarray
         Eigenvectors.
@@ -1229,9 +1340,6 @@ def denoisedCorr(eVal, eVec, nFacts, kind="fixed"):
     corr : ndarray
        Denoised correlation matrix.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
     """
 
     eVal_ = np.diag(eVal).copy()
@@ -1248,14 +1356,19 @@ def denoisedCorr(eVal, eVec, nFacts, kind="fixed"):
     return corr
 
 
-def shrinkCorr(eVal, eVec, nFacts, alpha=0):
+def shrinkCorr(
+    eVal: np.ndarray,
+    eVec: np.ndarray,
+    nFacts: int,
+    alpha: float = 0,
+    ):
     r"""
     Remove noise from correlation using target shrinkage. For more information
     see chapter 2 of :cite:`d-MLforAM`.
 
     Parameters
     ----------
-    eVal : 1darray
+    eVal : ndarray
         Eigenvalues.
     eVec : ndarray
         Eigenvectors.
@@ -1269,9 +1382,6 @@ def shrinkCorr(eVal, eVec, nFacts, alpha=0):
     corr : ndarray
        Denoised correlation matrix.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
     """
 
     eVal_L = eVal[:nFacts, :nFacts]
@@ -1280,19 +1390,27 @@ def shrinkCorr(eVal, eVec, nFacts, alpha=0):
     eVec_R = eVec[:, nFacts:]
     corr0 = np.dot(eVec_L, eVal_L).dot(eVec_L.T)
     corr1 = np.dot(eVec_R, eVal_R).dot(eVec_R.T)
-    corr2 = corr0 + alpha * corr1 + (1 - alpha) * np.diag(np.diag(corr1))
+    corr = corr0 + alpha * corr1 + (1 - alpha) * np.diag(np.diag(corr1))
 
-    return corr2
+    return corr
 
 
-def denoiseCov(cov, q, kind="fixed", bWidth=0.01, detone=False, mkt_comp=1, alpha=0.1):
+def denoiseCov(
+    cov: ArrayLike,
+    q: float,
+    kind: str = "fixed",
+    bWidth: float = 0.01,
+    detone: bool = False,
+    mkt_comp: int = 1,
+    alpha: float = 0.1,
+    ):
     r"""
     Remove noise from cov by fixing random eigenvalues of their correlation
     matrix. For more information see chapter 2 of :cite:`d-MLforAM`.
 
     Parameters
     ----------
-    cov : DataFrame of shape (n_assets, n_assets)
+    cov : array_like of shape (n_assets, n_assets)
         Covariance matrix, where n_assets is the number of assets.
     q : float
         T/N where T is the number of rows and N the number of columns.
@@ -1315,12 +1433,9 @@ def denoiseCov(cov, q, kind="fixed", bWidth=0.01, detone=False, mkt_comp=1, alph
 
     Returns
     -------
-    cov_ : ndarray or pd.DataFrame
+    cov_ : DataFrame or ndarray
        Denoised covariance matrix.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
     """
 
     flag = False
@@ -1358,13 +1473,17 @@ def denoiseCov(cov, q, kind="fixed", bWidth=0.01, detone=False, mkt_comp=1, alph
 ###############################################################################
 
 
-def round_values(data, decimals=4, wider=False):
+def round_values(
+    data: ArrayLike2,
+    decimals: int = 4,
+    wider: bool = False,
+    ):
     r"""
     This function help us to round values to values close or away from zero.
 
     Parameters
     ----------
-    data : np.ndarray, pd.Series or pd.DataFrame
+    data : array_like
         Data that are going to be rounded.
     decimals : integer
         Number of decimals to round.
@@ -1376,11 +1495,6 @@ def round_values(data, decimals=4, wider=False):
     -------
     value : np.ndarray, pd.Series or pd.DataFrame
         Data rounded using selected method.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -1406,8 +1520,12 @@ def round_values(data, decimals=4, wider=False):
 
 
 def weights_discretizetion(
-    weights, prices, capital=1000000, w_decimal=6, ascending=False
-):
+    weights: ArrayLike3,
+    prices: ArrayLike3,
+    capital: float = 1000000,
+    w_decimal: int = 6,
+    ascending: bool = False,
+    ):
     r"""
     This function help us to find the number of shares that must be bought or
     sold to achieve portfolio weights according the prices of assets and the
@@ -1415,9 +1533,9 @@ def weights_discretizetion(
 
     Parameters
     ----------
-    weights : pd.Series or pd.DataFrame
+    weights : Series or DataFrame
         Vector of weights of size n_assets x 1.
-    prices : pd.Series or pd.DataFrame
+    prices : Series or DataFrame
         Vector of prices of size n_assets x 1.
     capital : float, optional
         Capital invested. The default value is 1000000.
@@ -1433,11 +1551,6 @@ def weights_discretizetion(
     n_shares : pd.DataFrame
         Number of shares that must be bought or sold to achieve portfolio
         weights.
-
-    Raises
-    ------
-    ValueError
-        When the value cannot be calculated.
 
     """
 
@@ -1517,7 +1630,7 @@ def weights_discretizetion(
     return n_shares
 
 
-def color_list(k):
+def color_list(k: int):
     r"""
     This function creates a list of colors.
 

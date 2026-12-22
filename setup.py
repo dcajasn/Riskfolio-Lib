@@ -40,7 +40,7 @@ URL = 'https://portfoliooptimization.org'
 LICENSE = 'BSD (3-clause)'
 KEYWORDS = 'finance, portfolio, optimization, quant, asset allocation, investing'
 DOWNLOAD_URL = 'https://github.com/dcajasn/Riskfolio-Lib'
-PYTHON_REQUIRES = ">=3.10"
+PYTHON_REQUIRES = ">=3.11"
 
 INSTALL_REQUIRES = [
     'numpy>=1.26.4',
@@ -69,11 +69,11 @@ PACKAGES = [
 CLASSIFIERS = [
     'Intended Audience :: Financial and Insurance Industry',
     'Intended Audience :: Science/Research',
-    'Programming Language :: Python :: 3.10',
     'Programming Language :: Python :: 3.11',
     'Programming Language :: Python :: 3.12',
     'Programming Language :: Python :: 3.13',
     'Programming Language :: Python :: 3.14',
+    'Programming Language :: Python :: 3.15',
     'Topic :: Office/Business :: Financial :: Investment',
     'Topic :: Office/Business :: Financial',
     'Topic :: Scientific/Engineering :: Mathematics',
@@ -108,14 +108,41 @@ if __name__ == "__main__":
         external_module = Pybind11Extension('riskfolio.external.functions',
             sources=sources,
             include_dirs = [numpy_include, eigen_path, eigen_core_path, eigen_unsupported_path, external_path, external_path],
-            extra_compile_args = ['/O2', '/fp:fast'],
+            extra_compile_args = ['/O2', '/fp:fast', '/openmp'],
             define_macros = [('VERSION_INFO', VERSION)],
+            )
+    elif sys.platform == "darwin":
+        include_dirs = [numpy_include, eigen_path, eigen_core_path, eigen_unsupported_path, external_path]
+        extra_link_args = ['-lomp']
+        openmp_prefix = os.environ.get('OPENMP_PREFIX')
+        if openmp_prefix and not (
+            os.path.isfile(os.path.join(openmp_prefix, 'include', 'omp.h'))
+            and os.path.isfile(os.path.join(openmp_prefix, 'lib', 'libomp.dylib'))
+        ):
+            raise RuntimeError("OPENMP_PREFIX must contain include/omp.h and lib/libomp.dylib")
+        for prefix in (openmp_prefix, os.environ.get('CONDA_PREFIX'), sys.prefix, sys.base_prefix,
+                       '/opt/homebrew/opt/libomp', '/usr/local/opt/libomp'):
+            if prefix and os.path.isfile(os.path.join(prefix, 'include', 'omp.h')) \
+                    and os.path.isfile(os.path.join(prefix, 'lib', 'libomp.dylib')):
+                include_dirs.append(os.path.join(prefix, 'include'))
+                extra_link_args = [
+                    os.path.join(prefix, 'lib', 'libomp.dylib'),
+                    '-Wl,-rpath,' + os.path.join(prefix, 'lib'),
+                ]
+                break
+        external_module = Pybind11Extension('riskfolio.external.functions',
+            sources=sources,
+            include_dirs=include_dirs,
+            extra_compile_args=['-O2', '-Ofast', '-Xpreprocessor', '-fopenmp'],
+            extra_link_args=extra_link_args,
+            define_macros=[('VERSION_INFO', VERSION)],
             )
     else:
         external_module = Pybind11Extension('riskfolio.external.functions',
             sources=sources,
             include_dirs = [numpy_include, eigen_path, eigen_core_path, eigen_unsupported_path, external_path,external_path],
-            extra_compile_args = ['-O2', '-Ofast'],
+            extra_compile_args = ['-O2', '-Ofast', '-fopenmp'],
+            extra_link_args = ['-fopenmp'],
             define_macros = [('VERSION_INFO', VERSION)],
             )
 

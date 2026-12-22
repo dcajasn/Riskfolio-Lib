@@ -15,6 +15,107 @@ assets = ["JCI", "TGT", "CMCSA", "CPB", "MO", "AMZN", "APA", "MMC", "JPM", "ZION
 assets.sort()
 benchmark = ["SPY"]
 
+rmeasures = [
+    "MV",
+    "KT",
+    "EM",
+    "MAD",
+    "GMD",
+    "MSV",
+    "SKT",
+    "ESM",
+    "FLPM",
+    "SLPM",
+    "EXPT",
+    "CVaR",
+    "TG",
+    "EVaR",
+    "RLVaR",
+    "WR",
+    "RG",
+    "CVRG",
+    "TGRG",
+    "EVRG",
+    "RVRG",
+    "MDD",
+    "ADD",
+    "EDD",
+    "CDaR",
+    "EDaR",
+    "RLDaR",
+    "UCI",
+]
+
+rmeasuresrp = [
+    'MV',
+    'KT',
+    'EM',
+    'MAD',
+    'GMD',
+    'MSV',
+    'SKT',
+    'ESM',
+    'FLPM',
+    'SLPM',
+    'EXPT',
+    'CVaR',
+    'TG',
+    'EVaR',
+    'RLVaR',
+    'CVRG',
+    'TGRG',
+    'EVRG',
+    'RVRG',
+    'EDD',
+    'CDaR',
+    'EDaR',
+    'RLDaR',
+    'UCI',
+]
+
+rmeasureshc = [
+    'equal',
+    'vol',
+    'MV',
+    'KT',
+    'EM',
+    'MAD',
+    'GMD',
+    'MSV',
+    'SKT',
+    'ESM',
+    'FLPM',
+    'SLPM',
+    'EXPT',
+    'VaR',
+    'CVaR',
+    'TG',
+    'EVaR',
+    'RLVaR',
+    'WR',
+    'VRG',
+    'CVRG',
+    'TGRG',
+    'EVRG',
+    'RVRG',
+    'RG',
+    'MDD',
+    'ADD',
+    'EDD',
+    'DaR',
+    'CDaR',
+    'EDaR',
+    'RLDaR',
+    'UCI',
+    'MDD_Rel',
+    'ADD_Rel',
+    'EDD_Rel',
+    'DaR_Rel',
+    'CDaR_Rel',
+    'EDaR_Rel',
+    'RLDaR_Rel',
+    'UCI_Rel',
+]
 
 def resource(name):
     return os.path.join(os.path.abspath(os.path.dirname(__file__)), name)
@@ -33,8 +134,9 @@ def test_classic_minrisk_optimization():
 
     method_mu = "hist"
     method_cov = "hist"
+    method_kurt = "hist"
 
-    port.assets_stats(method_mu=method_mu, method_cov=method_cov)
+    port.assets_stats(method_mu=method_mu, method_cov=method_cov, method_kurt=method_kurt)
     port.alpha = 0.05
     port.solvers = ['CLARABEL', 'SCS', 'ECOS']
 
@@ -44,34 +146,13 @@ def test_classic_minrisk_optimization():
     rf = 0
     l = 0
 
-    rms = [
-        "MV",
-        "MAD",
-        "GMD",
-        "MSV",
-        "FLPM",
-        "SLPM",
-        "CVaR",
-        "TG",
-        "EVaR",
-        "WR",
-        "RG",
-        "CVRG",
-        "TGRG",
-        "MDD",
-        "ADD",
-        "CDaR",
-        "EDaR",
-        "UCI",
-    ]
-
     w_1 = pd.DataFrame([])
 
-    for i in rms:
+    for i in rmeasures:
         w = port.optimization(model=model, rm=i, obj=obj, rf=rf, l=l, hist=hist)
         w_1 = pd.concat([w_1, w], axis=1)
 
-    w_1.columns = rms
+    w_1.columns = rmeasures
     # w_1.to_csv("Classic_MinRisk.csv")
 
     w_2 = get_data("Classic_MinRisk.csv")
@@ -90,8 +171,9 @@ def test_classic_sharpe_optimization():
 
     method_mu = "hist"
     method_cov = "hist"
+    method_kurt = "hist"
 
-    port.assets_stats(method_mu=method_mu, method_cov=method_cov)
+    port.assets_stats(method_mu=method_mu, method_cov=method_cov, method_kurt=method_kurt)
     port.alpha = 0.05
     port.solvers = ['CLARABEL', 'SCS', 'ECOS']
 
@@ -101,34 +183,13 @@ def test_classic_sharpe_optimization():
     rf = 0
     l = 0
 
-    rms = [
-        "MV",
-        "MAD",
-        "GMD",
-        "MSV",
-        "FLPM",
-        "SLPM",
-        "CVaR",
-        "TG",
-        "EVaR",
-        "WR",
-        "RG",
-        "CVRG",
-        "TGRG",
-        "MDD",
-        "ADD",
-        "CDaR",
-        "EDaR",
-        "UCI",
-    ]
-
     w_1 = pd.DataFrame([])
 
-    for i in rms:
+    for i in rmeasures:
         w = port.optimization(model=model, rm=i, obj=obj, rf=rf, l=l, hist=hist)
         w_1 = pd.concat([w_1, w], axis=1)
 
-    w_1.columns = rms
+    w_1.columns = rmeasures
     # w_1.to_csv("Classic_Sharpe.csv")
 
     w_2 = get_data("Classic_Sharpe.csv")
@@ -147,8 +208,9 @@ def test_classic_riskparity_optimization():
 
     method_mu = "hist"
     method_cov = "hist"
+    method_kurt = "hist"
 
-    port.assets_stats(method_mu=method_mu, method_cov=method_cov)
+    port.assets_stats(method_mu=method_mu, method_cov=method_cov, method_kurt=method_kurt)
     port.alpha = 0.05
     port.solvers = ['CLARABEL', 'ECOS', 'SCS']
 
@@ -157,30 +219,15 @@ def test_classic_riskparity_optimization():
     rf = 0
     b = None
 
-    rms = [
-        "MV",
-        "MAD",
-        "GMD",
-        "MSV",
-        "FLPM",
-        "SLPM",
-        "CVaR",
-        "TG",
-        "CVRG",
-        "TGRG",
-        "EVaR",
-        "CDaR",
-        "EDaR",
-        "UCI",
-    ]
-
     w_1 = pd.DataFrame([])
 
-    for i in rms:
+    for i in rmeasuresrp:
         w = port.rp_optimization(model=model, rm=i, rf=rf, b=b, hist=hist)
+        if w is None:
+            print(i)
         w_1 = pd.concat([w_1, w], axis=1)
 
-    w_1.columns = rms
+    w_1.columns = rmeasuresrp
     # w_1.to_csv("Classic_RP.csv")
 
     w_2 = get_data("Classic_RP.csv")
@@ -253,39 +300,9 @@ def test_hc_hrp_optimization():
     max_k = 10
     leaf_order = True
 
-    rms = [
-        "vol",
-        "MV",
-        "MAD",
-        "GMD",
-        "MSV",
-        "FLPM",
-        "SLPM",
-        "VaR",
-        "CVaR",
-        "TG",
-        "EVaR",
-        "WR",
-        "RG",
-        "CVRG",
-        "TGRG",
-        "MDD",
-        "ADD",
-        "DaR",
-        "CDaR",
-        "EDaR",
-        "UCI",
-        "MDD_Rel",
-        "ADD_Rel",
-        "DaR_Rel",
-        "CDaR_Rel",
-        "EDaR_Rel",
-        "UCI_Rel",
-    ]
-
     w_1 = pd.DataFrame([])
 
-    for i in rms:
+    for i in rmeasureshc:
         w = port.optimization(
             model=model,
             codependence=codependence,
@@ -298,7 +315,8 @@ def test_hc_hrp_optimization():
 
         w_1 = pd.concat([w_1, w], axis=1)
 
-    w_1.columns = rms
+    w_1.columns = rmeasureshc
+    # w_1.to_csv("HC_HRP.csv")
 
     w_2 = get_data("HC_HRP.csv")
 
@@ -321,39 +339,9 @@ def test_hc_herc_optimization():
     max_k = 10
     leaf_order = True
 
-    rms = [
-        "vol",
-        "MV",
-        "MAD",
-        "GMD",
-        "MSV",
-        "FLPM",
-        "SLPM",
-        "VaR",
-        "CVaR",
-        "TG",
-        "EVaR",
-        "WR",
-        "RG",
-        "CVRG",
-        "TGRG",
-        "MDD",
-        "ADD",
-        "DaR",
-        "CDaR",
-        "EDaR",
-        "UCI",
-        "MDD_Rel",
-        "ADD_Rel",
-        "DaR_Rel",
-        "CDaR_Rel",
-        "EDaR_Rel",
-        "UCI_Rel",
-    ]
-
     w_1 = pd.DataFrame([])
 
-    for i in rms:
+    for i in rmeasureshc:
         w = port.optimization(
             model=model,
             codependence=codependence,
@@ -366,7 +354,8 @@ def test_hc_herc_optimization():
 
         w_1 = pd.concat([w_1, w], axis=1)
 
-    w_1.columns = rms
+    w_1.columns = rmeasureshc
+    # w_1.to_csv("HC_HERC.csv")
 
     w_2 = get_data("HC_HERC.csv")
 
@@ -384,36 +373,23 @@ def test_hc_nco_optimization():
 
     model = "NCO"
     codependence = "pearson"
-    covariance = "hist"
+    method_mu = "hist"
+    method_cov = "hist"
     obj = "MinRisk"
     rf = 0
     linkage = "ward"
     max_k = 10
     leaf_order = True
 
-    rms = [
-        "MV",
-        "MAD",
-        "MSV",
-        "FLPM",
-        "SLPM",
-        "CVaR",
-        "EVaR",
-        "WR",
-        "MDD",
-        "ADD",
-        "CDaR",
-        "EDaR",
-        "UCI",
-    ]
 
     w_1 = pd.DataFrame([])
 
-    for i in rms:
+    for i in rmeasures:
         w = port.optimization(
             model=model,
             codependence=codependence,
-            covariance=covariance,
+            method_mu=method_mu,
+            method_cov=method_cov,
             obj=obj,
             rm=i,
             rf=rf,
@@ -424,7 +400,8 @@ def test_hc_nco_optimization():
 
         w_1 = pd.concat([w_1, w], axis=1)
 
-    w_1.columns = rms
+    w_1.columns = rmeasures
+    # w_1.to_csv("HC_NCO.csv")
 
     w_2 = get_data("HC_NCO.csv")
 

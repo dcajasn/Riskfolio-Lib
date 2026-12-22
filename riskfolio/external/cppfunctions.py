@@ -20,12 +20,11 @@ __all__ = [
     "semi_coskewness_matrix",
     "cokurtosis_matrix",
     "semi_cokurtosis_matrix",
-    "d_corr",
-    "d_corr_matrix",
     "residuals_coskewness_fm",
     "residuals_cokurtosis_fm",
 ]
 
+ArrayLike = np.ndarray | pd.DataFrame
 
 def duplication_matrix(n: int, diag: bool = True):
     r"""
@@ -35,6 +34,8 @@ def duplication_matrix(n: int, diag: bool = True):
     ----------
     n : int
         Number of assets.
+    diag : bool, optional
+        Whether to include the diagonal elements. The default is True.
 
     Returns
     -------
@@ -52,11 +53,13 @@ def duplication_elimination_matrix(n: int, diag: bool = True):
     ----------
     n : int
         Number of assets.
+    diag : bool, optional
+        Whether to include the diagonal elements. The default is True.
 
     Returns
     -------
     L: np.ndarray
-        Duplication matrix
+        Duplication elimination matrix
     """
     return cpp_duplication_elimination_matrix(n, diag)
 
@@ -69,6 +72,8 @@ def duplication_summation_matrix(n: int, diag: bool = True):
     ----------
     n : int
         Number of assets.
+    diag : bool, optional
+        Whether to include the diagonal elements. The default is True.
 
     Returns
     -------
@@ -86,30 +91,29 @@ def commutation_matrix(T: int, n: int):
     ----------
     T : int
         Number of rows.
-
     n : int
         Number of columns.
 
     Returns
     -------
-    K: np.ndarray
+    K: ndarray
         Duplication summation matrix.
     """
     return cpp_commutation_matrix(T, n)
 
 
 def covariance_matrix(
-    Y: np.ndarray | pd.DataFrame, P: np.ndarray | pd.DataFrame = None
-):
+    Y: ArrayLike,
+    P: ArrayLike | None = None,
+    ):
     r"""
     Calculates covariance matrix as shown in :cite:`d-Cajas4` and with probabilities
 
     Parameters
     ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-
-    P : ndarray or dataframe, optional
+    Y : ndarray or DataFrame
+        Returns series of shape n_sample x n_assets.
+    P : ndarray or DataFrame, optional
         Probability vector of shape n_samples x 1. If None, it is assumed
         that all observations have the same probability of 1/n_samples.
 
@@ -121,7 +125,6 @@ def covariance_matrix(
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     flag = False
     if isinstance(Y, pd.DataFrame):
@@ -142,17 +145,17 @@ def covariance_matrix(
 
 
 def semi_covariance_matrix(
-    Y: np.ndarray | pd.DataFrame, P: np.ndarray | pd.DataFrame = None
+    Y: ArrayLike,
+    P: ArrayLike | None = None,
 ):
     r"""
     Calculates lower semi covariance matrix as shown in :cite:`d-Cajas4` and with probabilities
 
     Parameters
     ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-
-    P : ndarray or dataframe, optional
+    Y : ndarray or DataFrame
+        Returns series of shape n_sample x n_assets.
+    P : ndarray or DataFrame, optional
         Probability vector of shape n_samples x 1. If None, it is assumed
         that all observations have the same probability of 1/n_samples.
 
@@ -164,7 +167,6 @@ def semi_covariance_matrix(
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     flag = False
     if isinstance(Y, pd.DataFrame):
@@ -187,17 +189,17 @@ def semi_covariance_matrix(
 
 
 def coskewness_matrix(
-    Y: np.ndarray | pd.DataFrame, P: np.ndarray | pd.DataFrame = None
-):
+    Y: ArrayLike,
+    P: ArrayLike | None = None,
+    ):
     r"""
     Calculates coskewness rectangular matrix as shown in :cite:`d-Cajas4` and with probabilities
 
     Parameters
     ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-
-    P : ndarray or dataframe, optional
+    Y : ndarray or DataFrame
+        Returns series of shape n_sample x n_assets.
+    P : ndarray or DataFrame, optional
         Probability vector of shape n_samples x 1. If None, it is assumed
         that all observations have the same probability of 1/n_samples.
 
@@ -209,7 +211,6 @@ def coskewness_matrix(
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     flag = False
     if isinstance(Y, pd.DataFrame):
@@ -232,17 +233,17 @@ def coskewness_matrix(
 
 
 def semi_coskewness_matrix(
-    Y: np.ndarray | pd.DataFrame, P: np.ndarray | pd.DataFrame = None
-):
+    Y: ArrayLike,
+    P: ArrayLike | None = None,
+    ):
     r"""
     Calculates lower semi coskewness rectangular matrix as shown in :cite:`d-Cajas4` and with probabilities.
 
     Parameters
     ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_samples x n_features.
-
-    P : ndarray or dataframe, optional
+    Y : ndarray or DataFrame
+        Returns series of shape n_samples x n_assets.
+    P : ndarray or DataFrame, optional
         Probability vector of shape n_samples x 1. If None, it is assumed
         that all observations have the same probability of 1/n_samples.
 
@@ -254,7 +255,6 @@ def semi_coskewness_matrix(
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     flag = False
     if isinstance(Y, pd.DataFrame):
@@ -277,17 +277,17 @@ def semi_coskewness_matrix(
 
 
 def cokurtosis_matrix(
-    Y: np.ndarray | pd.DataFrame, P: np.ndarray | pd.DataFrame = None
-):
+    Y: ArrayLike,
+    P: ArrayLike | None = None,
+    ):
     r"""
     Calculates cokurtosis square matrix as shown in :cite:`d-Cajas4` and with probabilities
 
     Parameters
     ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_samples x n_features.
-
-    P : ndarray or dataframe, optional
+    Y : ndarray or DataFrame
+        Returns series of shape n_samples x n_assets.
+    P : ndarray or DataFrame, optional
         Probability vector of shape n_samples x 1. If None, it is assumed
         that all observations have the same probability of 1/n_samples.
 
@@ -299,7 +299,6 @@ def cokurtosis_matrix(
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     flag = False
     if isinstance(Y, pd.DataFrame):
@@ -322,17 +321,17 @@ def cokurtosis_matrix(
 
 
 def semi_cokurtosis_matrix(
-    Y: np.ndarray | pd.DataFrame, P: np.ndarray | pd.DataFrame = None
-):
+    Y: ArrayLike,
+    P: ArrayLike | None = None,
+    ):
     r"""
     Calculates lower semi cokurtosis square matrix as shown in :cite:`d-Cajas4` and with probabilities
 
     Parameters
     ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-
-    P : ndarray or dataframe, optional
+    Y : ndarray or DataFrame
+        Returns series of shape n_sample x n_assets.
+    P : ndarray or DataFrame, optional
         Probability vector of shape n_samples x 1. If None, it is assumed
         that all observations have the same probability of 1/n_samples.
 
@@ -344,7 +343,6 @@ def semi_cokurtosis_matrix(
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     flag = False
     if isinstance(Y, pd.DataFrame):
@@ -366,70 +364,20 @@ def semi_cokurtosis_matrix(
     return s_S4
 
 
-def d_corr(X: np.ndarray, Y: np.ndarray):
-    r"""
-    Calculates the distance correlation of X and Y.
-
-    Parameters
-    ----------
-    X : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-    Y : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-
-    Returns
-    -------
-    value : float
-        Distance correlation.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-    """
-    X_ = np.array(X, ndmin=2)
-    Y_ = np.array(Y, ndmin=2)
-    value = cpp_dcorr(X_, Y_)
-
-    return value
-
-
-def d_corr_matrix(Y: np.ndarray):
-    r"""
-    Calculates the distance correlation matrix of matrix of variables Y.
-
-    Parameters
-    ----------
-    Y : ndarray or dataframe
-        Returns series of shape n_sample x n_features.
-
-    Returns
-    -------
-    value : float
-        Distance correlation.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
-    """
-    Y_ = np.array(Y, ndmin=2)
-    value = cpp_dcorr_matrix(Y_)
-
-    return value
-
-
-def residuals_coskewness_fm(residuals: np.ndarray):
+def residuals_coskewness_fm(
+    residuals: ArrayLike,
+    ):
     r"""
     Calculates the coskewness tensor of residuals of a risk factors model.
 
     Parameters
     ----------
-    residuals : ndarray or dataframe
+    residuals : ndarray or DataFrame
         Ndarray or DataFrame of residuals of the risk factors model of shape n_samples x 1.
 
     Returns
     -------
-    value : float
+    value : ndarray
         Coskewness tensor of residuals of a risk factors model.
 
     Raises
@@ -444,30 +392,31 @@ def residuals_coskewness_fm(residuals: np.ndarray):
     return value
 
 
-def residuals_cokurtosis_fm(B: np.ndarray, S_f: np.ndarray, residuals: np.ndarray):
+def residuals_cokurtosis_fm(
+    B: ArrayLike,
+    S_f: ArrayLike,
+    residuals: ArrayLike,
+    ):
     r"""
     Calculates the cokurtosis square matrix of residuals of a risk factors model.
 
     Parameters
     ----------
-    B : ndarray or dataframe
+    B : ndarray or DataFrame
         The loadings matrix.
-
-    S_f : ndarray or dataframe
+    S_f : ndarray or DataFrame
         Covariance matrix of the risk factors.
-
-    residuals : ndarray or dataframe
+    residuals : ndarray or DataFrame
         Ndarray or DataFrame of residuals of the risk factors model of shape n_samples x 1.
 
     Returns
     -------
-    value : float
+    value : ndarray
         Cokurtosis square matrix of residuals of a risk factors model.
 
     Raises
     ------
         ValueError when the value cannot be calculated.
-
     """
     B_ = np.array(B, ndmin=2)
     S_f_ = np.array(S_f, ndmin=2)

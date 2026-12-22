@@ -197,6 +197,7 @@ Course Content
       #. *Conditional Value at Risk (CVaR)*
       #. *Maximum Loss or Minimax*
       #. *Range*
+      #. *Expectile of Losses*
       #. *Conditional Drawdown at Risk (CDaR)*
       #. *Maximum Drawdown*
       #. *Linear Inequalities Constraints*

@@ -13,8 +13,11 @@ __all__ = [
     "gerber_cov_stat2",
 ]
 
+ArrayLike = np.ndarray | pd.DataFrame
 
-def gerber_cov_stat0(X, threshold=0.5):
+def gerber_cov_stat0(
+    X: ArrayLike,
+    threshold: float = 0.5):
     r"""
     Compute Gerber covariance Statistics 0 or original Gerber statistics
     :cite:`d-Gerber2021`, not always PSD, however this function fixes the
@@ -23,22 +26,18 @@ def gerber_cov_stat0(X, threshold=0.5):
 
     Parameters
     ----------
-    X : DataFrame of shape (n_samples, n_assets), optional
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets), optional
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
 
     threshold : float
-        Threshold is between 0 and 1.
+        Threshold value for the Gerber correlation calculation. It must be between 0 and 1.
 
     Returns
     -------
-    value : bool
+    value : ndarray
         Gerber covariance matrix of shape (n_features, n_features), where
         n_features is the number of features.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
     # Threshold shall between 0 and 1
@@ -53,37 +52,45 @@ def gerber_cov_stat0(X, threshold=0.5):
         X1 = X.copy()
 
     n, p = X1.shape
-    sd_vec = X1.std(axis=0).reshape((p, 1))
-    cov = np.zeros((p, p))  # Store correlation matrix
-    corr = np.zeros((p, p))  # Store correlation matrix
 
-    for i in range(p):
-        for j in range(i + 1):
-            neg = 0
-            pos = 0
-            for k in range(n):
-                if (
-                    (X1[k, i] >= threshold * sd_vec[i])
-                    and (X1[k, j] >= threshold * sd_vec[j])
-                ) or (
-                    (X1[k, i] <= -threshold * sd_vec[i])
-                    and (X1[k, j] <= -threshold * sd_vec[j])
-                ):
-                    pos += 1
-                elif (
-                    (X1[k, i] >= threshold * sd_vec[i])
-                    and (X1[k, j] <= -threshold * sd_vec[j])
-                ) or (
-                    (X1[k, i] <= -threshold * sd_vec[i])
-                    and (X1[k, j] >= threshold * sd_vec[j])
-                ):
-                    neg += 1
+    # Sample standard deviations (ddof=1)
+    sd_vec = X1.std(axis=0, ddof=1)
 
-            # Compute Gerber correlation matrix
-            corr[i, j] = (pos - neg) / (pos + neg)
-            corr[j, i] = corr[i, j]
+    # Threshold vector
+    threshold_vec = threshold * sd_vec
 
+    # U: positive observations
+    # D: negative observations
+    U = X1 >= threshold_vec
+    D = X1 <= -threshold_vec
+
+    # S = U - D
+    S = U.astype(np.float64)
+    S -= D.astype(np.float64)
+
+    # A = U + D (active observations)
+    A = U.astype(np.float64)
+    A += D.astype(np.float64)
+
+    # Numerator: N_CONC - N_DISC
+    numerator = S.T @ S
+
+    # Number of active observations per asset
+    active_count = A.sum(axis=0)
+
+    # Number of jointly active observations
+    active_overlap = A.T @ A
+
+    # Denominator: n - nn
+    denominator = (active_count[:, None] + active_count[None, :] - active_overlap)
+
+    # Gerber correlation
+    corr = np.full((p, p), np.nan, dtype=np.float64)
+    np.divide(numerator, denominator, out=corr, where=denominator > 0)
+
+    # Gerber covariance
     cov = corr * np.outer(sd_vec, sd_vec)
+    
     if af.is_pos_def(cov) == False:
         cov = af.cov_fix(cov, method="clipped")
 
@@ -93,14 +100,17 @@ def gerber_cov_stat0(X, threshold=0.5):
     return cov
 
 
-def gerber_cov_stat1(X, threshold=0.5):
+def gerber_cov_stat1(
+    X: ArrayLike,
+    threshold: float = 0.5
+    ):
     r"""
     Compute Gerber covariance Statistics 1 :cite:`d-Gerber2021`.
 
     Parameters
     ----------
-    X : DataFrame of shape (n_samples, n_assets), optional
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets), optional
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
 
     threshold : float
@@ -111,10 +121,6 @@ def gerber_cov_stat1(X, threshold=0.5):
     value : bool
         Gerber covariance matrix of shape (n_features, n_features), where
         n_features is the number of features.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     """
     # Threshold shall between 0 and 1
@@ -129,41 +135,43 @@ def gerber_cov_stat1(X, threshold=0.5):
         X1 = X.copy()
 
     n, p = X1.shape
-    sd_vec = X1.std(axis=0).reshape((p, 1))
-    corr = np.zeros((p, p))  # Store correlation matrix
 
-    for i in range(p):
-        for j in range(i + 1):
-            neg = 0
-            pos = 0
-            nn = 0
-            for k in range(n):
-                if (
-                    (X1[k, i] >= threshold * sd_vec[i])
-                    and (X1[k, j] >= threshold * sd_vec[j])
-                ) or (
-                    (X1[k, i] <= -threshold * sd_vec[i])
-                    and (X1[k, j] <= -threshold * sd_vec[j])
-                ):
-                    pos += 1
-                elif (
-                    (X1[k, i] >= threshold * sd_vec[i])
-                    and (X1[k, j] <= -threshold * sd_vec[j])
-                ) or (
-                    (X1[k, i] <= -threshold * sd_vec[i])
-                    and (X1[k, j] >= threshold * sd_vec[j])
-                ):
-                    neg += 1
-                elif (
-                    abs(X1[k, i]) < threshold * sd_vec[i]
-                    and abs(X1[k, j]) < threshold * sd_vec[j]
-                ):
-                    nn += 1
+    # Sample standard deviations (ddof=1)
+    sd_vec = X1.std(axis=0, ddof=1)
 
-            # Compute Gerber correlation matrix
-            corr[i, j] = (pos - neg) / (n - nn)
-            corr[j, i] = corr[i, j]
+    # Threshold vector
+    threshold_vec = threshold * sd_vec
 
+    # U: positive observations
+    # D: negative observations
+    U = X1 >= threshold_vec
+    D = X1 <= -threshold_vec
+
+    # S = U - D
+    S = U.astype(np.float64)
+    S -= D.astype(np.float64)
+
+    # A = U + D (active observations)
+    A = U.astype(np.float64)
+    A += D.astype(np.float64)
+
+    # Numerator: N_CONC - N_DISC
+    numerator = S.T @ S
+
+    # Number of active observations per asset
+    active_count = A.sum(axis=0)
+
+    # Number of jointly active observations
+    active_overlap = A.T @ A
+
+    # Denominator: n - nn
+    denominator = (active_count[:, None] + active_count[None, :] - active_overlap)
+
+    # Gerber correlation
+    corr = np.full((p, p), np.nan, dtype=np.float64)
+    np.divide(numerator, denominator, out=corr, where=denominator > 0)
+
+    # Gerber covariance
     cov = corr * np.outer(sd_vec, sd_vec)
 
     if flag:
@@ -172,14 +180,17 @@ def gerber_cov_stat1(X, threshold=0.5):
     return cov
 
 
-def gerber_cov_stat2(X, threshold=0.5):
+def gerber_cov_stat2(
+    X: ArrayLike,
+    threshold: float = 0.5
+    ):
     r"""
     Compute Gerber covariance Statistics 2 :cite:`d-Gerber2021`.
 
     Parameters
     ----------
-    X : : DataFrame of shape (n_samples, n_assets), optional
-        Assets returns DataFrame, where n_samples is the number of
+    X : array_like of shape (n_samples, n_assets), optional
+        Assets returns matrix, where n_samples is the number of
         observations and n_assets is the number of assets.
 
     threshold : float
@@ -191,10 +202,6 @@ def gerber_cov_stat2(X, threshold=0.5):
         Gerber covariance mtrix of shape (n_features, n_features), where
         n_features is the number of features.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     """
     # Threshold shall between 0 and 1
     assert 1 > threshold > 0
@@ -208,27 +215,28 @@ def gerber_cov_stat2(X, threshold=0.5):
         X1 = X.copy()
 
     n, p = X1.shape
-    sd_vec = X1.std(axis=0).reshape((p, 1))
-    U = np.copy(X1)
-    D = np.copy(X1)
+    
+    # Sample standard deviations (ddof=1)
+    sd_vec = X1.std(axis=0, ddof=1)
 
-    # Update U and D matrix
-    for i in range(p):
-        U[:, i] = U[:, i] >= sd_vec[i] * threshold
-        D[:, i] = D[:, i] <= -sd_vec[i] * threshold
+    # Thresholds
+    threshold_vec = threshold * sd_vec
 
-    # Update concordant matrix
-    N_CONC = U.transpose() @ U + D.transpose() @ D
+    # Construct S = U - D
+    S = (X1 >= threshold_vec).astype(np.float64) - (X1 <= -threshold_vec).astype(np.float64)
 
-    # Update discordant matrix
-    N_DISC = U.transpose() @ D + D.transpose() @ U
-    H = N_CONC - N_DISC
-    h = np.sqrt(H.diagonal())
-    h = h.reshape((p, 1))
+    # Single matrix multiplication
+    H = S.astype(np.float64).T @ S.astype(np.float64)
 
-    corr = H / (h @ h.transpose())
+    # Normalization
+    h = np.sqrt(np.diag(H))
 
-    cov = corr * np.outer(sd_vec, sd_vec)
+    # Avoid division by zero
+    scale = np.zeros(p, dtype=np.float64)
+    np.divide(sd_vec, h, out=scale, where=h > 0)
+
+    # Covariance matrix directly
+    cov = H * np.outer(scale, scale)
 
     if flag:
         cov = pd.DataFrame(cov, index=cols, columns=cols)

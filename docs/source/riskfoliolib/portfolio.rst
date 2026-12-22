@@ -132,6 +132,7 @@ where:
 - p-th Root Even Semi Moment of Order 2p :cite:`a-Cajas15`.
 - First Lower Partial Moment (Omega Ratio) :cite:`a-Mansini1`.
 - Second Lower Partial Moment (Sortino Ratio) :cite:`a-Mansini1`.
+- Expectile :cite:`a-Jakobsons2016`.
 - Conditional Value at Risk :cite:`a-Rockafellar`.
 - Tail Gini :cite:`a-Ogryczak2002`, :cite:`a-Cajas3`, :cite:`a-Cajas12`.
 - Entropic Value at Risk :cite:`a-Ahmadi2012`, :cite:`a-Ahmadi2017`, :cite:`a-Cajas1`.
@@ -139,6 +140,7 @@ where:
 - Worst Realization (Minimax) :cite:`a-Mansini2`.
 - Average Drawdown of uncompounded cumulative returns :cite:`a-Uryasev1`.
 - Ulcer Index of uncompounded cumulative returns :cite:`a-martin1989`.
+- Expectile of Drawdowns :cite:`a-Jakobsons2016`.
 - Conditional Drawdown at Risk of uncompounded cumulative returns :cite:`a-Uryasev1`.
 - Entropic Drawdown at Risk of uncompounded cumulative returns :cite:`a-Cajas1`.
 - Relativistic Drawdown at Risk of uncompounded cumulative returns :cite:`a-Cajas5`.
@@ -195,11 +197,13 @@ measures are:
 - Square Root Semi Kurtosis :cite:`a-Cajas4`, :cite:`a-Cajas7`.
 - First Lower Partial Moment (Omega Ratio) :cite:`a-Mansini1`.
 - Second Lower Partial Moment (Sortino Ratio) :cite:`a-Mansini1`.
+- Expectile :cite:`a-Jakobsons2016`.
 - Conditional Value at Risk :cite:`a-Rockafellar`.
 - Tail Gini :cite:`a-Ogryczak2002`, :cite:`a-Cajas3`, :cite:`a-Cajas12`.
 - Entropic Value at Risk :cite:`a-Ahmadi2012`, :cite:`a-Ahmadi2017`, :cite:`a-Cajas1`.
 - Relativistic Value at Risk :cite:`a-Cajas5`.
 - Ulcer Index of uncompounded cumulative returns :cite:`a-martin1989`.
+- Expectile of Drawdowns :cite:`a-Jakobsons2016`.
 - Conditional Drawdown at Risk of uncompounded cumulative returns :cite:`a-Uryasev1`.
 - Entropic Drawdown at Risk of uncompounded cumulative returns :cite:`a-Cajas1`.
 - Relativistic Drawdown at Risk of uncompounded cumulative returns :cite:`a-Cajas5`.

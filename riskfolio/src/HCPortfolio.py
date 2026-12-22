@@ -19,6 +19,49 @@ __all__ = [
     "HCPortfolio",
 ]
 
+rmeasures = [
+    'equal',
+    'vol',
+    'MV',
+    'KT',
+    'EM',
+    'MAD',
+    'GMD',
+    'MSV',
+    'SKT',
+    'ESM',
+    'FLPM',
+    'SLPM',
+    'EXPT',
+    'VaR',
+    'CVaR',
+    'TG',
+    'EVaR',
+    'RLVaR',
+    'WR',
+    'VRG',
+    'CVRG',
+    'TGRG',
+    'EVRG',
+    'RVRG',
+    'RG',
+    'MDD',
+    'ADD',
+    'EDD',
+    'DaR',
+    'CDaR',
+    'EDaR',
+    'RLDaR',
+    'UCI',
+    'MDD_Rel',
+    'ADD_Rel',
+    'EDD_Rel',
+    'DaR_Rel',
+    'CDaR_Rel',
+    'EDaR_Rel',
+    'RLDaR_Rel',
+    'UCI_Rel',
+]
 
 class HCPortfolio(object):
     r"""
@@ -42,6 +85,8 @@ class HCPortfolio(object):
     b_sim : float, optional
         Number of CVaRs used to approximate Tail Gini of gains. If None it duplicates a_sim value.
         The default is None.
+    tau : float, optional
+        Significance level of EXPT and EDD. The default is 0.05.
     kappa : float, optional
         Deformation parameter of RLVaR and RLDaR for losses, must be between 0 and 1.
         The default is 0.3.
@@ -71,6 +116,7 @@ class HCPortfolio(object):
         a_sim=100,
         beta=None,
         b_sim=None,
+        tau=0.05,
         kappa=0.30,
         kappa_g=None,
         p_em=2,
@@ -85,6 +131,7 @@ class HCPortfolio(object):
         self.a_sim = a_sim
         self.beta = beta
         self.b_sim = b_sim
+        self.tau = tau
         self.kappa = kappa
         self.kappa_g = kappa_g
         self.p_em = p_em
@@ -121,16 +168,70 @@ class HCPortfolio(object):
             return None
 
     @property
+    def alpha(self):
+        return self._alpha
+
+    @alpha.setter
+    def alpha(self, value):
+        if value is not None and not isinstance(value, float):
+            raise TypeError("alpha must be a float between 0 and 1")
+        elif isinstance(value, float):
+            if not 1e-8 <= value <= 1 - 1e-8:
+                raise ValueError("alpha must be a float between 0 and 1")
+            else:
+                self._alpha = value
+        elif value is None:
+            self._alpha = 0.05
+        else:
+            raise ValueError("alpha must be a float between 0 and 1")
+
+    @property
+    def beta(self):
+        return self._beta
+
+    @beta.setter
+    def beta(self, value):
+        if value is not None and not isinstance(value, float):
+            raise TypeError("beta must be None or a float between 0 and 1")
+        elif isinstance(value, float):
+            if not not 1e-8 <= value <= 1 - 1e-8:
+                raise ValueError("beta must be None or a float between 0 and 1")
+            else:
+                self._beta = value
+        elif value is None:
+            self._beta = None
+        else:
+            raise ValueError("beta must be None or a float between 0 and 1")
+
+    @property
+    def tau(self):
+        return self._tau
+
+    @tau.setter
+    def tau(self, value):
+        if value is not None and not isinstance(value, float):
+            raise TypeError("tau must be None or a float between 0 and 0.5")
+        elif isinstance(value, float):
+            if not 1e-8 <= value <= 0.5:
+                raise ValueError("tau must be None or a float between 0 and 0.5")
+            else:
+                self._tau = value
+        elif value is None:
+            self._tau = 0.05
+        else:
+            raise ValueError("tau must be None or a float between 0 and 0.5")
+
+    @property
     def kappa(self):
         return self._kappa
 
     @kappa.setter
     def kappa(self, value):
         if value is not None and not isinstance(value, float):
-            raise TypeError("kappa_g must be None or a float.")
+            raise TypeError("kappa must be a float between 0.0001 and 0.9999")
         elif isinstance(value, float):
-            if value > 0.9999 or value < 0.0001:
-                raise ValueError("kappa_g must be between 0.0001 and 0.9999.")
+            if not 0.0001 <= value <= 0.9999:
+                raise ValueError("kappa must be a float between 0.0001 and 0.9999")
             else:
                 self._kappa = value
         elif value is None:
@@ -145,10 +246,10 @@ class HCPortfolio(object):
     @kappa_g.setter
     def kappa_g(self, value):
         if value is not None and not isinstance(value, float):
-            raise TypeError("kappa_g must be None or a float.")
+            raise TypeError("kappa_g must be None or a float")
         elif isinstance(value, float):
-            if value > 0.9999 or value < 0.0001:
-                raise ValueError("kappa_g must be between 0.0001 and 0.9999.")
+            if not 0.0001 <= value <= 0.9999:
+                raise ValueError("kappa_g must be a float between 0.0001 and 0.9999")
             else:
                 self._kappa_g = value
         elif value is None:
@@ -432,75 +533,78 @@ class HCPortfolio(object):
                 left_returns = self.returns.iloc[:, left_cluster]
                 left_weights = self._naive_risk(left_returns, left_cov, rm=rm, rf=rf)
 
-                if rm == "vol":
-                    left_risk = rk.Sharpe_Risk(
-                        returns=left_returns,
-                        w=left_weights,
-                        cov=left_cov,
-                        rm="MV",
-                        rf=rf,
-                        alpha=self.alpha,
-                        a_sim=self.a_sim,
-                        beta=self.beta,
-                        b_sim=self.b_sim,
-                        kappa=self.kappa,
-                        solver=self.solver_rl,
-                    )
+                if rm == "equal":
+                    alpha_1 = 0.5
                 else:
-                    left_risk = rk.Sharpe_Risk(
-                        returns=left_returns,
-                        w=left_weights,
-                        cov=left_cov,
-                        rm=rm,
-                        rf=rf,
-                        alpha=self.alpha,
-                        a_sim=self.a_sim,
-                        beta=self.beta,
-                        b_sim=self.b_sim,
-                        kappa=self.kappa,
-                        solver=self.solver_rl,
-                    )
-                    if rm == "MV":
-                        left_risk = np.power(left_risk, 2)
+                    if rm == "vol":
+                        left_risk = rk.Sharpe_Risk(
+                            returns=left_returns,
+                            w=left_weights,
+                            cov=left_cov,
+                            rm="MV",
+                            rf=rf,
+                            alpha=self.alpha,
+                            a_sim=self.a_sim,
+                            beta=self.beta,
+                            b_sim=self.b_sim,
+                            kappa=self.kappa,
+                            solver=self.solver_rl,
+                        )
+                    else:
+                        left_risk = rk.Sharpe_Risk(
+                            returns=left_returns,
+                            w=left_weights,
+                            cov=left_cov,
+                            rm=rm,
+                            rf=rf,
+                            alpha=self.alpha,
+                            a_sim=self.a_sim,
+                            beta=self.beta,
+                            b_sim=self.b_sim,
+                            kappa=self.kappa,
+                            solver=self.solver_rl,
+                        )
+                        if rm == "MV":
+                            left_risk = np.power(left_risk, 2)
 
-                # Right cluster
-                right_cov = self.cov.iloc[right_cluster, right_cluster]
-                right_returns = self.returns.iloc[:, right_cluster]
-                right_weights = self._naive_risk(right_returns, right_cov, rm=rm, rf=rf)
+                    # Right cluster
+                    right_cov = self.cov.iloc[right_cluster, right_cluster]
+                    right_returns = self.returns.iloc[:, right_cluster]
+                    right_weights = self._naive_risk(right_returns, right_cov, rm=rm, rf=rf)
 
-                if rm == "vol":
-                    right_risk = rk.Sharpe_Risk(
-                        returns=right_returns,
-                        w=right_weights,
-                        cov=right_cov,
-                        rm="MV",
-                        rf=rf,
-                        alpha=self.alpha,
-                        a_sim=self.a_sim,
-                        beta=self.beta,
-                        b_sim=self.b_sim,
-                        kappa=self.kappa,
-                        solver=self.solver_rl,
-                    )
-                else:
-                    right_risk = rk.Sharpe_Risk(
-                        returns=right_returns,
-                        w=right_weights,
-                        cov=right_cov,
-                        rm=rm,
-                        rf=rf,
-                        alpha=self.alpha,
-                        a_sim=self.a_sim,
-                        beta=self.beta,
-                        b_sim=self.b_sim,
-                        kappa=self.kappa,
-                        solver=self.solver_rl,
-                    )
-                    if rm == "MV":
-                        right_risk = np.power(right_risk, 2)
+                    if rm == "vol":
+                        right_risk = rk.Sharpe_Risk(
+                            returns=right_returns,
+                            w=right_weights,
+                            cov=right_cov,
+                            rm="MV",
+                            rf=rf,
+                            alpha=self.alpha,
+                            a_sim=self.a_sim,
+                            beta=self.beta,
+                            b_sim=self.b_sim,
+                            kappa=self.kappa,
+                            solver=self.solver_rl,
+                        )
+                    else:
+                        right_risk = rk.Sharpe_Risk(
+                            returns=right_returns,
+                            w=right_weights,
+                            cov=right_cov,
+                            rm=rm,
+                            rf=rf,
+                            alpha=self.alpha,
+                            a_sim=self.a_sim,
+                            beta=self.beta,
+                            b_sim=self.b_sim,
+                            kappa=self.kappa,
+                            solver=self.solver_rl,
+                        )
+                        if rm == "MV":
+                            right_risk = np.power(right_risk, 2)
 
-                # Allocate weight to clusters
-                alpha_1 = 1 - left_risk / (left_risk + right_risk)
+                    # Allocate weight to clusters
+                    alpha_1 = 1 - left_risk / (left_risk + right_risk)
 
                 weights.iloc[left_cluster] *= alpha_1  # weight 1
                 weights.iloc[right_cluster] *= 1 - alpha_1  # weight 2
@@ -545,7 +649,6 @@ class HCPortfolio(object):
                 # Allocate weight to clusters
                 if rm == "equal":
                     alpha_1 = 0.5
-
                 else:
                     for j in clusters.keys():
                         if set(clusters[j]).issubset(left_set):
@@ -638,8 +741,8 @@ class HCPortfolio(object):
 
                     alpha_1 = 1 - left_risk / (left_risk + right_risk)
 
-                    weights.iloc[left] *= alpha_1  # weight 1
-                    weights.iloc[right] *= 1 - alpha_1  # weight 2
+                weights.iloc[left] *= alpha_1  # weight 1
+                weights.iloc[right] *= 1 - alpha_1  # weight 2
 
         # Get constituents of k clusters
         clustered_assets = pd.Series(
@@ -821,35 +924,40 @@ class HCPortfolio(object):
             - 'KT': Square Root Kurtosis.
             - 'EM': p_em Root of Even Moment of Order 2 * p_em.
             - 'MAD': Mean Absolute Deviation.
+            - 'GMD': Gini Mean Difference.
             - 'MSV': Semi Standard Deviation.
             - 'SKT': Square Root Semi Kurtosis.
             - 'ESM': p_esm Root of Even Semi Moment of Order 2 * p_esm.
             - 'FLPM': First Lower Partial Moment (Omega Ratio).
             - 'SLPM': Second Lower Partial Moment (Sortino Ratio).
+            - 'EXPT': Expectile.
             - 'VaR': Value at Risk.
             - 'CVaR': Conditional Value at Risk.
             - 'TG': Tail Gini.
             - 'EVaR': Entropic Value at Risk.
-            - 'RLVaR': Relativistic Value at Risk. I recommend only use this function with MOSEK solver.
+            - 'RLVaR': Relativistic Value at Risk. It is recommended to use this function with MOSEK solver.
             - 'WR': Worst Realization (Minimax).
-            - 'VRG' VaR range of returns.
+            - 'VRG': VaR range of returns.
             - 'CVRG': CVaR range of returns.
             - 'TGRG': Tail Gini range of returns.
             - 'EVRG': EVaR range of returns.
-            - 'RVRG': RLVaR range of returns. I recommend only use this function with MOSEK solver.
+            - 'RVRG': RLVaR range of returns. It is recommended to use this function with MOSEK solver.
+            - 'RG': Range of returns.
             - 'MDD': Maximum Drawdown of uncompounded cumulative returns (Calmar Ratio).
             - 'ADD': Average Drawdown of uncompounded cumulative returns.
+            - 'EDD': Expectile of Drawdowns of uncompounded cumulative returns.
             - 'DaR': Drawdown at Risk of uncompounded cumulative returns.
             - 'CDaR': Conditional Drawdown at Risk of uncompounded cumulative returns.
             - 'EDaR': Entropic Drawdown at Risk of uncompounded cumulative returns.
-            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. I recommend only use this function with MOSEK solver.
+            - 'RLDaR': Relativistic Drawdown at Risk of uncompounded cumulative returns. It is recommended to use this function with MOSEK solver.
             - 'UCI': Ulcer Index of uncompounded cumulative returns.
             - 'MDD_Rel': Maximum Drawdown of compounded cumulative returns (Calmar Ratio).
             - 'ADD_Rel': Average Drawdown of compounded cumulative returns.
+            - 'EDD_Rel': Expectile of Drawdowns of compounded cumulative returns.
             - 'DaR_Rel': Drawdown at Risk of compounded cumulative returns.
             - 'CDaR_Rel': Conditional Drawdown at Risk of compounded cumulative returns.
             - 'EDaR_Rel': Entropic Drawdown at Risk of compounded cumulative returns.
-            - 'RLDaR_Rel': Relativistic Drawdown at Risk of compounded cumulative returns. I recommend only use this function with MOSEK solver.
+            - 'RLDaR_Rel': Relativistic Drawdown at Risk of compounded cumulative returns. It is recommended to use this function with MOSEK solver.
             - 'UCI_Rel': Ulcer Index of compounded cumulative returns.
 
         rf : float, optional
@@ -955,6 +1063,13 @@ class HCPortfolio(object):
         riskfolio.src.ParamsEstimation.covar_matrix
         """
 
+        if model not in ['HRP', 'HERC', 'HERC2', 'NCO']:
+            raise ValueError("Parameter model does not support the value '" + model + "'")
+        if rm not in rmeasures:
+            raise ValueError("Parameter rm does not support the value '" + rm + "'")
+        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'ERC']:
+            raise ValueError("Parameter obj does not support the value '" + obj + "'")
+
         # Covariance matrix
         if method_cov == "custom_cov":
             if isinstance(custom_cov, pd.DataFrame) is True:
@@ -1022,6 +1137,8 @@ class HCPortfolio(object):
             )
         elif self.codependence in {"custom_cov"}:
             self.codep = af.cov2corr(custom_cov).astype(float)
+        else:
+            raise ValueError("Parameter codependence does not support the value '" + codependence + "'")
 
         # Step-1: Tree clustering
         self.clustering, self.k = self._hierarchical_clustering(
@@ -1104,6 +1221,7 @@ class HCPortfolio(object):
         if (upper_bound < weights).any().item() or (lower_bound > weights).any().item():
             max_iter = 100
             j = 0
+            delta = np.inf
             while (
                 (upper_bound < weights).any().item()
                 or (lower_bound > weights).any().item()
@@ -1111,18 +1229,19 @@ class HCPortfolio(object):
                 weights_original = weights.copy()
                 weights = np.maximum(np.minimum(weights, upper_bound), lower_bound)
                 tickers_mod = weights[
-                    (weights < upper_bound) & (weights > lower_bound)
+                    (weights <= upper_bound) & (weights >= lower_bound)
                 ].index.tolist()
 
                 weights_add = np.maximum(weights_original - upper_bound, 0).sum()
                 weights_sub = np.minimum(weights_original - lower_bound, 0).sum()
                 delta = weights_add + weights_sub
 
-                if delta != 0:
+                if delta >=  1e-15:
                     weights[tickers_mod] += (
                         delta * weights[tickers_mod] / weights[tickers_mod].sum()
                     )
-
+                else:
+                    break
                 j += 1
 
         weights = weights.loc[self.assetslist].to_frame()

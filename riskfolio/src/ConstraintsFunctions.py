@@ -65,15 +65,11 @@ def assets_constraints(
 
     Returns
     -------
-    A : np.ndarray
+    A : ndarray
         The matrix A of :math:`Aw \leq B`.
 
-    B : np.ndarray
+    B : ndarray
         The matrix B of :math:`Aw \leq B`.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -310,15 +306,11 @@ def factors_constraints(
 
     Returns
     -------
-    C : np.ndarray
+    C : ndarray
         The matrix C of :math:`Cw \leq D`.
 
-    D : np.ndarray
+    D : ndarray
         The matrix D of :math:`Cw \leq D`.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -448,10 +440,6 @@ def integer_constraints(
 
     F : dict
         The dictionary that containts the matrices F of :math:`E k_{s}\leq F`.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -752,15 +740,11 @@ def assets_views(
 
     Returns
     -------
-    P : np.ndarray
+    P : ndarray
         The matrix P that shows the relation among assets in each view.
 
-    Q : np.ndarray
+    Q : ndarray
         The matrix Q that shows the expected return of each view.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -917,15 +901,11 @@ def factors_views(
 
     Returns
     -------
-    P : np.ndarray
+    P : ndarray
         The matrix P that shows the relation among factors in each factor view.
 
-    Q : np.ndarray
+    Q : ndarray
         The matrix Q that shows the expected return of each factor view.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -1049,18 +1029,14 @@ def entropy_pooling_views(
 
     Returns
     -------
-    P_eq : np.ndarray
+    P_eq : ndarray
         Matrix P of equality constraint :math:`P_{eq} Z = Q_{eq}`.
-    Q_eq : np.ndarray
+    Q_eq : ndarray
         Matrix Q of equality constraint :math:`P_{eq} Z = Q_{eq}`.
-    P_in : np.ndarray
+    P_in : ndarray
         Matrix P of inequality constraint :math:`P_{eq} Z \geq Q_{eq}`.
-    Q_in : np.ndarray
+    Q_in : ndarray
         Matrix Q of inequality constraint :math:`P_{eq} Z \geq Q_{eq}`.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -1526,10 +1502,6 @@ def assets_clusters(
     clusters : DataFrame
         A dataframe with asset classes based on hierarchical clustering.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     Examples
     --------
 
@@ -1638,10 +1610,6 @@ def hrp_constraints(
 
     w_min : Series
         The lower bound of hierarchical risk parity weights constraints.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -1787,12 +1755,8 @@ def risk_constraint(
 
     Returns
     -------
-    rb : np.ndarray
+    rb : ndarray
         The risk contribution constraint vector.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -1924,10 +1888,6 @@ def connection_matrix(
     -------
     A_p : DataFrame
         Adjacency matrix of walks of size lower and equal than 'walk_size'.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -2067,12 +2027,8 @@ def centrality_vector(
 
     Returns
     -------
-    A_p : DataFrame
-        Adjacency matrix of walks of size 'walk_size'.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
+    CM : DataFrame
+        Centrality vector.
 
     Examples
     --------
@@ -2097,6 +2053,7 @@ def centrality_vector(
         graph=graph,
         walk_size=1,
         bins_info=bins_info,
+        alpha_tail=alpha_tail,
         gs_threshold=gs_threshold,
     )
 
@@ -2214,12 +2171,8 @@ def clusters_matrix(
 
     Returns
     -------
-    A_c : np.ndarray
+    A_c : ndarray
         Adjacency matrix of clusters.
-
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
 
     Examples
     --------
@@ -2349,10 +2302,6 @@ def average_centrality(
     AC : float
         Average centrality of assets.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     Examples
     --------
 
@@ -2465,10 +2414,6 @@ def connected_assets(
     CA : float
         Percentage invested in connected assets.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     Examples
     --------
 
@@ -2501,6 +2446,7 @@ def connected_assets(
         graph=graph,
         walk_size=walk_size,
         bins_info=bins_info,
+        alpha_tail=alpha_tail,
         gs_threshold=gs_threshold,
     )
 
@@ -2607,10 +2553,6 @@ def related_assets(
     RA : float
         Percentage invested in related assets.
 
-    Raises
-    ------
-        ValueError when the value cannot be calculated.
-
     Examples
     --------
 
@@ -2642,6 +2584,7 @@ def related_assets(
         custom_cov=custom_cov,
         codependence=codependence,
         linkage=linkage,
+        opt_k_method=opt_k_method,
         k=k,
         max_k=max_k,
         bins_info=bins_info,

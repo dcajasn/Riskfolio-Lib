@@ -46,9 +46,11 @@ def owa_l_moment(T, k=2):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
+
     w = []
     T_ = int(T)
     for i in range(1, T_ + 1):
@@ -75,8 +77,9 @@ def owa_gmd(T):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     w_ = []
@@ -103,8 +106,9 @@ def owa_cvar(T, alpha=0.05):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     T_ = int(T)
@@ -132,8 +136,9 @@ def owa_wcvar(T, alphas, weights):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     w_ = 0
@@ -160,12 +165,14 @@ def owa_tg(T, alpha=0.05, a_sim=100):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
+    
     T_ = int(T)
     a_sim_ = int(a_sim)
-    alphas = np.linspace(alpha, 0.0001, a_sim_)[::-1]
+    alphas = np.linspace(0.0001, alpha, a_sim_)
     weights_ = [(alphas[1] - 0) * alphas[0] / alphas[-1] ** 2]
     for i in range(1, len(alphas) - 1):
         weights_.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
@@ -187,8 +194,9 @@ def owa_wr(T):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     T_ = int(T)
@@ -210,8 +218,9 @@ def owa_rg(T):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     T_ = int(T)
@@ -239,8 +248,9 @@ def owa_cvrg(T, alpha=0.05, beta=None):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     T_ = int(T)
@@ -274,8 +284,9 @@ def owa_wcvrg(T, alphas, weights_a, betas=None, weights_b=None):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     T_ = int(T)
@@ -310,8 +321,9 @@ def owa_tgrg(T, alpha=0.05, a_sim=100, beta=None, b_sim=None):
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     if beta is None:
@@ -359,8 +371,9 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     if k < 2 or (not isinstance(k, int)):
@@ -442,7 +455,7 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
 def owa_l_moment_scenarios(
     X,
     probs,
-    k: int = 2):
+    k : int = 2):
     r"""
     Calculate the OWA weights to calculate the kth linear moment (l-moment)
     of a returns series with probabilities using population formula in
@@ -459,8 +472,9 @@ def owa_l_moment_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     a = np.array(X, ndmin=2)
@@ -521,13 +535,12 @@ def owa_gmd_scenarios(
         Returns series, must have Tx1 size.
     probs : np.array
         Probability of each scenario, must have Tx1 size.
-    k : int
-        Order of the l-moment. Must be an integer higher or equal than 1.
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     w_ = 2 * owa_l_moment_scenarios(X, probs, k=2)
@@ -555,8 +568,9 @@ def owa_cvar_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     a = np.array(X, ndmin=2)
@@ -614,9 +628,11 @@ def owa_wcvar_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
+
     a = np.array(X, ndmin=2)
     if a.shape[0] == 1 and a.shape[1] > 1:
         a = a.T
@@ -669,8 +685,9 @@ def owa_tg_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     a = np.array(X, ndmin=2)
@@ -731,8 +748,9 @@ def owa_cvrg_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     a = np.array(X, ndmin=2)
@@ -796,8 +814,9 @@ def owa_wcvrg_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     a = np.array(X, ndmin=2)
@@ -862,8 +881,9 @@ def owa_tgrg_scenarios(
 
     Returns
     -------
-    value : 1d-array
+    value : ndarray
         Weights vector of size Tx1.
+
     """
 
     a = np.array(X, ndmin=2)

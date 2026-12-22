@@ -9,8 +9,8 @@
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.spatial.distance import squareform
 from scipy.cluster.hierarchy import from_mlab_linkage, optimal_leaf_ordering
+from scipy.spatial.distance import squareform
 
 __all__ = [
     "DBHTs",
@@ -33,7 +33,7 @@ __all__ = [
 ]
 
 
-def DBHTs(D, S, leaf_order=True):
+def DBHTs(D: np.ndarray, S: np.ndarray, leaf_order: bool = True) -> tuple:
     r"""
     Perform Direct Bubble Hierarchical Tree (DBHT) clustering, a deterministic
     technique which only requires a similarity matrix S, and related
@@ -44,30 +44,33 @@ def DBHTs(D, S, leaf_order=True):
 
     Parameters
     ----------
-    D : nd-array
+    D : ndarray
         N x N dissimilarity matrix - e.g. a distance: D=pdist(data,'euclidean')
         and then D=squareform(D).
 
-    S : nd-array
+    S : ndarray
         N x N similarity matrix (non-negative)- e.g. correlation
         coefficient+1: S = 2-D**2/2 or another possible choice can be S =
         exp(-D).
+    leaf_order : bool, optional
+        If True, optimally orders the leaves of the linkage matrix Z.
+        The default is True.
 
     Returns
     -------
-    T8 : DataFrame
+    T8 : ndarray
         N x 1 cluster membership vector.
-    Rpm : nd-array
+    Rpm : ndarray
         N x N adjacency matrix of Plannar Maximally Filtered
         Graph (PMFG).
-    Adjv : nd-array
+    Adjv : ndarray
         Bubble cluster membership matrix from BubbleCluster8.
-    Dpm : nd-array
+    Dpm : ndarray
         N x N shortest path length matrix of PMFG
-    Mv : nd-array
+    Mv : ndarray
         N x Nb bubble membership matrix. Nb(n,bi)=1 indicates vertex n
         is a vertex of bubble bi.
-    Z : nd-array
+    Z : ndarray
         Linkage matrix using DBHT hierarchy.
     """
 
@@ -93,7 +96,11 @@ def DBHTs(D, S, leaf_order=True):
     return (T8, Rpm, Adjv, Dpm, Mv, Z)
 
 
-def j_LoGo(S, separators, cliques):
+def j_LoGo(
+    S: np.ndarray,
+    separators: np.ndarray | dict,
+    cliques: np.ndarray | dict,
+) -> np.ndarray:
     r"""
     computes sparse inverse covariance, J, from a clique tree made of cliques
     and separators. For more information see: :cite:`d-jLogo`.
@@ -103,14 +110,14 @@ def j_LoGo(S, separators, cliques):
     ----------
     S : ndarray
         It is the complete covariance matrix.
-    separators : nd-array
+    separators : ndarray
         It is the list of separators.
-    cliques : nd-array
+    cliques : ndarray
         It is the list of cliques.
 
     Returns
     -------
-    JLogo : nd-array
+    JLogo : ndarray
         Inverse covariance.
 
     Notes
@@ -141,7 +148,7 @@ def j_LoGo(S, separators, cliques):
     return Jlogo
 
 
-def PMFG_T2s(W, nargout=3):
+def PMFG_T2s(W: np.ndarray, nargout: int = 3) -> tuple:
     r"""
     Computes a Triangulated Maximally Filtered Graph (TMFG) :cite:`d-Massara`
     starting from a tetrahedron and inserting recursively vertices inside
@@ -150,23 +157,23 @@ def PMFG_T2s(W, nargout=3):
 
     Parameters
     ----------
-    W : nd-array
+    W : ndarray
         An N x N matrix of non-negative weights.
     nargout : int, optional
         Number of results, Possible values are 3, 4 and 5.
 
     Returns
     -------
-    A : nd-array
+    A : ndarray
         Adjacency matrix of the PMFG (with weights)
-    tri : nd-array
+    tri : ndarray
         Matrix of triangles (triangular faces) of size 2N - 4 x 3
-    separators : nd-array
+    separators : ndarray
         Matrix of 3-cliques that are not triangular faces (all 3-cliques are
         given by: [tri;separators]).
-    cliques : nd-array, optional
+    cliques : ndarray, optional
         List of all 4-cliques.
-    cliqueTree : nd-array, optional
+    cliqueTree : ndarray, optional
         4-cliques tree structure (adjacency matrix).
 
     """
@@ -265,7 +272,7 @@ def PMFG_T2s(W, nargout=3):
     return (A, tri, separators, cliques, cliqueTree)
 
 
-def distance_wei(L):
+def distance_wei(L: np.ndarray) -> tuple:
     r"""
     The distance matrix contains lengths of shortest paths between all
     pairs of nodes. An entry (u,v) represents the length of shortest path
@@ -274,14 +281,14 @@ def distance_wei(L):
 
     Parameters
     ----------
-    L : nd-array
+    L : ndarray
         Directed/undirected connection-length matrix.
 
     Returns
     -------
-    D : nd-array
+    D : ndarray
         Distance (shortest weighted path) matrix
-    B : nd-array
+    B : ndarray
         Number of edges in shortest weighted path matrix
 
     Notes
@@ -356,7 +363,7 @@ def distance_wei(L):
     return (D, B)
 
 
-def CliqHierarchyTree2s(Apm, method1):
+def CliqHierarchyTree2s(Apm: np.ndarray, method1: str = "uniqueroot") -> tuple:
     r"""
     ClqHierarchyTree2 looks for 3-cliques of a maximal planar graph, then
     construct hierarchy of the cliques with the definition of 'inside' a
@@ -365,29 +372,29 @@ def CliqHierarchyTree2s(Apm, method1):
 
     Parameters
     ----------
-    Apm : N
+    Apm : ndarray
         N x N Adjacency matrix of a maximal planar graph.
 
-    method1 : str
+    method1 : str, optional
         Choose between 'uniqueroot' and 'equalroot'. Assigns connections
         between final root cliques. Uses Voronoi tesselation between tiling
-        triangles.
+        triangles. The default is 'uniqueroot'.
 
     Returns
     -------
-    H1 : nd-array
+    H1 : ndarray
         Nc x Nc adjacency matrix for 3-clique hierarchical tree where Nc is
         the number of 3-cliques.
-    H2 : nd-array
+    H2 : ndarray
         Nb x Nb adjacency matrix for bubble hierarchical tree where Nb is the
         number of bubbles.
-    Mb : nd-array
+    Mb : ndarray
         Nc x Nb matrix bubble membership matrix. Mb(n,bi)=1 indicates that
         3-clique n belongs to bi bubble.
-    CliqList : nd-array
+    CliqList : ndarray
         Nc x 3 matrix. Each row vector lists three vertices consisting a
         3-clique in the maximal planar graph.
-    Sb : nd-array
+    Sb : ndarray
         Nc x 1 vector. Sb(n)=1 indicates nth 3-clique is separating.
     """
     N = Apm.shape[0]
@@ -473,7 +480,7 @@ def CliqHierarchyTree2s(Apm, method1):
     return (H1, H2, Mb, CliqList, Sb)
 
 
-def BuildHierarchy(M):
+def BuildHierarchy(M: np.ndarray) -> np.ndarray:
     Pred = -1 * np.ones(M.shape[1])
     for n in range(0, M.shape[1]):
         # Children = np.argwhere(np.ravel(M[:, n]) == 1)
@@ -495,7 +502,7 @@ def BuildHierarchy(M):
     return Pred
 
 
-def FindDisjoint(Adj, Cliq):
+def FindDisjoint(Adj: np.ndarray, Cliq: np.ndarray) -> tuple:
     N = Adj.shape[0]
     Temp = Adj.copy()
     T = np.zeros(N)
@@ -519,7 +526,11 @@ def FindDisjoint(Adj, Cliq):
     return (T, IndxNot)
 
 
-def AdjCliq(A, CliqList, CliqRoot):
+def AdjCliq(
+    A: np.ndarray,
+    CliqList: np.ndarray,
+    CliqRoot: np.ndarray,
+) -> np.ndarray:
     Nc = CliqList.shape[0]
     CliqList_temp = np.int32(CliqList.copy())
     CliqRoot_temp = np.int32(np.ravel(CliqRoot))
@@ -543,7 +554,12 @@ def AdjCliq(A, CliqList, CliqRoot):
     return Adj
 
 
-def BubbleHierarchy(Pred, Sb, A, CliqList):
+def BubbleHierarchy(
+    Pred: np.ndarray,
+    Sb: np.ndarray,
+    A: np.ndarray,
+    CliqList: np.ndarray,
+) -> tuple:
     Nc = Pred.shape[0]
     Root = np.argwhere(Pred == -1)
     CliqCount = np.zeros(Nc)
@@ -593,18 +609,18 @@ def BubbleHierarchy(Pred, Sb, A, CliqList):
     return (H, Mb)
 
 
-def clique3(A):
+def clique3(A: np.ndarray) -> tuple:
     r"""
     Computes the list of 3-cliques.
 
     Parameters
     ----------
-    A : nd-array
+    A : ndarray
         N x N sparse adjacency matrix.
 
     Returns
     -------
-    clique : nd-array
+    clique : ndarray
         Nc x 3 matrix. Each row vector contains the list of vertices for
         a 3-clique.
     """
@@ -654,22 +670,22 @@ def clique3(A):
     return (K3, E, clique)
 
 
-def breadth(CIJ, source):
+def breadth(CIJ: np.ndarray, source: int) -> tuple:
     r"""
     Implementation of breadth-first search.
 
     Parameters
     ----------
-    CIJ : nd-array
+    CIJ : ndarray
         Binary (directed/undirected) connection matrix
-    source : nd-array
+    source : ndarray
         Source vertex
 
     Returns
     -------
-    distance : nd-array
+    distance : ndarray
         Distance between 'source' and i'th vertex (0 for source vertex).
-    branch : nd-array
+    branch : ndarray
         Vertex that precedes i in the breadth-first search tree (-1 for source
         vertex)
 
@@ -720,35 +736,42 @@ def breadth(CIJ, source):
     return (distance, branch)
 
 
-def BubbleCluster8s(Rpm, Dpm, Hb, Mb, Mv, CliqList):
+def BubbleCluster8s(
+    Rpm: np.ndarray,
+    Dpm: np.ndarray,
+    Hb: np.ndarray,
+    Mb: np.ndarray,
+    Mv: np.ndarray,
+    CliqList: np.ndarray,
+) -> tuple:
     r"""
     Obtains non-discrete and discrete clusterings from the bubble topology of
     PMFG.
 
     Parameters
     ----------
-    Rpm : nd-array
+    Rpm : ndarray
         N x N sparse weighted adjacency matrix of PMFG.
-    Dpm : nd-array
+    Dpm : ndarray
         N x N shortest path lengths matrix of PMFG
-    Hb : nd-array
+    Hb : ndarray
         Undirected bubble tree of PMFG
-    Mb : nd-array
+    Mb : ndarray
         Nc x Nb bubble membership matrix for 3-cliques. Mb(n,bi)=1 indicates
         that 3-clique n belongs to bi bubble.
-    Mv : nd-array
+    Mv : ndarray
         N x Nb bubble membership matrix for vertices.
-    CliqList : nd-array
+    CliqList : ndarray
         Nc x 3 matrix of list of 3-cliques. Each row vector contains the list
         of vertices for a particular 3-clique.
 
     Returns
     -------
-    Adjv : nd-array
+    Adjv : ndarray
         N x Nk cluster membership matrix for vertices for non-discrete
         clustering via the bubble topology. Adjv(n,k)=1 indicates cluster
         membership of vertex n to kth non-discrete cluster.
-    Tc : nd-array
+    Tc : ndarray
         N x 1 cluster membership vector. Tc(n)=k indicates cluster membership
         of vertex n to kth discrete cluster.
     """
@@ -825,29 +848,35 @@ def BubbleCluster8s(Rpm, Dpm, Hb, Mb, Mv, CliqList):
     return (Adjv, Tc)
 
 
-def DirectHb(Rpm, Hb, Mb, Mv, CliqList):
+def DirectHb(
+    Rpm: np.ndarray,
+    Hb: np.ndarray,
+    Mb: np.ndarray,
+    Mv: np.ndarray,
+    CliqList: np.ndarray,
+) -> tuple:
     r"""
     Computes directions on each separating 3-clique of a maximal planar
     graph, hence computes Directed Bubble Hierarchical Tree (DBHT).
 
     Parameters
     ----------
-    Rpm : nd-array
+    Rpm : ndarray
         N x N sparse weighted adjacency matrix of PMFG
-    Hb : nd-array
+    Hb : ndarray
         Undirected bubble tree of PMFG
-    Mb : nd-array
+    Mb : ndarray
         Nc x Nb bubble membership matrix for 3-cliques. Mb(n,bi)=1 indicates
         that 3-clique n belongs to bi bubble.
-    Mv : nd-array
+    Mv : ndarray
         N x Nb bubble membership matrix for vertices.
-    CliqList : nd-array
+    CliqList : ndarray
         Nc x 3 matrix of list of 3-cliques. Each row vector contains the list
         of vertices for a particular 3-clique.
 
     Returns
     -------
-    Hc : nd-array
+    Hc : ndarray
         Nb x Nb unweighted directed adjacency matrix of DBHT. Hc(i,j)=1
         indicates a directed edge from bubble i to bubble j.
     """
@@ -903,7 +932,13 @@ def DirectHb(Rpm, Hb, Mb, Mv, CliqList):
     return (Hc, Sep)
 
 
-def HierarchyConstruct4s(Rpm, Dpm, Tc, Adjv, Mv):
+def HierarchyConstruct4s(
+    Rpm: np.ndarray,
+    Dpm: np.ndarray,
+    Tc: np.ndarray,
+    Adjv: np.ndarray,
+    Mv: np.ndarray,
+) -> np.ndarray | None:
     r"""
     Constructs intra- and inter-cluster hierarchy by utilizing Bubble
     hierarchy structure of a maximal planar graph, namely Planar Maximally
@@ -911,21 +946,21 @@ def HierarchyConstruct4s(Rpm, Dpm, Tc, Adjv, Mv):
 
     Parameters
     ----------
-    Rpm : nd-array
+    Rpm : ndarray
         N x N Weighted adjacency matrix of PMFG.
-    Dpm : nd-array
+    Dpm : ndarray
         N x N shortest path length matrix of PMFG.
-    Tc : nd-array
+    Tc : ndarray
         N x 1 cluster membership vector from DBHT clustering. Tc(n)=z_i
         indicate cluster of nth vertex.
-    Adjv : nd-array
+    Adjv : ndarray
         Bubble cluster membership matrix from BubbleCluster8s.
-    Mv : nd-array
+    Mv : ndarray
         Bubble membership of vertices from BubbleCluster8s.
 
     Returns
     -------
-    Z : nd-array
+    Z : ndarray
         (N-1) x 4 linkage matrix, in the same format as the output from matlab
         function 'linkage'.
     """
@@ -1033,7 +1068,7 @@ def HierarchyConstruct4s(Rpm, Dpm, Tc, Adjv, Mv):
     return Z
 
 
-def LinkageFunction(d, labelvec):
+def LinkageFunction(d: np.ndarray, labelvec: np.ndarray) -> tuple:
     lvec = np.unique(labelvec)
     Links = np.empty((0, 3))
     for r in range(0, len(lvec) - 1):
@@ -1057,7 +1092,12 @@ def LinkageFunction(d, labelvec):
     return (PairLink, dvu)
 
 
-def BubbleMember(Dpm, Rpm, Mv, Mc):
+def BubbleMember(
+    Dpm: np.ndarray,
+    Rpm: np.ndarray,
+    Mv: np.ndarray,
+    Mc: np.ndarray,
+) -> np.ndarray:
     Mvv = np.zeros((Mv.shape[0], Mv.shape[1]))
     _, vu, _ = sp.find(np.sum(Mc.T, axis=0) > 1)
     _, v, _ = sp.find(np.sum(Mc.T, axis=0) == 1)
@@ -1074,7 +1114,12 @@ def BubbleMember(Dpm, Rpm, Mv, Mc):
     return Mvv
 
 
-def DendroConstruct(Zi, LabelVec1, LabelVec2, LinkageDist):
+def DendroConstruct(
+    Zi: np.ndarray,
+    LabelVec1: np.ndarray,
+    LabelVec2: np.ndarray,
+    LinkageDist: float,
+) -> np.ndarray | None:
     indx = (LabelVec1.T == LabelVec2.T) != 1
     if len(np.unique(LabelVec1[indx])) != 2:
         print("Check the codes")

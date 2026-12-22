@@ -9,11 +9,11 @@ CLEAN = RNG.normal(0.0005, 0.01, (250, 1))
 # (function, extra args) for every single-series risk measure
 FUNCS = [
     (rk.MAD, ()), (rk.SemiDeviation, ()), (rk.Kurtosis, ()), (rk.SemiKurtosis, ()),
-    (rk.EvenMoment, ()), (rk.EvenSemiMoment, ()), (rk.VaR_Hist, ()), (rk.CVaR_Hist, ()),
-    (rk.WR, ()), (rk.LPM, ()), (rk.Entropic_RM, ()), (rk.EVaR_Hist, ()),
-    (rk.RLVaR_Hist, ()), (rk.MDD_Abs, ()), (rk.ADD_Abs, ()), (rk.DaR_Abs, ()),
+    (rk.EvenMoment, ()), (rk.EvenSemiMoment, ()), (rk.Expectile, ()), (rk.VaR_Hist, ()), 
+    (rk.CVaR_Hist, ()), (rk.WR, ()), (rk.LPM, ()), (rk.Entropic_RM, (0.001,)), (rk.EVaR_Hist, ()),
+    (rk.RLVaR_Hist, ()), (rk.MDD_Abs, ()), (rk.ADD_Abs, ()), (rk.EDD_Abs, ()), (rk.DaR_Abs, ()),
     (rk.CDaR_Abs, ()), (rk.EDaR_Abs, ()), (rk.RLDaR_Abs, ()), (rk.UCI_Abs, ()),
-    (rk.MDD_Rel, ()), (rk.ADD_Rel, ()), (rk.DaR_Rel, ()), (rk.CDaR_Rel, ()),
+    (rk.MDD_Rel, ()), (rk.ADD_Rel, ()), (rk.EDD_Rel, ()), (rk.DaR_Rel, ()), (rk.CDaR_Rel, ()),
     (rk.EDaR_Rel, ()), (rk.RLDaR_Rel, ()), (rk.UCI_Rel, ()), (rk.GMD, ()),
     (rk.TG, ()), (rk.RG, ()), (rk.VRG, ()), (rk.CVRG, ()), (rk.TGRG, ()),
     (rk.EVRG, ()), (rk.RVRG, ()), (rk.L_Moment, ()), (rk.L_Moment_CRM, ()),

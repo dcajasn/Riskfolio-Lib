@@ -56,9 +56,11 @@ Return Risk Portfolio Optimization Models
 * `Higher L-Moments OWA Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2041%20-%20Higher%20L-Moments%20OWA%20Portfolio%20Optimization.ipynb>`_.
 * `Entropic Value at Risk Range (EVRG) Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2048%20-%20Mean%20Entropic%20Value%20at%20Risk%20Range%20(EVRG)%20Optimization.ipynb>`_.
 * `Relativistic Value at Risk Range (RVRG) Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2049%20-%20Mean%20Relativistic%20Value%20at%20Risk%20Range%20(RVRG)%20Optimization.ipynb>`_.
-* `Mean Even Moment of Order 2p Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2054%20-%20Mean%20Even%20Moment%20of%20Order%202p%20Optimization.ipynb>`_.
-* `Mean Even Semi Moment of Order 2p Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2055%20-%20Mean%20Even%20Semi%20Moment%20of%20Order%202p%20Optimization.ipynb>`_.
-* `Mean Variance Skewness Kurtosis Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2057%20-%20Mean%20Variance%20Skewness%20Kurtosis%20Optimization.ipynb>`_.
+* `Even Moment of Order 2p Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2054%20-%20Mean%20Even%20Moment%20of%20Order%202p%20Optimization.ipynb>`_.
+* `Even Semi Moment of Order 2p Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2055%20-%20Mean%20Even%20Semi%20Moment%20of%20Order%202p%20Optimization.ipynb>`_.
+* `Mean Variance Skewness Kurtosis Portfolio Optimization <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2057%20-%20Mean%20Variance%20Skewness%20Kurtosis%20Optimization.ipynb>`_.
+* `Expectile (EXPT) Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2059%20-%20Mean%20Expectile%20Optimization.ipynb>`_.
+* `Expectile of Drawdowns (EDD) Portfolio Optimization for Mean Risk and Risk Parity <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2060%20-%20Mean%20Expectile%20of%20Drawdowns%20Optimization.ipynb>`_.
 
 Special Constraints
 -------------------
@@ -84,7 +86,8 @@ Black Litterman Models
 * `Mean Risk Portfolio Optimization using Black Litterman Model <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%203%20-%20Mean%20Risk%20Optimization%20using%20Black%20Litterman.ipynb>`_.
 * `Mean Risk Portfolio Optimization using Black Litterman Model and Risk Factors Models (Black Litterman Bayesian and Augmented Black Litterman) <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2019%20-%20Mean%20Risk%20Optimization%20using%20Black%20Litterman%20and%20Risk%20Factors%20Models.ipynb>`_.
 * `Black Litterman with Adanos Market Sentiment Views (Commercial API) <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2053%20-%20Black%20Litterman%20with%20Adanos%20Market%20Sentiment%20Views.ipynb>`_.
-* `Mean Risk Optimization using Entropy Pooling <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2056%20-%20Mean%20Risk%20Optimization%20using%20Entropy%20Pooling.ipynb>`_.
+* `Mean Risk Portfolio Optimization using Entropy Pooling with Linear Views <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2056%20-%20Mean%20Risk%20Optimization%20using%20Entropy%20Pooling%20with%20Linear%20Views.ipynb>`_.
+* `Mean Risk Portfolio Optimization using Entropy Pooling with Tail Risk Views <https://colab.research.google.com/github/dcajasn/Riskfolio-Lib/blob/master/examples/Tutorial%2058%20-%20Mean%20Risk%20Optimization%20using%20Entropy%20Pooling%20with%20Tail%20Risk%20Views.ipynb>`_.
 
 
 Risk Parity Models

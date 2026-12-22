@@ -118,7 +118,7 @@ Some of key functionalities that Riskfolio-Lib offers:
   * Maximum Utility Function.
   * Maximum Risk Adjusted Return Ratio.
 
-* Mean Risk and Logarithmic Mean Risk (Kelly Criterion) Portfolio Optimization with 26 convex risk measures:
+* Mean Risk and Logarithmic Mean Risk (Kelly Criterion) Portfolio Optimization with 28 convex risk measures:
 
   **Dispersion Risk Measures:**
 
@@ -140,6 +140,7 @@ Some of key functionalities that Riskfolio-Lib offers:
   * p-th Root of Even Semi Moment of Order 2p.
   * First Lower Partial Moment (Omega Ratio).
   * Second Lower Partial Moment (Sortino Ratio).
+  * Expectile (EXPT).
   * Conditional Value at Risk (CVaR).
   * Tail Gini.
   * Entropic Value at Risk (EVaR).
@@ -150,12 +151,13 @@ Some of key functionalities that Riskfolio-Lib offers:
 
   * Average Drawdown for uncompounded cumulative returns.
   * Ulcer Index for uncompounded cumulative returns.
+  * Expectile of Drawdowns (EDD) for uncompounded cumulative returns.
   * Conditional Drawdown at Risk (CDaR) for uncompounded cumulative returns.
   * Entropic Drawdown at Risk (EDaR) for uncompounded cumulative returns.
   * Relativistic Drawdown at Risk (RLDaR) for uncompounded cumulative returns.
   * Maximum Drawdown (Calmar Ratio) for uncompounded cumulative returns.
 
-* Risk Parity Portfolio Optimization with 22 convex risk measures:
+* Risk Parity Portfolio Optimization with 24 convex risk measures:
 
   **Dispersion Risk Measures:**
 
@@ -174,8 +176,9 @@ Some of key functionalities that Riskfolio-Lib offers:
   * Semi Standard Deviation.
   * Square Root Semi Kurtosis.
   * p-th Root of Even Semi Moment of Order 2p.
-  * First Lower Partial Moment (Omega Ratio)
-  * Second Lower Partial Moment (Sortino Ratio)
+  * First Lower Partial Moment (Omega Ratio).
+  * Second Lower Partial Moment (Sortino Ratio).
+  * Expectile (EXPT).
   * Conditional Value at Risk (CVaR).
   * Tail Gini.
   * Entropic Value at Risk (EVaR).
@@ -184,18 +187,19 @@ Some of key functionalities that Riskfolio-Lib offers:
   **Drawdown Risk Measures:**
 
   * Ulcer Index for uncompounded cumulative returns.
+  * Expectile of Drawdowns (EDD) for uncompounded cumulative returns.
   * Conditional Drawdown at Risk (CDaR) for uncompounded cumulative returns.
   * Entropic Drawdown at Risk (EDaR) for uncompounded cumulative returns.
   * Relativistic Drawdown at Risk (RLDaR) for uncompounded cumulative returns.
 
-* Hierarchical Clustering Portfolio Optimization: Hierarchical Risk Parity (HRP) and Hierarchical Equal Risk Contribution (HERC) with 37 risk measures using naive risk parity:
+* Hierarchical Clustering Portfolio Optimization: Hierarchical Risk Parity (HRP) and Hierarchical Equal Risk Contribution (HERC) with 40 risk measures using naive risk parity:
 
   **Dispersion Risk Measures:**
 
   * Standard Deviation.
   * Variance.
-  * Fourth Root Kurtosis.
-  * 2p-th Root of Even Moment of Order 2p.
+  * Square Root Kurtosis.
+  * p-th Root of Even Moment of Order 2p.
   * Mean Absolute Deviation (MAD).
   * Gini Mean Difference (GMD).
   * Value at Risk Range.
@@ -208,10 +212,11 @@ Some of key functionalities that Riskfolio-Lib offers:
   **Downside Risk Measures:**
 
   * Semi Standard Deviation.
-  * Fourth Root Semi Kurtosis.
-  * 2p-th Root of Even Semi Moment of Order 2p.
+  * Square Root Semi Kurtosis.
+  * p-th Root of Even Semi Moment of Order 2p.
   * First Lower Partial Moment (Omega Ratio).
   * Second Lower Partial Moment (Sortino Ratio).
+  * Expectile (EXPT).
   * Value at Risk (VaR).
   * Conditional Value at Risk (CVaR).
   * Entropic Value at Risk (EVaR).
@@ -223,6 +228,7 @@ Some of key functionalities that Riskfolio-Lib offers:
 
   * Average Drawdown for compounded and uncompounded cumulative returns.
   * Ulcer Index for compounded and uncompounded cumulative returns.
+  * Expectile of Drawdowns (EDD) for compounded and uncompounded cumulative returns.
   * Drawdown at Risk (DaR) for compounded and uncompounded cumulative returns.
   * Conditional Drawdown at Risk (CDaR) for compounded and uncompounded cumulative returns.
   * Entropic Drawdown at Risk (EDaR) for compounded and uncompounded cumulative returns.
@@ -252,10 +258,12 @@ Some of key functionalities that Riskfolio-Lib offers:
 * Portfolio optimization with inequality constraints on risk contributions for variance.
 * Portfolio optimization with inequality constraints on factor risk contributions for variance.
 * Portfolio optimization with integer constraints such as Cardinality on Assets and Categories, Mutually Exclusive and Join Investment.
-* Tools to build efficient frontier for 26 convex risk measures.
+* Tools to build efficient frontier for 28 convex risk measures.
 * Tools to build linear constraints on assets, asset classes and risk factors.
 * Tools to build views on assets and asset classes.
 * Tools to build views on risk factors.
+* Tools to build views on linear risk measures.
+* Tools to build views on tail risk measures.
 * Tools to build risk contribution constraints per asset classes.
 * Tools to build risk contribution constraints per risk factor using explicit risk factors and principal components.
 * Tools to build bounds constraints for Hierarchical Clustering Portfolios.
@@ -395,6 +403,15 @@ that specifies which type of programming technique is used to model each risk me
             <td></td>
         </tr>
         <tr>
+            <td>Expectile (EXPT)</td>
+            <td style='text-align:center'>X</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
             <td>Conditional Value at Risk (CVaR)</td>
             <td style='text-align:center'>X</td>
             <td></td>
@@ -503,6 +520,15 @@ that specifies which type of programming technique is used to model each risk me
             <td></td>
         </tr>
         <tr>
+            <td>Expectile of Drawdowns (EDD)</td>
+            <td style='text-align:center'>X</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
             <td>Conditional Drawdown at Risk (CDaR)</td>
             <td style='text-align:center'>X</td>
             <td></td>
@@ -605,7 +631,7 @@ If you use Riskfolio-Lib for published work, please use the following BibTeX ent
     
     @misc{riskfolio,
           author = {Dany Cajas},
-          title = {Riskfolio-Lib (7.4)},
+          title = {Riskfolio-Lib (8.0)},
           year  = {2026},
           url   = {https://github.com/dcajasn/Riskfolio-Lib},
           }
