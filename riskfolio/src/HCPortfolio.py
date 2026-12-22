@@ -20,48 +20,49 @@ __all__ = [
 ]
 
 rmeasures = [
-    'equal',
-    'vol',
-    'MV',
-    'KT',
-    'EM',
-    'MAD',
-    'GMD',
-    'MSV',
-    'SKT',
-    'ESM',
-    'FLPM',
-    'SLPM',
-    'EXPT',
-    'VaR',
-    'CVaR',
-    'TG',
-    'EVaR',
-    'RLVaR',
-    'WR',
-    'VRG',
-    'CVRG',
-    'TGRG',
-    'EVRG',
-    'RVRG',
-    'RG',
-    'MDD',
-    'ADD',
-    'EDD',
-    'DaR',
-    'CDaR',
-    'EDaR',
-    'RLDaR',
-    'UCI',
-    'MDD_Rel',
-    'ADD_Rel',
-    'EDD_Rel',
-    'DaR_Rel',
-    'CDaR_Rel',
-    'EDaR_Rel',
-    'RLDaR_Rel',
-    'UCI_Rel',
+    "equal",
+    "vol",
+    "MV",
+    "KT",
+    "EM",
+    "MAD",
+    "GMD",
+    "MSV",
+    "SKT",
+    "ESM",
+    "FLPM",
+    "SLPM",
+    "EXPT",
+    "VaR",
+    "CVaR",
+    "TG",
+    "EVaR",
+    "RLVaR",
+    "WR",
+    "VRG",
+    "CVRG",
+    "TGRG",
+    "EVRG",
+    "RVRG",
+    "RG",
+    "MDD",
+    "ADD",
+    "EDD",
+    "DaR",
+    "CDaR",
+    "EDaR",
+    "RLDaR",
+    "UCI",
+    "MDD_Rel",
+    "ADD_Rel",
+    "EDD_Rel",
+    "DaR_Rel",
+    "CDaR_Rel",
+    "EDaR_Rel",
+    "RLDaR_Rel",
+    "UCI_Rel",
 ]
+
 
 class HCPortfolio(object):
     r"""
@@ -570,7 +571,9 @@ class HCPortfolio(object):
                     # Right cluster
                     right_cov = self.cov.iloc[right_cluster, right_cluster]
                     right_returns = self.returns.iloc[:, right_cluster]
-                    right_weights = self._naive_risk(right_returns, right_cov, rm=rm, rf=rf)
+                    right_weights = self._naive_risk(
+                        right_returns, right_cov, rm=rm, rf=rf
+                    )
 
                     if rm == "vol":
                         right_risk = rk.Sharpe_Risk(
@@ -1063,11 +1066,13 @@ class HCPortfolio(object):
         riskfolio.src.ParamsEstimation.covar_matrix
         """
 
-        if model not in ['HRP', 'HERC', 'HERC2', 'NCO']:
-            raise ValueError("Parameter model does not support the value '" + model + "'")
+        if model not in ["HRP", "HERC", "HERC2", "NCO"]:
+            raise ValueError(
+                "Parameter model does not support the value '" + model + "'"
+            )
         if rm not in rmeasures:
             raise ValueError("Parameter rm does not support the value '" + rm + "'")
-        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'ERC']:
+        if obj not in ["MinRisk", "Utility", "Sharpe", "ERC"]:
             raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # Covariance matrix
@@ -1138,7 +1143,11 @@ class HCPortfolio(object):
         elif self.codependence in {"custom_cov"}:
             self.codep = af.cov2corr(custom_cov).astype(float)
         else:
-            raise ValueError("Parameter codependence does not support the value '" + codependence + "'")
+            raise ValueError(
+                "Parameter codependence does not support the value '"
+                + codependence
+                + "'"
+            )
 
         # Step-1: Tree clustering
         self.clustering, self.k = self._hierarchical_clustering(
@@ -1236,7 +1245,7 @@ class HCPortfolio(object):
                 weights_sub = np.minimum(weights_original - lower_bound, 0).sum()
                 delta = weights_add + weights_sub
 
-                if delta >=  1e-15:
+                if delta >= 1e-15:
                     weights[tickers_mod] += (
                         delta * weights[tickers_mod] / weights[tickers_mod].sum()
                     )

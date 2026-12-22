@@ -169,7 +169,7 @@ def owa_tg(T, alpha=0.05, a_sim=100):
         Weights vector of size Tx1.
 
     """
-    
+
     T_ = int(T)
     a_sim_ = int(a_sim)
     alphas = np.linspace(0.0001, alpha, a_sim_)
@@ -452,10 +452,7 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
     return w
 
 
-def owa_l_moment_scenarios(
-    X,
-    probs,
-    k : int = 2):
+def owa_l_moment_scenarios(X, probs, k: int = 2):
     r"""
     Calculate the OWA weights to calculate the kth linear moment (l-moment)
     of a returns series with probabilities using population formula in
@@ -487,7 +484,7 @@ def owa_l_moment_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -501,7 +498,7 @@ def owa_l_moment_scenarios(
 
     indexes = np.argsort(a, axis=0).flatten()
     F = np.cumsum(probs_[indexes], axis=0)
-    F_prev = np.vstack([np.zeros((1,1)), F[:-1]])
+    F_prev = np.vstack([np.zeros((1, 1)), F[:-1]])
 
     # Integrate shifted Legendre polynomials over each interval.
     if k == 1:
@@ -515,7 +512,9 @@ def owa_l_moment_scenarios(
             - eval_legendre(k - 2, 2 * F - 1)
             - eval_legendre(k, 2 * F_prev - 1)
             + eval_legendre(k - 2, 2 * F_prev - 1)
-        ) / (2 * (2 * k - 1))# * T/(T-(k-1))
+        ) / (
+            2 * (2 * k - 1)
+        )  # * T/(T-(k-1))
 
     return w_
 
@@ -523,7 +522,7 @@ def owa_l_moment_scenarios(
 def owa_gmd_scenarios(
     X,
     probs,
-    ):
+):
     r"""
     Calculate the OWA weights to calculate the Gini mean difference (GMD)
     of a returns series with probabilities as shown in :cite:`d-Cajas3` using
@@ -552,7 +551,7 @@ def owa_cvar_scenarios(
     X,
     probs,
     alpha: float = 0.05,
-    ):
+):
     r"""
     Calculate the OWA weights to calculate the Conditional Value at Risk (CVaR)
     of a returns series with probabilities as shown in :cite:`d-Cajas3`.
@@ -583,7 +582,7 @@ def owa_cvar_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -599,18 +598,13 @@ def owa_cvar_scenarios(
     cum_probs = np.cumsum(probs_[indexes])
     index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
     w_ = np.zeros((T, 1))
-    w_[:index, :] = -probs_[indexes[:index]]/alpha
+    w_[:index, :] = -probs_[indexes[:index]] / alpha
     w_[index, :] = -1 - np.sum(w_[:index])
 
     return w_
 
 
-def owa_wcvar_scenarios(
-    X,
-    probs,
-    alphas,
-    weights
-    ):
+def owa_wcvar_scenarios(X, probs, alphas, weights):
     r"""
     Calculate the OWA weights to calculate the Weighted CVaR (WCVaR) of a
     returns series with probabilitiesas shown in :cite:`d-Cajas3`.
@@ -643,7 +637,7 @@ def owa_wcvar_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -662,12 +656,7 @@ def owa_wcvar_scenarios(
     return w_
 
 
-def owa_tg_scenarios(
-    X,
-    probs,
-    alpha=0.05,
-    a_sim=100
-    ):
+def owa_tg_scenarios(X, probs, alpha=0.05, a_sim=100):
     r"""
     Calculate the OWA weights to calculate the Tail Gini of a returns series
     with probabilities as shown in :cite:`d-Cajas3`.
@@ -700,7 +689,7 @@ def owa_tg_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -724,12 +713,7 @@ def owa_tg_scenarios(
     return w_
 
 
-def owa_cvrg_scenarios(
-    X,
-    probs,
-    alpha=0.05,
-    beta=None
-    ):
+def owa_cvrg_scenarios(X, probs, alpha=0.05, beta=None):
     r"""
     Calculate the OWA weights to calculate the CVaR range of a returns series
     with probabilities as shown in :cite:`d-Cajas3`.
@@ -763,7 +747,7 @@ def owa_cvrg_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -778,19 +762,14 @@ def owa_cvrg_scenarios(
     if beta is None:
         beta = alpha
 
-    w_ = owa_cvar_scenarios(a, probs_, alpha) - owa_cvar_scenarios(a, probs_, beta)[::-1]
+    w_ = (
+        owa_cvar_scenarios(a, probs_, alpha) - owa_cvar_scenarios(a, probs_, beta)[::-1]
+    )
 
     return w_
 
 
-def owa_wcvrg_scenarios(
-    X,
-    probs,
-    alphas,
-    weights_a,
-    betas=None,
-    weights_b=None
-    ):
+def owa_wcvrg_scenarios(X, probs, alphas, weights_a, betas=None, weights_b=None):
     r"""
     Calculate the OWA weights to calculate the WCVaR range of a returns series
     with probabilities as shown in :cite:`d-Cajas3`.
@@ -829,7 +808,7 @@ def owa_wcvrg_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -845,19 +824,15 @@ def owa_wcvrg_scenarios(
         betas = alphas
         weights_b = weights_a
 
-    w_ = owa_wcvar_scenarios(a, probs_, alphas, weights_a) - owa_wcvar(a, probs_, betas, weights_b)[::-1]
+    w_ = (
+        owa_wcvar_scenarios(a, probs_, alphas, weights_a)
+        - owa_wcvar(a, probs_, betas, weights_b)[::-1]
+    )
 
     return w_
 
 
-def owa_tgrg_scenarios(
-    X,
-    probs,
-    alpha=0.05,
-    a_sim=100,
-    beta=None,
-    b_sim=None
-    ):
+def owa_tgrg_scenarios(X, probs, alpha=0.05, a_sim=100, beta=None, b_sim=None):
     r"""
     Calculate the OWA weights to calculate the Tail Gini range of a returns
     series with probabilities as shown in :cite:`d-Cajas3`.
@@ -896,7 +871,7 @@ def owa_tgrg_scenarios(
 
     T, N = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -916,6 +891,9 @@ def owa_tgrg_scenarios(
     a_sim_ = int(a_sim)
     b_sim_ = int(b_sim)
 
-    w_ = owa_tg_scenarios(a, probs_, alpha, a_sim_) - owa_tg_scenarios(a, probs_, beta, b_sim_)[::-1]
+    w_ = (
+        owa_tg_scenarios(a, probs_, alpha, a_sim_)
+        - owa_tg_scenarios(a, probs_, beta, b_sim_)[::-1]
+    )
 
     return w_

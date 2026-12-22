@@ -70,10 +70,11 @@ __all__ = [
     "indicators_prior_posterior",
 ]
 
+
 def _validate_returns(
     X: ArrayLike,
     probs: ArrayLike | None = None,
-    ):
+):
     a = np.array(X, ndmin=2)
     if a.shape[0] == 1 and a.shape[1] > 1:
         a = a.T
@@ -86,7 +87,7 @@ def _validate_returns(
 
     T, _ = a.shape
     if probs is None:
-        probs_ = np.ones((T,1))/T
+        probs_ = np.ones((T, 1)) / T
     else:
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
@@ -172,7 +173,11 @@ def SemiDeviation(
     mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.average(np.power(np.where(value >= 0, value, 0), 2), axis=0, weights=probs_) * T / (T - 1)
+    value = (
+        np.average(np.power(np.where(value >= 0, value, 0), 2), axis=0, weights=probs_)
+        * T
+        / (T - 1)
+    )
     value = np.power(value, 0.5).item()
 
     return value
@@ -250,7 +255,9 @@ def SemiKurtosis(
     mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.average(np.power(np.where(value >= 0, value, 0), 4), axis=0, weights=probs_)
+    value = np.average(
+        np.power(np.where(value >= 0, value, 0), 4), axis=0, weights=probs_
+    )
     value = np.power(value, 0.5).item()
 
     return value
@@ -341,7 +348,9 @@ def EvenSemiMoment(
     mu = np.average(a, axis=0, weights=probs_).reshape(1, -1)
     mu = np.repeat(mu, T, axis=0)
     value = mu - a
-    value = np.average(np.power(np.where(value >= 0, value, 0), int(2 * p)), axis=0, weights=probs_)
+    value = np.average(
+        np.power(np.where(value >= 0, value, 0), int(2 * p)), axis=0, weights=probs_
+    )
     value = np.power(value, 1 / int(p)).item()
 
     return value
@@ -428,7 +437,10 @@ def CVaR_Hist(
     indexes = np.argsort(a, axis=0).flatten()
     cum_probs = np.cumsum(probs_[indexes])
     index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
-    value = -a[indexes[index]] - probs_[indexes[:index]].T @ (a[indexes[:index]] - a[indexes[index]])/alpha
+    value = (
+        -a[indexes[index]]
+        - probs_[indexes[:index]].T @ (a[indexes[:index]] - a[indexes[index]]) / alpha
+    )
     value = np.array(value).item()
 
     return value
@@ -508,7 +520,12 @@ def LPM(
         factor = 1
 
     value = MAR - a
-    value = np.average(np.power(np.where(value >= 0, value, 0), int(p)), axis=0, weights=probs_) * factor
+    value = (
+        np.average(
+            np.power(np.where(value >= 0, value, 0), int(p)), axis=0, weights=probs_
+        )
+        * factor
+    )
     value = np.power(value, 1 / int(p)).item()
 
     return value
@@ -558,8 +575,8 @@ def Expectile(
         upside = np.maximum(-a.flatten() - e, 0)
         downside = np.maximum(e + a.flatten(), 0)
 
-        return (
-            (1 - tau) * np.dot(probs_.flatten(), upside) - tau * np.dot(probs_.flatten(), downside)
+        return (1 - tau) * np.dot(probs_.flatten(), upside) - tau * np.dot(
+            probs_.flatten(), downside
         )
 
     value = brentq(objective, (-a).min(), (-a).max())
@@ -605,7 +622,7 @@ def Entropic_RM(
         raise ValueError("alpha must be a float between 0 and 1")
 
     a, probs_, T = _validate_returns(X, probs)
-    value = np.average(np.exp(-a/z), axis=0, weights=probs_)
+    value = np.average(np.exp(-a / z), axis=0, weights=probs_)
     value = z * (np.log(value) + np.log(1 / alpha))
     value = np.array(value).item()
 
@@ -617,7 +634,7 @@ def _Entropic_RM(
     X: ArrayLike,
     alpha: float = 0.05,
     probs: ArrayLike | None = None,
-    ):
+):
     r"""
     Evaluate the entropic risk objective. It is applied to the series of losses derived from a series of returns.
 
@@ -642,7 +659,7 @@ def _Entropic_RM(
         raise ValueError("alpha must be a float between 0 and 1")
 
     a, probs_, T = _validate_returns(X, probs)
-    value = np.average(np.exp(-a/z), axis=0, weights=probs_)
+    value = np.average(np.exp(-a / z), axis=0, weights=probs_)
     value = z * (np.log(value) + np.log(1 / alpha))
     value = np.array(value).item()
 
@@ -702,7 +719,12 @@ def EVaR_Hist(
     # Primal Formulation with Scipy
     bnd = Bounds([1e-24], [np.inf])
     result = minimize(
-        _Entropic_RM, [1], args=(a, alpha, probs_), method="SLSQP", bounds=bnd, tol=1e-12
+        _Entropic_RM,
+        [1],
+        args=(a, alpha, probs_),
+        method="SLSQP",
+        bounds=bnd,
+        tol=1e-12,
     )
 
     if bool(result.success) is True:
@@ -1134,7 +1156,7 @@ def EDaR_Abs(
     X: ArrayLike,
     alpha: float = 0.05,
     probs: ArrayLike | None = None,
-    solver: str = 'CLARABEL',
+    solver: str = "CLARABEL",
 ):
     r"""
     Calculate the Entropic Drawdown at Risk (EDaR) from the series of returns
@@ -1185,7 +1207,7 @@ def RLDaR_Abs(
     alpha: float = 0.05,
     kappa: float = 0.3,
     probs: ArrayLike | None = None,
-    solver: str = 'CLARABEL',
+    solver: str = "CLARABEL",
 ):
     r"""
     Calculate the Relativistic Drawdown at Risk (RLDaR) from the series of returns
@@ -1879,7 +1901,9 @@ def TGRG(
     if probs is None:
         w_ = owa.owa_tgrg(T, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
     else:
-        w_ = owa.owa_tgrg_scenarios(a, probs_, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim)
+        w_ = owa.owa_tgrg_scenarios(
+            a, probs_, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim
+        )
 
     value = (w_.T @ np.sort(a, axis=0)).item()
 
@@ -2333,8 +2357,14 @@ def Sharpe_Risk(
         risk = EVRG(a, alpha=alpha, beta=beta, probs=probs_, solver=solver)
     elif rm == "RVRG":
         risk = RVRG(
-            a, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_,
-            solver=solver)
+            a,
+            alpha=alpha,
+            beta=beta,
+            kappa=kappa,
+            kappa_g=kappa_g,
+            probs=probs_,
+            solver=solver,
+        )
     elif rm == "MDD":
         risk = MDD_Abs(a)
     elif rm == "ADD":
@@ -2798,8 +2828,12 @@ def Risk_Contribution(
             risk_1 = EVaR_Hist(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
             risk_2 = EVaR_Hist(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLVaR":
-            risk_1 = RLVaR_Hist(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
-            risk_2 = RLVaR_Hist(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_1 = RLVaR_Hist(
+                a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
+            risk_2 = RLVaR_Hist(
+                a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
         elif rm == "WR":
             risk_1 = WR(a_1)
             risk_2 = WR(a_2)
@@ -2810,17 +2844,33 @@ def Risk_Contribution(
             risk_1 = CVRG(a_1, alpha=alpha, beta=beta, probs=probs_)
             risk_2 = CVRG(a_2, alpha=alpha, beta=beta, probs=probs_)
         elif rm == "TGRG":
-            risk_1 = TGRG(a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
-            risk_2 = TGRG(a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
+            risk_1 = TGRG(
+                a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_
+            )
+            risk_2 = TGRG(
+                a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_
+            )
         elif rm == "EVRG":
             risk_1 = EVRG(a_1, alpha=alpha, beta=beta, probs=probs_, solver=solver)
             risk_2 = EVRG(a_2, alpha=alpha, beta=beta, probs=probs_, solver=solver)
         elif rm == "RVRG":
             risk_1 = RVRG(
-                a_1, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
+                a_1,
+                alpha=alpha,
+                beta=beta,
+                kappa=kappa,
+                kappa_g=kappa_g,
+                probs=probs_,
+                solver=solver,
             )
             risk_2 = RVRG(
-                a_2, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
+                a_2,
+                alpha=alpha,
+                beta=beta,
+                kappa=kappa,
+                kappa_g=kappa_g,
+                probs=probs_,
+                solver=solver,
             )
         elif rm == "RG":
             risk_1 = RG(a_1)
@@ -2844,8 +2894,12 @@ def Risk_Contribution(
             risk_1 = EDaR_Abs(a_1, alpha=alpha, probs=probs_)[0]
             risk_2 = EDaR_Abs(a_2, alpha=alpha, probs=probs_)[0]
         elif rm == "RLDaR":
-            risk_1 = RLDaR_Abs(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
-            risk_2 = RLDaR_Abs(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_1 = RLDaR_Abs(
+                a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
+            risk_2 = RLDaR_Abs(
+                a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
         elif rm == "UCI":
             risk_1 = UCI_Abs(a_1, probs=probs_)
             risk_2 = UCI_Abs(a_2, probs=probs_)
@@ -2868,8 +2922,12 @@ def Risk_Contribution(
             risk_1 = EDaR_Rel(a_1, alpha=alpha, probs=probs_)[0]
             risk_2 = EDaR_Rel(a_2, alpha=alpha, probs=probs_)[0]
         elif rm == "RLDaR_Rel":
-            risk_1 = RLDaR_Rel(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
-            risk_2 = RLDaR_Rel(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_1 = RLDaR_Rel(
+                a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
+            risk_2 = RLDaR_Rel(
+                a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
         elif rm == "UCI_Rel":
             risk_1 = UCI_Rel(a_1, probs=probs_)
             risk_2 = UCI_Rel(a_2, probs=probs_)
@@ -3101,8 +3159,12 @@ def Risk_Margin(
             risk_1 = EVaR_Hist(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
             risk_2 = EVaR_Hist(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLVaR":
-            risk_1 = RLVaR_Hist(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
-            risk_2 = RLVaR_Hist(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_1 = RLVaR_Hist(
+                a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
+            risk_2 = RLVaR_Hist(
+                a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
         elif rm == "WR":
             risk_1 = WR(a_1)
             risk_2 = WR(a_2)
@@ -3113,17 +3175,33 @@ def Risk_Margin(
             risk_1 = CVRG(a_1, alpha=alpha, beta=beta, probs=probs_)
             risk_2 = CVRG(a_2, alpha=alpha, beta=beta, probs=probs_)
         elif rm == "TGRG":
-            risk_1 = TGRG(a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
-            risk_2 = TGRG(a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_)
+            risk_1 = TGRG(
+                a_1, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_
+            )
+            risk_2 = TGRG(
+                a_2, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs_
+            )
         elif rm == "EVRG":
             risk_1 = EVRG(a_1, alpha=alpha, beta=beta, probs=probs_, solver=solver)
             risk_2 = EVRG(a_2, alpha=alpha, beta=beta, probs=probs_, solver=solver)
         elif rm == "RVRG":
             risk_1 = RVRG(
-                a_1, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
+                a_1,
+                alpha=alpha,
+                beta=beta,
+                kappa=kappa,
+                kappa_g=kappa_g,
+                probs=probs_,
+                solver=solver,
             )
             risk_2 = RVRG(
-                a_2, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs_, solver=solver
+                a_2,
+                alpha=alpha,
+                beta=beta,
+                kappa=kappa,
+                kappa_g=kappa_g,
+                probs=probs_,
+                solver=solver,
             )
         elif rm == "RG":
             risk_1 = RG(a_1)
@@ -3147,8 +3225,12 @@ def Risk_Margin(
             risk_1 = EDaR_Abs(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
             risk_2 = EDaR_Abs(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLDaR":
-            risk_1 = RLDaR_Abs(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
-            risk_2 = RLDaR_Abs(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_1 = RLDaR_Abs(
+                a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
+            risk_2 = RLDaR_Abs(
+                a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
         elif rm == "UCI":
             risk_1 = UCI_Abs(a_1, probs=probs_)
             risk_2 = UCI_Abs(a_2, probs=probs_)
@@ -3171,8 +3253,12 @@ def Risk_Margin(
             risk_1 = EDaR_Rel(a_1, alpha=alpha, probs=probs_, solver=solver)[0]
             risk_2 = EDaR_Rel(a_2, alpha=alpha, probs=probs_, solver=solver)[0]
         elif rm == "RLDaR_Rel":
-            risk_1 = RLDaR_Rel(a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
-            risk_2 = RLDaR_Rel(a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver)
+            risk_1 = RLDaR_Rel(
+                a_1, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
+            risk_2 = RLDaR_Rel(
+                a_2, alpha=alpha, kappa=kappa, probs=probs_, solver=solver
+            )
         elif rm == "UCI_Rel":
             risk_1 = UCI_Rel(a_1, probs=probs_)
             risk_2 = UCI_Rel(a_2, probs=probs_)
@@ -3358,7 +3444,9 @@ def Factors_Risk_Contribution(
     if w_.shape[0] > 1 and w_.shape[1] > 1:
         raise ValueError("weights must have n_assets x 1 size")
 
-    if isinstance(returns, (pd.DataFrame, pd.Series)) and isinstance(factors, (pd.DataFrame, pd.Series)):
+    if isinstance(returns, (pd.DataFrame, pd.Series)) and isinstance(
+        factors, (pd.DataFrame, pd.Series)
+    ):
         if returns.index.tolist() != factors.index.tolist():
             raise ValueError("returns and factors must have same dates.")
     else:
@@ -3405,8 +3493,8 @@ def Factors_Risk_Contribution(
     if feature_selection == "PCR":
         mean = np.array(np.mean(factors, axis=0), ndmin=2)
         std = np.array(np.std(factors, axis=0, ddof=1), ndmin=2)
-        factors_std = (np.array(factors) - mean)/std
-        if  0 < n_components < 1:
+        factors_std = (np.array(factors) - mean) / std
+        if 0 < n_components < 1:
             pca = PCA(n_components=n_components)
         elif n_components >= 1:
             pca = PCA(n_components=int(n_components))
@@ -3530,7 +3618,7 @@ def BrinsonAttribution(
     prices_.index = prices_.index.tz_localize(None)
 
     if start not in prices_.index or end not in prices_.index:
-        raise ValueError('The start and end parameters must be within the prices index')
+        raise ValueError("The start and end parameters must be within the prices index")
 
     start_ = prices_.index.get_indexer([pd.Timestamp(start)], method=method)
     end_ = prices_.index.get_indexer([pd.Timestamp(end)], method=method)
@@ -3548,7 +3636,7 @@ def BrinsonAttribution(
         wp_ = np.vstack([np.where(wp_ >= 0, wp_, 0), np.where(wp_ < 0, -wp_, 0)])
         wb_ = np.vstack([np.where(wb_ >= 0, wb_, 0), np.where(wb_ < 0, -wb_, 0)])
         p3 = np.vstack([p3, -p3])
-        classes += ['Short ' + i for i in classes]
+        classes += ["Short " + i for i in classes]
 
     # Calculate residual cash positions
     cash_wp = 1.0 - wp_.sum()
@@ -3641,7 +3729,7 @@ def indicators_prior_posterior(
     alpha: float | list = 0.05,
     kappa: float = 0.30,
     solver: str = "CLARABEL",
-    ):
+):
     r"""
     Calculate the indicators for the prior and posterior distributions that can be directly
     modified using the Entropy Pooling approach.
@@ -3707,7 +3795,7 @@ def indicators_prior_posterior(
         else:
             raise ValueError("when alpha is a list, must have 4 elements")
     else:
-        alphas = [alpha]*4
+        alphas = [alpha] * 4
 
     rowLabels = [
         "Mean Return",
@@ -3717,7 +3805,11 @@ def indicators_prior_posterior(
         "Value at Risk (VaR)" + " $\\alpha=$" + "{0:.2%}".format(alphas[0]),
         "Conditional VaR (CVaR)" + " $\\alpha=$" + "{0:.2%}".format(alphas[1]),
         "Entropic VaR (EVaR)" + " $\\alpha=$" + "{0:.2%}".format(alphas[2]),
-        "Relativistic VaR (RLVaR)"+ " $\\alpha=$" + "{0:.2%}".format(alphas[3]) + ", $\\kappa=$" + "{0:.2}".format(kappa),
+        "Relativistic VaR (RLVaR)"
+        + " $\\alpha=$"
+        + "{0:.2%}".format(alphas[3])
+        + ", $\\kappa=$"
+        + "{0:.2}".format(kappa),
     ]
 
     if prior is None:
@@ -3730,57 +3822,83 @@ def indicators_prior_posterior(
     else:
         indicators_posterior = [np.average(a, axis=0, weights=posterior).item()]
 
-    indicators = ['Mean', 'MV', 'Skew', 'Kurt', 'VaR', 'CVaR', 'EVaR', 'RLVaR']
+    indicators = ["Mean", "MV", "Skew", "Kurt", "VaR", "CVaR", "EVaR", "RLVaR"]
 
     for i in indicators:
-        if i not in ['Skew', 'Kurt', 'Mean']:
+        if i not in ["Skew", "Kurt", "Mean"]:
             indicators_prior += [
                 Sharpe_Risk(
                     returns=a,
-                    w=np.ones((1,1)),
+                    w=np.ones((1, 1)),
                     rm=i,
                     alpha=alpha,
                     kappa=kappa,
                     probs=prior,
                     solver=solver,
-                    )
-                ]
+                )
+            ]
             indicators_posterior += [
                 Sharpe_Risk(
                     returns=a,
-                    w=np.ones((1,1)),
+                    w=np.ones((1, 1)),
                     rm=i,
                     alpha=alpha,
                     kappa=kappa,
                     probs=posterior,
                     solver=solver,
-                    )
-                ]
-        elif i == 'Skew':
+                )
+            ]
+        elif i == "Skew":
             mean_prior, std_prior = indicators_prior[0], indicators_prior[1]
-            mean_posterior, std_posterior = indicators_posterior[0], indicators_posterior[1]
+            mean_posterior, std_posterior = (
+                indicators_posterior[0],
+                indicators_posterior[1],
+            )
             if prior is None:
                 indicators_prior += [st.skew(a).item()]
             else:
-                indicators_prior += [np.average((a - mean_prior)**3, axis=0, weights=prior).item()/std_prior**3]
+                indicators_prior += [
+                    np.average((a - mean_prior) ** 3, axis=0, weights=prior).item()
+                    / std_prior**3
+                ]
 
             if posterior is None:
                 indicators_posterior += [st.skew(a).item()]
             else:
-                indicators_posterior += [np.average((a - mean_posterior)**3, axis=0, weights=posterior).item()/std_posterior**3]
-        elif i == 'Kurt':
+                indicators_posterior += [
+                    np.average(
+                        (a - mean_posterior) ** 3, axis=0, weights=posterior
+                    ).item()
+                    / std_posterior**3
+                ]
+        elif i == "Kurt":
             mean_prior, std_prior = indicators_prior[0], indicators_prior[1]
-            mean_posterior, std_posterior = indicators_posterior[0], indicators_posterior[1]
+            mean_posterior, std_posterior = (
+                indicators_posterior[0],
+                indicators_posterior[1],
+            )
             if prior is None:
                 indicators_prior += [st.kurtosis(a).item()]
             else:
-                indicators_prior += [np.average((a - mean_prior)**4, axis=0, weights=prior).item()/std_prior**4 - 3]
+                indicators_prior += [
+                    np.average((a - mean_prior) ** 4, axis=0, weights=prior).item()
+                    / std_prior**4
+                    - 3
+                ]
 
             if posterior is None:
                 indicators_posterior += [st.kurtosis(a).item()]
             else:
-                indicators_posterior += [np.average((a - mean_posterior)**4, axis=0, weights=posterior).item()/std_posterior**4 - 3]
+                indicators_posterior += [
+                    np.average(
+                        (a - mean_posterior) ** 4, axis=0, weights=posterior
+                    ).item()
+                    / std_posterior**4
+                    - 3
+                ]
 
-    data = pd.DataFrame({"A": rowLabels, "B": indicators_prior, "C": indicators_posterior})
+    data = pd.DataFrame(
+        {"A": rowLabels, "B": indicators_prior, "C": indicators_posterior}
+    )
 
     return data

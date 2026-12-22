@@ -14,7 +14,6 @@ import riskfolio.src.PlotFunctions as plf
 import riskfolio.src.RiskFunctions as rk
 import riskfolio.external.cppfunctions as cf
 
-
 __all__ = [
     "jupyter_report",
     "excel_report",
@@ -64,6 +63,7 @@ rmeasures = [
 ]
 
 ArrayLike = np.ndarray | pd.DataFrame | pd.Series
+
 
 def jupyter_report(
     returns: pd.DataFrame,
@@ -336,7 +336,7 @@ def jupyter_report(
         kappa=kappa,
         probs=probs,
         solver=solver,
-        ax=ax4
+        ax=ax4,
     )
 
     ax5 = plf.plot_risk_con(
@@ -483,10 +483,10 @@ def excel_report(
 
     if calendar:
         days = (returns.index[-1] - returns.index[0]).days + ini_days
-        label_days = 'Based on calendar days'
+        label_days = "Based on calendar days"
     else:
         days = len(returns.index) + ini_days
-        label_days = 'Based on trading days'
+        label_days = "Based on trading days"
 
     # Create a Pandas Excel writer using XlsxWriter as the engine.
     writer = pd.ExcelWriter(name + ".xlsx", engine="xlsxwriter")
@@ -672,7 +672,15 @@ def excel_report(
             + ")"
         )
         CVaR = (
-            "=-((SUMIF(Portfolios!" + r_2 + ',"<="&' + VaR[2:] + "/SQRT(" + str(t_factor) + "),Portfolios!" + r_2 + ")"
+            "=-((SUMIF(Portfolios!"
+            + r_2
+            + ',"<="&'
+            + VaR[2:]
+            + "/SQRT("
+            + str(t_factor)
+            + "),Portfolios!"
+            + r_2
+            + ")"
         )
         CVaR += (
             "-ROUNDUP(COUNT(Portfolios!"
@@ -680,14 +688,22 @@ def excel_report(
             + ")*"
             + r_7
             + ",0)*"
-            + VaR[2:] + "/SQRT(" + str(t_factor) + ")"
+            + VaR[2:]
+            + "/SQRT("
+            + str(t_factor)
+            + ")"
             + ")/(COUNT(Portfolios!"
             + r_2
             + ")*"
             + r_7
             + ")+"
-            + VaR[2:] + "/SQRT(" + str(t_factor) + ")"
-            + ") * SQRT(" + str(t_factor) + ")"
+            + VaR[2:]
+            + "/SQRT("
+            + str(t_factor)
+            + ")"
+            + ") * SQRT("
+            + str(t_factor)
+            + ")"
         )
         TG = (
             "="
@@ -712,7 +728,11 @@ def excel_report(
         )
         RLVaR = (
             "="
-            + str(rk.RLVaR_Hist(returns @ w.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver))
+            + str(
+                rk.RLVaR_Hist(
+                    returns @ w.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver
+                )
+            )
             + " * SQRT("
             + str(t_factor)
             + ")"
@@ -747,9 +767,15 @@ def excel_report(
             + DaR[2:]
             + ")"
         )
-        EDaR = "=" + str(rk.EDaR_Abs(returns @ w.iloc[:, j], alpha=alpha, solver=solver)[0])
+        EDaR = "=" + str(
+            rk.EDaR_Abs(returns @ w.iloc[:, j], alpha=alpha, solver=solver)[0]
+        )
         EDD = "=" + str(rk.EDD_Abs(returns @ w.iloc[:, j], tau=tau))
-        RLDaR = "=" + str(rk.RLDaR_Abs(returns @ w.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver))
+        RLDaR = "=" + str(
+            rk.RLDaR_Abs(
+                returns @ w.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver
+            )
+        )
         UCI = "=SQRT(SUMSQ(Drawdown!" + r_2 + ")/COUNT(Drawdown!" + r_2 + "))"
         MAR = "=" + str(rf)
         FLPM = "=AVERAGE(devBelowTarget!" + r_2 + ") * SQRT(" + str(t_factor) + ")"

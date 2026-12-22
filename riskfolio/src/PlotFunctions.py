@@ -24,7 +24,6 @@ import riskfolio.src.DBHT as db
 import riskfolio.src.ConstraintsFunctions as ct
 import riskfolio.external.cppfunctions as cf
 
-
 __all__ = [
     "plot_series",
     "plot_frontier",
@@ -115,6 +114,7 @@ rmeasures = [
 ]
 
 ArrayLike = np.ndarray | pd.DataFrame | pd.Series
+
 
 def plot_series(
     returns: pd.DataFrame,
@@ -2083,11 +2083,19 @@ def plot_hist(
     a = returns.to_numpy() @ w_.to_numpy()
     ax.set_title("Portfolio Returns Histogram")
     n, bins1, patches = ax.hist(
-        a, int(bins), density=True, weights=probs, edgecolor="skyblue", color="skyblue", alpha=0.5
+        a,
+        int(bins),
+        density=True,
+        weights=probs,
+        edgecolor="skyblue",
+        color="skyblue",
+        alpha=0.5,
     )
     T = a.shape[0]
     mu = np.average(a, axis=0, weights=probs).item()
-    sigma = (np.average((a - mu)**2, axis=0, weights=probs).item() * T/(T-1))**0.5
+    sigma = (
+        np.average((a - mu) ** 2, axis=0, weights=probs).item() * T / (T - 1)
+    ) ** 0.5
     risk = [
         mu,
         mu - sigma,
@@ -2115,7 +2123,9 @@ def plot_hist(
         + "{0:.2%}".format(-risk[3] + mu)
         + "): "
         + "{0:.2%}".format(risk[3]),
-        "{0:.1%}".format((1 - alpha)) + " Confidence Expectile: " + "{0:.2%}".format(risk[4]),
+        "{0:.1%}".format((1 - alpha))
+        + " Confidence Expectile: "
+        + "{0:.2%}".format(risk[4]),
         "{0:.1%}".format((1 - alpha)) + " Confidence VaR: " + "{0:.2%}".format(risk[5]),
         "{0:.1%}".format((1 - alpha))
         + " Confidence CVaR: "
@@ -2324,7 +2334,9 @@ def plot_range(
     df["lower"].append(-rk.CVaR_Hist(a, alpha=alpha, probs=probs))
     df["lower"].append(-rk.TG(a, alpha=alpha, a_sim=a_sim, probs=probs))
     df["lower"].append(-rk.EVaR_Hist(a, alpha=alpha, probs=probs, solver=solver)[0])
-    df["lower"].append(-rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, probs=probs, solver=solver))
+    df["lower"].append(
+        -rk.RLVaR_Hist(a, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
+    )
     df["lower"].append(np.min(a))
     df["upper"].append(rk.VaR_Hist(-a, alpha=beta, probs=probs))
     df["upper"].append(rk.CVaR_Hist(-a, alpha=beta, probs=probs))
@@ -2344,14 +2356,24 @@ def plot_range(
         ax.add_line(l)
         return l
 
-    n, _, _ = ax.hist(a, bins=int(bins), density=True, weights=probs, color="darkgrey", alpha=0.3)
+    n, _, _ = ax.hist(
+        a, bins=int(bins), density=True, weights=probs, color="darkgrey", alpha=0.3
+    )
 
     risk = [
         rk.VRG(a, alpha=alpha, beta=beta, probs=probs),
         rk.CVRG(a, alpha=alpha, beta=beta, probs=probs),
         rk.TGRG(a, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs),
         rk.EVRG(a, alpha=alpha, beta=beta, probs=probs, solver=solver),
-        rk.RVRG(a, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs, solver=solver),
+        rk.RVRG(
+            a,
+            alpha=alpha,
+            beta=beta,
+            kappa=kappa,
+            kappa_g=kappa_g,
+            probs=probs,
+            solver=solver,
+        ),
         rk.RG(a),
     ]
 
@@ -2621,7 +2643,16 @@ def plot_drawdown(
         + "{0:.2%}".format(risk[6]),
         "Maximum Drawdown: " + "{0:.2%}".format(risk[7]),
     ]
-    color2 = ["b", "r", "olive", "fuchsia", "limegreen", "dodgerblue", "slateblue", "darkgrey"]
+    color2 = [
+        "b",
+        "r",
+        "olive",
+        "fuchsia",
+        "limegreen",
+        "dodgerblue",
+        "slateblue",
+        "darkgrey",
+    ]
 
     j = 0
 
@@ -2780,23 +2811,23 @@ def plot_table(
 
     if calendar:
         days = (returns.index[-1] - returns.index[0]).days + ini_days
-        label_days = 'Based on calendar days'
+        label_days = "Based on calendar days"
     else:
         days = len(returns.index) + ini_days
-        label_days = 'Based on trading days'
+        label_days = "Based on trading days"
 
-    X = (returns.to_numpy() @ w_.to_numpy())
+    X = returns.to_numpy() @ w_.to_numpy()
 
     mu = np.average(X, axis=0, weights=probs).item()
     if probs is None:
         T = len(X)
-        std = (np.average((X - mu)**2, axis=0).item() * T/(T-1))**0.5
+        std = (np.average((X - mu) ** 2, axis=0).item() * T / (T - 1)) ** 0.5
         skew = st.skew(X).item()
         kurtosis = st.kurtosis(X).item()
     else:
-        std = (np.average((X - mu)**2, axis=0, weights=probs).item())**0.5
-        skew = np.average((X - mu)**3, axis=0, weights=probs).item()/std**3
-        kurtosis = np.average((X - mu)**4, axis=0, weights=probs).item()/std**4 - 3
+        std = (np.average((X - mu) ** 2, axis=0, weights=probs).item()) ** 0.5
+        skew = np.average((X - mu) ** 3, axis=0, weights=probs).item() / std**3
+        kurtosis = np.average((X - mu) ** 4, axis=0, weights=probs).item() / std**4 - 3
 
     rowLabels = [
         "Profitability and Other Inputs",
@@ -2855,7 +2886,8 @@ def plot_table(
         rk.CVaR_Hist(X, alpha=alpha, probs=probs) * t_factor**0.5,
         rk.TG(X, alpha=alpha, a_sim=a_sim, probs=probs) * t_factor**0.5,
         rk.EVaR_Hist(X, alpha=alpha, probs=probs)[0] * t_factor**0.5,
-        rk.RLVaR_Hist(X, alpha=alpha, kappa=kappa, probs=probs, solver=solver) * t_factor**0.5,
+        rk.RLVaR_Hist(X, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
+        * t_factor**0.5,
         rk.WR(X) * t_factor**0.5,
         skew,
         kurtosis,
@@ -5270,25 +5302,39 @@ def plot_prior_posterior(
         else:
             raise TypeError("ax must be a matplotlib axes object")
 
-    a = np.array(returns, ndmin=2).reshape(-1,1, order='F')
+    a = np.array(returns, ndmin=2).reshape(-1, 1, order="F")
 
     if prior is None:
-        prior_ = np.ones((a.shape[0],1)) / a.shape[0]
+        prior_ = np.ones((a.shape[0], 1)) / a.shape[0]
     else:
         prior_ = np.array(prior, ndmin=2)
 
     if posterior is None:
-        posterior_ = np.ones((a.shape[0],1)) / a.shape[0]
+        posterior_ = np.ones((a.shape[0], 1)) / a.shape[0]
     else:
         posterior_ = np.array(posterior, ndmin=2)
 
     axes[0].set_title("Prior vs Posterior Returns Histogram")
     n, bins1, patches = axes[0].hist(
-        a, int(bins), weights=prior_, density=1, edgecolor="tab:blue", color="tab:blue", alpha=0.7, label='Prior Returns Distribution'
+        a,
+        int(bins),
+        weights=prior_,
+        density=1,
+        edgecolor="tab:blue",
+        color="tab:blue",
+        alpha=0.7,
+        label="Prior Returns Distribution",
     )
 
     n2, bins2, patches2 = axes[0].hist(
-        a, int(bins), weights=posterior_, density=1, edgecolor="orange", color="orange", alpha=0.5, label='Posterior Returns Distribution'
+        a,
+        int(bins),
+        weights=posterior_,
+        density=1,
+        edgecolor="orange",
+        color="orange",
+        alpha=0.5,
+        label="Posterior Returns Distribution",
     )
 
     factor = (np.max(a) - np.min(a)) / bins
@@ -5315,7 +5361,7 @@ def plot_prior_posterior(
         alpha=alpha,
         kappa=kappa,
         solver=solver,
-        )
+    )
     data = data.to_numpy()
 
     axes[1].set_axis_off()
@@ -5366,10 +5412,10 @@ def plot_prior_posterior(
             cellDict[(j, i)].set_height(rowHeight)
 
     for i in range(1, ncols):
-        for j in range(1, nrows+1):
+        for j in range(1, nrows + 1):
             text = cellDict[(j, i)].get_text().get_text()
             value = float(text)
-            if j in [3,4]:
+            if j in [3, 4]:
                 cellDict[(j, i)].get_text().set_text(f"{value:.4}")
             else:
                 cellDict[(j, i)].get_text().set_text(f"{value:.4%}")
@@ -5388,19 +5434,19 @@ def plot_joint_kde(
     posterior: ArrayLike | list[float] | None = None,
     thresh: float = 0.05,
     levels: int = 6,
-    kernel: str = 'gaussian',
-    bw_method: float | str = 'scott',
+    kernel: str = "gaussian",
+    bw_method: float | str = "scott",
     n_grid: int = 200,
-    color_prior: str = 'tab:blue',
-    color_posterior: str = 'tab:orange',
-    cmap_prior: str = 'Blues',
-    cmap_posterior: str = 'Oranges',
+    color_prior: str = "tab:blue",
+    color_posterior: str = "tab:orange",
+    cmap_prior: str = "Blues",
+    cmap_posterior: str = "Oranges",
     width: float = 10,
     height: float = 8,
     width_ratios: list[int | float] = [4, 1],
     height_ratios: list[int | float] = [1, 4],
     ax: plt.Axes | None = None,
-    ):
+):
     r"""
     Create a joint kernel density estimation plot of prior and posterior
     returns with marginal densities.
@@ -5480,8 +5526,15 @@ def plot_joint_kde(
         fig = plt.gcf()
         ax = fig.gca()
         ax.axis("off")
-        gs = GridSpec(nrows=2, ncols=2, figure=fig, width_ratios=width_ratios, height_ratios=height_ratios, hspace=0.05,
-        wspace=0.05)
+        gs = GridSpec(
+            nrows=2,
+            ncols=2,
+            figure=fig,
+            width_ratios=width_ratios,
+            height_ratios=height_ratios,
+            hspace=0.05,
+            wspace=0.05,
+        )
         axes = []
         axes.append(fig.add_subplot(gs[0, 0]))
         axes.append(fig.add_subplot(gs[1, 0], sharex=axes[0]))
@@ -5497,8 +5550,13 @@ def plot_joint_kde(
                 subplot_spec = ax.get_subplotspec()
                 gs0 = subplot_spec.get_gridspec()
                 gs = GridSpecFromSubplotSpec(
-                    nrows=2, ncols=2, width_ratios=width_ratios, height_ratios=height_ratios, hspace=0.05,
-                    wspace=0.05, subplot_spec=gs0[0]
+                    nrows=2,
+                    ncols=2,
+                    width_ratios=width_ratios,
+                    height_ratios=height_ratios,
+                    hspace=0.05,
+                    wspace=0.05,
+                    subplot_spec=gs0[0],
                 )
             else:
                 gs = GridSpec(nrows=2, ncols=2, figure=fig, height_ratios=height_ratios)
@@ -5523,8 +5581,8 @@ def plot_joint_kde(
 
     cols = returns.columns.tolist()
 
-    x_ = a[:,0].flatten()
-    y_ = a[:,1].flatten()
+    x_ = a[:, 0].flatten()
+    y_ = a[:, 1].flatten()
 
     if prior is None:
         prior_ = np.ones_like(x_) / len(x_)
@@ -5552,75 +5610,57 @@ def plot_joint_kde(
     def truncate_colormap(cmap_name, minval=0.35, maxval=0.80, n=256):
         cmap = plt.get_cmap(cmap_name)
         new_colors = cmap(np.linspace(minval, maxval, n))
-        return LinearSegmentedColormap.from_list(
-            f'truncated_{cmap_name}',
-            new_colors
-        )
+        return LinearSegmentedColormap.from_list(f"truncated_{cmap_name}", new_colors)
 
-    cmap_prior_ = truncate_colormap(
-        cmap_prior,
-        minval=0.35,
-        maxval=0.9
-    )
+    cmap_prior_ = truncate_colormap(cmap_prior, minval=0.35, maxval=0.9)
 
-    cmap_posterior_ = truncate_colormap(
-        cmap_posterior,
-        minval=0.2,
-        maxval=0.8
-    )
+    cmap_posterior_ = truncate_colormap(cmap_posterior, minval=0.2, maxval=0.8)
 
     # KDE functions
-    def weighted_kde_1d(data, weights, grid, kernel='gaussian', bw_method='scott'):
+    def weighted_kde_1d(data, weights, grid, kernel="gaussian", bw_method="scott"):
 
-        kde_scipy = st.gaussian_kde(
-            data,
-            bw_method=bw_method,
-            weights=weights
-        )
+        kde_scipy = st.gaussian_kde(data, bw_method=bw_method, weights=weights)
 
         # Extract actual bandwidth
         bandwidth = np.sqrt(kde_scipy.covariance[0, 0])
 
-        kde = KernelDensity(bandwidth=bandwidth,
-                            kernel=kernel,
-                            # algorithm='ball_tree'
-                            )
+        kde = KernelDensity(
+            bandwidth=bandwidth,
+            kernel=kernel,
+            # algorithm='ball_tree'
+        )
 
-        kde.fit(X=data.reshape((-1,1), order='F'),
-                sample_weight=weights)
+        kde.fit(X=data.reshape((-1, 1), order="F"), sample_weight=weights)
 
-        Z = np.exp(kde.score_samples(grid.reshape((-1,1), order='F'))).flatten()
+        Z = np.exp(kde.score_samples(grid.reshape((-1, 1), order="F"))).flatten()
 
         return Z
 
-    def weighted_kde_2d(x, y, weights, X, Y, kernel='gaussian', bw_method='scott'):
-        if kernel == 'gaussian':
+    def weighted_kde_2d(x, y, weights, X, Y, kernel="gaussian", bw_method="scott"):
+        if kernel == "gaussian":
             kde = st.gaussian_kde(
-                np.vstack([x, y]),
-                bw_method=bw_method,
-                weights=weights
+                np.vstack([x, y]), bw_method=bw_method, weights=weights
             )
             Z = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape)
         else:
             data = np.vstack([x, y])
             grid = np.vstack([X.ravel(), Y.ravel()])
 
-            kde_scipy = st.gaussian_kde(
-                data,
-                bw_method=bw_method,
-                weights=weights
-            )
+            kde_scipy = st.gaussian_kde(data, bw_method=bw_method, weights=weights)
 
             L = cholesky(kde_scipy.covariance, lower=True)
             data_white = solve_triangular(L, data, lower=True).T
             grid_white = solve_triangular(L, grid, lower=True).T
 
-            kde = KernelDensity(bandwidth=1,
-                                kernel=kernel,
-                                )
+            kde = KernelDensity(
+                bandwidth=1,
+                kernel=kernel,
+            )
             kde.fit(data_white, sample_weight=weights)
 
-            Z = (np.exp(kde.score_samples(grid_white) - np.log(np.diag(L)).sum())).reshape(X.shape)
+            Z = (
+                np.exp(kde.score_samples(grid_white) - np.log(np.diag(L)).sum())
+            ).reshape(X.shape)
 
         return Z
 
@@ -5633,12 +5673,20 @@ def plot_joint_kde(
     kx_prior = weighted_kde_1d(x_, prior_, x_grid, kernel=kernel, bw_method=bw_method)
     ky_prior = weighted_kde_1d(y_, prior_, y_grid, kernel=kernel, bw_method=bw_method)
 
-    kx_post = weighted_kde_1d(x_, posterior_, x_grid, kernel=kernel, bw_method=bw_method)
-    ky_post = weighted_kde_1d(y_, posterior_, y_grid, kernel=kernel, bw_method=bw_method)
+    kx_post = weighted_kde_1d(
+        x_, posterior_, x_grid, kernel=kernel, bw_method=bw_method
+    )
+    ky_post = weighted_kde_1d(
+        y_, posterior_, y_grid, kernel=kernel, bw_method=bw_method
+    )
 
     # Joint KDEs
-    Z_prior = weighted_kde_2d(x_, y_, prior_, X_, Y_, kernel=kernel, bw_method=bw_method)
-    Z_post = weighted_kde_2d(x_, y_, posterior_, X_, Y_,kernel=kernel, bw_method=bw_method)
+    Z_prior = weighted_kde_2d(
+        x_, y_, prior_, X_, Y_, kernel=kernel, bw_method=bw_method
+    )
+    Z_post = weighted_kde_2d(
+        x_, y_, posterior_, X_, Y_, kernel=kernel, bw_method=bw_method
+    )
 
     # Top marginal: x
     axes[0].fill_between(x_grid, kx_post, color=color_posterior, alpha=0.2)
@@ -5654,17 +5702,51 @@ def plot_joint_kde(
 
     # Joint KDE contours
     contour_levels = np.linspace(thresh * Z_post.max(), Z_post.max(), levels)
-    axes[1].contourf(X_, Y_, Z_post, levels=contour_levels, cmap=cmap_posterior_, alpha=0.5, extend='neither')
-    axes[1].contour(X_, Y_, Z_post, levels=contour_levels, colors=color_posterior, linewidths=0.5, alpha=0.8, label='Posterior Density')
+    axes[1].contourf(
+        X_,
+        Y_,
+        Z_post,
+        levels=contour_levels,
+        cmap=cmap_posterior_,
+        alpha=0.5,
+        extend="neither",
+    )
+    axes[1].contour(
+        X_,
+        Y_,
+        Z_post,
+        levels=contour_levels,
+        colors=color_posterior,
+        linewidths=0.5,
+        alpha=0.8,
+        label="Posterior Density",
+    )
 
     contour_levels = np.linspace(thresh * Z_prior.max(), Z_prior.max(), levels)
-    axes[1].contourf(X_, Y_, Z_prior, levels=contour_levels, cmap=cmap_prior_, alpha=0.5, extend='neither')
-    axes[1].contour(X_, Y_, Z_prior, levels=contour_levels, colors=color_prior, linewidths=0.5, alpha=0.8, label='Prior Density')
+    axes[1].contourf(
+        X_,
+        Y_,
+        Z_prior,
+        levels=contour_levels,
+        cmap=cmap_prior_,
+        alpha=0.5,
+        extend="neither",
+    )
+    axes[1].contour(
+        X_,
+        Y_,
+        Z_prior,
+        levels=contour_levels,
+        colors=color_prior,
+        linewidths=0.5,
+        alpha=0.8,
+        label="Prior Density",
+    )
 
     # Axes formatting
     axes[1].set_xlim(xmin, xmax)
     axes[1].set_ylim(ymin, ymax)
-    axes[1].grid(True, alpha=0.3, linestyle='--')
+    axes[1].grid(True, alpha=0.3, linestyle="--")
 
     axes[1].set_xlabel(cols[0])
     axes[1].set_ylabel(cols[1])
@@ -5673,61 +5755,57 @@ def plot_joint_kde(
     axes[0].set_xlim(xmin, xmax)
     axes[2].set_ylim(ymin, ymax)
 
-    axes[0].tick_params(axis='x', labelbottom=False)
-    axes[2].tick_params(axis='y', labelleft=False)
+    axes[0].tick_params(axis="x", labelbottom=False)
+    axes[2].tick_params(axis="y", labelleft=False)
 
     axes[0].get_yaxis().set_visible(False)
     axes[0].set_ylim(0)
-    axes[0].spines['right'].set_visible(False)
-    axes[0].spines['left'].set_visible(False)
-    axes[0].spines['top'].set_visible(False)
-    axes[0].spines['bottom'].set_zorder(0)
+    axes[0].spines["right"].set_visible(False)
+    axes[0].spines["left"].set_visible(False)
+    axes[0].spines["top"].set_visible(False)
+    axes[0].spines["bottom"].set_zorder(0)
 
     axes[2].get_xaxis().set_visible(False)
     axes[2].set_xlim(0)
-    axes[2].spines['right'].set_visible(False)
-    axes[2].spines['bottom'].set_visible(False)
-    axes[2].spines['top'].set_visible(False)
-    axes[2].spines['left'].set_zorder(0)
+    axes[2].spines["right"].set_visible(False)
+    axes[2].spines["bottom"].set_visible(False)
+    axes[2].spines["top"].set_visible(False)
+    axes[2].spines["left"].set_zorder(0)
 
     # Prior and Posterior Correlations
     cov_prior = cf.covariance_matrix(a, prior_)
-    corr_prior = af.cov2corr(cov_prior)[1,0].item()
+    corr_prior = af.cov2corr(cov_prior)[1, 0].item()
     cov_posterior = cf.covariance_matrix(a, posterior_)
-    corr_posterior = af.cov2corr(cov_posterior)[1,0].item()
+    corr_posterior = af.cov2corr(cov_posterior)[1, 0].item()
 
     # Legend
     legend_elements = [
         Line2D(
-            [0], [0],
-            color=color_prior,
-            linewidth=1,
-            alpha=0.6,
-            label='Prior Density'
+            [0], [0], color=color_prior, linewidth=1, alpha=0.6, label="Prior Density"
         ),
         Line2D(
-            [], [],
-            color='white',
-            label='Prior Corr: ' + "{:3.4}".format(corr_prior)
+            [], [], color="white", label="Prior Corr: " + "{:3.4}".format(corr_prior)
         ),
         Line2D(
-            [0], [0],
+            [0],
+            [0],
             color=color_posterior,
             linewidth=1,
             alpha=0.6,
-            label='Posterior Density'
+            label="Posterior Density",
         ),
         Line2D(
-            [], [],
-            color='white',
-            label='Posterior Corr: ' + "{:3.4}".format(corr_posterior)
+            [],
+            [],
+            color="white",
+            label="Posterior Corr: " + "{:3.4}".format(corr_posterior),
         ),
     ]
 
     axes[3].set_axis_off()
-    axes[3].legend(handles=legend_elements, loc='upper right')
+    axes[3].legend(handles=legend_elements, loc="upper right")
 
-    title = ('Joint KDE using ' + kernel.capitalize() + ' Kernel')
+    title = "Joint KDE using " + kernel.capitalize() + " Kernel"
     axes[0].set_title(title)
 
     try:

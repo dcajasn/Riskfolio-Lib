@@ -26,6 +26,7 @@ __all__ = [
 
 ArrayLike = np.ndarray | pd.DataFrame
 
+
 def duplication_matrix(n: int, diag: bool = True):
     r"""
     Calculate duplication matrix of size "n" as shown in :cite:`d-Magnus1980`.
@@ -105,7 +106,7 @@ def commutation_matrix(T: int, n: int):
 def covariance_matrix(
     Y: ArrayLike,
     P: ArrayLike | None = None,
-    ):
+):
     r"""
     Calculates covariance matrix as shown in :cite:`d-Cajas4` and with probabilities
 
@@ -191,7 +192,7 @@ def semi_covariance_matrix(
 def coskewness_matrix(
     Y: ArrayLike,
     P: ArrayLike | None = None,
-    ):
+):
     r"""
     Calculates coskewness rectangular matrix as shown in :cite:`d-Cajas4` and with probabilities
 
@@ -235,7 +236,7 @@ def coskewness_matrix(
 def semi_coskewness_matrix(
     Y: ArrayLike,
     P: ArrayLike | None = None,
-    ):
+):
     r"""
     Calculates lower semi coskewness rectangular matrix as shown in :cite:`d-Cajas4` and with probabilities.
 
@@ -279,7 +280,7 @@ def semi_coskewness_matrix(
 def cokurtosis_matrix(
     Y: ArrayLike,
     P: ArrayLike | None = None,
-    ):
+):
     r"""
     Calculates cokurtosis square matrix as shown in :cite:`d-Cajas4` and with probabilities
 
@@ -323,7 +324,7 @@ def cokurtosis_matrix(
 def semi_cokurtosis_matrix(
     Y: ArrayLike,
     P: ArrayLike | None = None,
-    ):
+):
     r"""
     Calculates lower semi cokurtosis square matrix as shown in :cite:`d-Cajas4` and with probabilities
 
@@ -366,7 +367,7 @@ def semi_cokurtosis_matrix(
 
 def residuals_coskewness_fm(
     residuals: ArrayLike,
-    ):
+):
     r"""
     Calculates the coskewness tensor of residuals of a risk factors model.
 
@@ -396,7 +397,7 @@ def residuals_cokurtosis_fm(
     B: ArrayLike,
     S_f: ArrayLike,
     residuals: ArrayLike,
-    ):
+):
     r"""
     Calculates the cokurtosis square matrix of residuals of a risk factors model.
 

@@ -51,33 +51,34 @@ rmeasures = [
 ]
 
 rmeasuresrp = [
-    'MV',
-    'KT',
-    'EM',
-    'MAD',
-    'GMD',
-    'MSV',
-    'SKT',
-    'ESM',
-    'FLPM',
-    'SLPM',
-    'EXPT',
-    'CVaR',
-    'TG',
-    'EVaR',
-    'RLVaR',
-    'CVRG',
-    'TGRG',
-    'EVRG',
-    'RVRG',
-    'EDD',
-    'CDaR',
-    'EDaR',
-    'RLDaR',
-    'UCI',
+    "MV",
+    "KT",
+    "EM",
+    "MAD",
+    "GMD",
+    "MSV",
+    "SKT",
+    "ESM",
+    "FLPM",
+    "SLPM",
+    "EXPT",
+    "CVaR",
+    "TG",
+    "EVaR",
+    "RLVaR",
+    "CVRG",
+    "TGRG",
+    "EVRG",
+    "RVRG",
+    "EDD",
+    "CDaR",
+    "EDaR",
+    "RLDaR",
+    "UCI",
 ]
 
 ArrayLike = np.ndarray | pd.DataFrame | pd.Series
+
 
 class Portfolio(object):
     r"""
@@ -2035,7 +2036,7 @@ class Portfolio(object):
         kelly: str | None = None,
         rf: float = 0,
         l: float = 2,
-        hist: bool = True
+        hist: bool = True,
     ):
         r"""
         This method that calculates the optimal portfolio according to the
@@ -2209,9 +2210,11 @@ class Portfolio(object):
             returns = np.array(self.returns, ndmin=2)
             probs = np.array(self.probs, ndmin=2)
         else:
-            raise ValueError("Parameter model does not support the value '" + model + "'")
+            raise ValueError(
+                "Parameter model does not support the value '" + model + "'"
+            )
 
-        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+        if obj not in ["MinRisk", "Utility", "Sharpe", "MaxRet"]:
             raise ValueError("Parameter obj does not support the value '" + obj + "'")
         if rm not in rmeasures:
             raise ValueError("Parameter rm does not support the value '" + rm + "'")
@@ -2306,7 +2309,7 @@ class Portfolio(object):
 
         # Semi Variance Model Variables
 
-        risk3 = cp.pnorm(cp.multiply(probs**0.5, Y), p=2) * cp.sqrt(T/ (T - 1))
+        risk3 = cp.pnorm(cp.multiply(probs**0.5, Y), p=2) * cp.sqrt(T / (T - 1))
 
         # CVaR Model Variables
 
@@ -2509,7 +2512,7 @@ class Portfolio(object):
             alphas5 = np.arange(1, self.m_cvars + 1) / self.m_cvars
             weights5 = np.zeros((self.m_cvars,))
             for i in range(0, self.m_cvars - 1):
-                weights5[i] = 2 * (i+1) / self.m_cvars**2
+                weights5[i] = 2 * (i + 1) / self.m_cvars**2
             weights5[-1] = 1 / self.m_cvars
 
             t5 = cp.Variable((self.m_cvars, 1))
@@ -2518,9 +2521,14 @@ class Portfolio(object):
 
             risk14 = 2 * mu @ w
             for i in range(self.m_cvars):
-                risk14 += (t5[i,0] + 1 / alphas5[i] * probs.T @ Z5[:,i:i+1]) * weights5[i] * 2
-                gmdconstraints += [Z5[:,i:i+1] * 1000 >= -X * 1000 - t5[i,0] * 1000]
-
+                risk14 += (
+                    (t5[i, 0] + 1 / alphas5[i] * probs.T @ Z5[:, i : i + 1])
+                    * weights5[i]
+                    * 2
+                )
+                gmdconstraints += [
+                    Z5[:, i : i + 1] * 1000 >= -X * 1000 - t5[i, 0] * 1000
+                ]
 
         # Tail Gini Model Variables
 
@@ -2615,7 +2623,7 @@ class Portfolio(object):
             alphas6 = np.arange(1, self.m_cvars + 1) * alpha / self.m_cvars
             weights6 = np.zeros((self.m_cvars,))
             for i in range(0, self.m_cvars - 1):
-                weights6[i] = 2 * (i+1) / self.m_cvars**2
+                weights6[i] = 2 * (i + 1) / self.m_cvars**2
             weights6[-1] = 1 / self.m_cvars
 
             t6 = cp.Variable((self.m_cvars, 1))
@@ -2624,8 +2632,12 @@ class Portfolio(object):
 
             TG_L = 0
             for i in range(self.m_cvars):
-                TG_L += (t6[i,0] + 1 / alphas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
-                tgconstraints += [Z6[:,i:i+1] * 1000 >= -X * 1000 - t6[i,0] * 1000]
+                TG_L += (
+                    t6[i, 0] + 1 / alphas6[i] * probs.T @ Z6[:, i : i + 1]
+                ) * weights6[i]
+                tgconstraints += [
+                    Z6[:, i : i + 1] * 1000 >= -X * 1000 - t6[i, 0] * 1000
+                ]
             risk15 = TG_L
 
         # Range Model Variables
@@ -2744,7 +2756,7 @@ class Portfolio(object):
             betas6 = np.arange(1, self.m_cvars + 1) * beta / self.m_cvars
             weights6 = np.zeros((self.m_cvars,))
             for i in range(0, self.m_cvars - 1):
-                weights6[i] = 2 * (i+1) / self.m_cvars**2
+                weights6[i] = 2 * (i + 1) / self.m_cvars**2
             weights6[-1] = 1 / self.m_cvars
 
             t6 = cp.Variable((self.m_cvars, 1))
@@ -2753,8 +2765,12 @@ class Portfolio(object):
 
             TG_G = 0
             for i in range(self.m_cvars):
-                TG_G += (t6[i,0] + 1 / betas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
-                tgrgconstraints += [Z6[:,i:i+1] * 1000 <= -X * 1000 - t6[i,0] * 1000]
+                TG_G += (
+                    t6[i, 0] + 1 / betas6[i] * probs.T @ Z6[:, i : i + 1]
+                ) * weights6[i]
+                tgrgconstraints += [
+                    Z6[:, i : i + 1] * 1000 <= -X * 1000 - t6[i, 0] * 1000
+                ]
             risk18 = TG_L - TG_G
 
         # Kurtosis Model Variables
@@ -2984,26 +3000,26 @@ class Portfolio(object):
 
         tau = self.tau
         t10 = cp.Variable()
-        d_pos10 = cp.Variable((T,1), nonneg=True)
-        d_neg10 = cp.Variable((T,1), nonneg=True)
+        d_pos10 = cp.Variable((T, 1), nonneg=True)
+        d_neg10 = cp.Variable((T, 1), nonneg=True)
 
         exptconstraints = [
             (1 - tau) * probs.T @ d_pos10 == tau * probs.T @ d_neg10,
             -X - t10 == d_pos10 - d_neg10,
-            ]
+        ]
 
         risk27 = t10
 
         # Expectile of Drawdowns Risk Variables
 
         t11 = cp.Variable()
-        d_pos11 = cp.Variable((T,1), nonneg=True)
-        d_neg11 = cp.Variable((T,1), nonneg=True)
+        d_pos11 = cp.Variable((T, 1), nonneg=True)
+        d_neg11 = cp.Variable((T, 1), nonneg=True)
 
         eddconstraints = [
             (1 - tau) * probs.T @ d_pos11 == tau * probs.T @ d_neg11,
             U[1:] - t11 == d_pos11 - d_neg11,
-            ]
+        ]
 
         risk28 = t11
 
@@ -3125,11 +3141,18 @@ class Portfolio(object):
                 for key in self.aintinequality.keys():
                     if min(self.aintinequality[key].shape) > 0:
                         constraints += [
-                            np.array(self.aintinequality[key], ndmin=2) @ e <= np.array(self.bintinequality[key], ndmin=2)
+                            np.array(self.aintinequality[key], ndmin=2) @ e
+                            <= np.array(self.bintinequality[key], ndmin=2)
                         ]
                     if min(self.cintinequality[key].shape) > 0:
                         e_set[key] = cp.Variable(
-                            (int(np.array(self.cintinequality[key], ndmin=2).shape[0] / 2), 1),
+                            (
+                                int(
+                                    np.array(self.cintinequality[key], ndmin=2).shape[0]
+                                    / 2
+                                ),
+                                1,
+                            ),
                             boolean=True,
                         )
                         constraints += [
@@ -3146,25 +3169,37 @@ class Portfolio(object):
 
             if self.network_ip is not None:
                 constraints += [
-                    np.unique(np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
+                    np.unique(
+                        np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0
+                    )
+                    @ e
+                    <= 1
                 ]
             # Cluster IP Constraint
 
             if self.cluster_ip is not None:
                 constraints += [
-                    np.unique(np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
+                    np.unique(
+                        np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0
+                    )
+                    @ e
+                    <= 1
                 ]
         else:
 
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0
+                ]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0
+                ]
 
         # Problem Linear Constraints
 
@@ -3236,9 +3271,15 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2) * k
+                ]
             else:
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2)
+                ]
 
         # Problem risk Constraints
 
@@ -3583,7 +3624,6 @@ class Portfolio(object):
             if self.upperedd is None:
                 constraints += eddconstraints
 
-
         if madmodel is True:
             constraints += madconstraints
         if lpmmodel is True:
@@ -3840,7 +3880,9 @@ class Portfolio(object):
             returns = np.array(self.returns, ndmin=2)
             probs = np.array(self.probs, ndmin=2)
         else:
-            raise ValueError("Parameter model does not support the value '" + model + "'")
+            raise ValueError(
+                "Parameter model does not support the value '" + model + "'"
+            )
 
         if rm not in rmeasuresrp:
             raise ValueError("Parameter rm does not support the value '" + rm + "'")
@@ -3850,7 +3892,7 @@ class Portfolio(object):
         T, N = returns.shape
         onesvec = np.ones((T, 1))
         if probs is None:
-            probs = onesvec/T
+            probs = onesvec / T
         returns = np.array(returns, ndmin=2)
 
         if model == "FC":
@@ -3862,7 +3904,7 @@ class Portfolio(object):
             if self.feature_selection == "PCR":
                 mean = np.array(np.mean(self.factors, axis=0), ndmin=2)
                 std = np.array(np.std(self.factors, axis=0, ddof=1), ndmin=2)
-                X_std = (np.array(self.factors, ndmin=2) - mean)/std
+                X_std = (np.array(self.factors, ndmin=2) - mean) / std
                 if 0 < self.n_components < 1:
                     pca = PCA(n_components=self.n_components)
                 elif self.n_components >= 1:
@@ -3913,7 +3955,7 @@ class Portfolio(object):
 
         # Semi Variance Model Variables
 
-        risk3 = cp.pnorm(cp.multiply(probs**0.5, Y), p=2) * cp.sqrt(T/ (T - 1))
+        risk3 = cp.pnorm(cp.multiply(probs**0.5, Y), p=2) * cp.sqrt(T / (T - 1))
 
         # CVaR Model Variables
 
@@ -4080,7 +4122,7 @@ class Portfolio(object):
             alphas5 = np.arange(1, self.m_cvars + 1) / self.m_cvars
             weights5 = np.zeros((self.m_cvars,))
             for i in range(0, self.m_cvars - 1):
-                weights5[i] = 2 * (i+1) / self.m_cvars**2
+                weights5[i] = 2 * (i + 1) / self.m_cvars**2
             weights5[-1] = 1 / self.m_cvars
 
             t5 = cp.Variable((self.m_cvars, 1))
@@ -4089,9 +4131,14 @@ class Portfolio(object):
 
             risk14 = 2 * mu @ w
             for i in range(self.m_cvars):
-                risk14 += (t5[i,0] + 1 / alphas5[i] * probs.T @ Z5[:,i:i+1]) * weights5[i] * 2
-                gmdconstraints += [Z5[:,i:i+1] * 1000 >= -X * 1000 - t5[i,0] * 1000]
-
+                risk14 += (
+                    (t5[i, 0] + 1 / alphas5[i] * probs.T @ Z5[:, i : i + 1])
+                    * weights5[i]
+                    * 2
+                )
+                gmdconstraints += [
+                    Z5[:, i : i + 1] * 1000 >= -X * 1000 - t5[i, 0] * 1000
+                ]
 
         # Tail Gini Model Variables
 
@@ -4185,7 +4232,7 @@ class Portfolio(object):
             alphas6 = np.arange(1, self.m_cvars + 1) * alpha / self.m_cvars
             weights6 = np.zeros((self.m_cvars,))
             for i in range(0, self.m_cvars - 1):
-                weights6[i] = 2 * (i+1) / self.m_cvars**2
+                weights6[i] = 2 * (i + 1) / self.m_cvars**2
             weights6[-1] = 1 / self.m_cvars
 
             t6 = cp.Variable((self.m_cvars, 1))
@@ -4194,8 +4241,12 @@ class Portfolio(object):
 
             TG_L = 0
             for i in range(self.m_cvars):
-                TG_L += (t6[i,0] + 1 / alphas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
-                tgconstraints += [Z6[:,i:i+1] * 1000 >= -X * 1000 - t6[i,0] * 1000]
+                TG_L += (
+                    t6[i, 0] + 1 / alphas6[i] * probs.T @ Z6[:, i : i + 1]
+                ) * weights6[i]
+                tgconstraints += [
+                    Z6[:, i : i + 1] * 1000 >= -X * 1000 - t6[i, 0] * 1000
+                ]
             risk15 = TG_L
 
         # CVaR Range Model Variables
@@ -4308,7 +4359,7 @@ class Portfolio(object):
             betas6 = np.arange(1, self.m_cvars + 1) * beta / self.m_cvars
             weights6 = np.zeros((self.m_cvars,))
             for i in range(0, self.m_cvars - 1):
-                weights6[i] = 2 * (i+1) / self.m_cvars**2
+                weights6[i] = 2 * (i + 1) / self.m_cvars**2
             weights6[-1] = 1 / self.m_cvars
 
             t6 = cp.Variable((self.m_cvars, 1))
@@ -4317,8 +4368,12 @@ class Portfolio(object):
 
             TG_G = 0
             for i in range(self.m_cvars):
-                TG_G += (t6[i,0] + 1 / betas6[i] * probs.T @ Z6[:,i:i+1]) * weights6[i]
-                tgrgconstraints += [Z6[:,i:i+1] * 1000 <= -X * 1000 - t6[i,0] * 1000]
+                TG_G += (
+                    t6[i, 0] + 1 / betas6[i] * probs.T @ Z6[:, i : i + 1]
+                ) * weights6[i]
+                tgrgconstraints += [
+                    Z6[:, i : i + 1] * 1000 <= -X * 1000 - t6[i, 0] * 1000
+                ]
             risk18 = TG_L - TG_G
 
         # Kurtosis Model Variables
@@ -4536,26 +4591,26 @@ class Portfolio(object):
 
         tau = self.tau
         t10 = cp.Variable()
-        d_pos10 = cp.Variable((T,1), nonneg=True)
-        d_neg10 = cp.Variable((T,1), nonneg=True)
+        d_pos10 = cp.Variable((T, 1), nonneg=True)
+        d_neg10 = cp.Variable((T, 1), nonneg=True)
 
         exptconstraints = [
             (1 - tau) * probs.T @ d_pos10 == tau * probs.T @ d_neg10,
             -X - t10 == d_pos10 - d_neg10,
-            ]
+        ]
 
         risk27 = t10
 
         # Expectile of Drawdowns Risk Variables
 
         t11 = cp.Variable()
-        d_pos11 = cp.Variable((T,1), nonneg=True)
-        d_neg11 = cp.Variable((T,1), nonneg=True)
+        d_pos11 = cp.Variable((T, 1), nonneg=True)
+        d_neg11 = cp.Variable((T, 1), nonneg=True)
 
         eddconstraints = [
             (1 - tau) * probs.T @ d_pos11 == tau * probs.T @ d_neg11,
             U[1:] - t11 == d_pos11 - d_neg11,
-            ]
+        ]
 
         risk28 = t11
 
@@ -4846,11 +4901,14 @@ class Portfolio(object):
             elif hist is True:
                 sigma = np.array(self.cov, ndmin=2)
         else:
-            raise ValueError("Parameter model does not support the value '" + model + "'")
+            raise ValueError(
+                "Parameter model does not support the value '" + model + "'"
+            )
 
-        if version not in ['A', 'B', 'C']:
-            raise ValueError("Parameter version does not support the value '" + version + "'")
-
+        if version not in ["A", "B", "C"]:
+            raise ValueError(
+                "Parameter version does not support the value '" + version + "'"
+            )
 
         # General Model Variables
 
@@ -5023,7 +5081,7 @@ class Portfolio(object):
 
         """
 
-        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+        if obj not in ["MinRisk", "Utility", "Sharpe", "MaxRet"]:
             raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # General model Variables
@@ -5244,26 +5302,38 @@ class Portfolio(object):
 
             if self.network_ip is not None:
                 constraints += [
-                    np.unique(np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
+                    np.unique(
+                        np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0
+                    )
+                    @ e
+                    <= 1
                 ]
 
             # Cluster IP Constraint
 
             if self.cluster_ip is not None:
                 constraints += [
-                    np.unique(np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
+                    np.unique(
+                        np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0
+                    )
+                    @ e
+                    <= 1
                 ]
         else:
 
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0
+                ]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0
+                ]
 
         # Number of effective assets constraints
 
@@ -5317,9 +5387,15 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2) * k
+                ]
             else:
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2)
+                ]
 
         # SDP constraints
 
@@ -5462,9 +5538,11 @@ class Portfolio(object):
 
         """
 
-        if model not in ['Classic', 'FM', 'EP']:
-            raise ValueError("Parameter model does not support the value '" + model + "'")
-        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+        if model not in ["Classic", "FM", "EP"]:
+            raise ValueError(
+                "Parameter model does not support the value '" + model + "'"
+            )
+        if obj not in ["MinRisk", "Utility", "Sharpe", "MaxRet"]:
             raise ValueError("Parameter rm does not support the value '" + obj + "'")
 
         # General model Variables
@@ -5505,7 +5583,7 @@ class Portfolio(object):
         if self.feature_selection == "PCR":
             mean = np.array(np.mean(self.factors, axis=0), ndmin=2)
             std = np.array(np.std(self.factors, axis=0, ddof=1), ndmin=2)
-            X_std = (np.array(self.factors, ndmin=2) - mean)/std
+            X_std = (np.array(self.factors, ndmin=2) - mean) / std
             if 0 < self.n_components < 1:
                 pca = PCA(n_components=self.n_components)
             elif self.n_components >= 1:
@@ -5670,9 +5748,15 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2) * k
+                ]
             else:
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2)
+                ]
 
         # Problem risk Constraints
 
@@ -5813,7 +5897,7 @@ class Portfolio(object):
 
         """
 
-        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+        if obj not in ["MinRisk", "Utility", "Sharpe", "MaxRet"]:
             raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # General model Variables
@@ -6015,26 +6099,38 @@ class Portfolio(object):
 
             if self.network_ip is not None:
                 constraints += [
-                    np.unique(np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
+                    np.unique(
+                        np.array(self.network_ip, ndmin=2) + np.identity(N), axis=0
+                    )
+                    @ e
+                    <= 1
                 ]
 
             # Cluster IP Constraint
 
             if self.cluster_ip is not None:
                 constraints += [
-                    np.unique(np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0) @ e <= 1
+                    np.unique(
+                        np.array(self.cluster_ip, ndmin=2) + np.identity(N), axis=0
+                    )
+                    @ e
+                    <= 1
                 ]
         else:
 
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.network_sdp, ndmin=2), W) == 0
+                ]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.cluster_sdp, ndmin=2), W) == 0
+                ]
 
         # Problem Linear Constraints
 
@@ -6096,9 +6192,15 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2) * k
+                ]
             else:
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2)
+                ]
 
         # SDP constraints
 
@@ -6240,9 +6342,11 @@ class Portfolio(object):
 
         """
 
-        if model not in ['Classic', 'FM', 'EP']:
-            raise ValueError("Parameter model does not support the value '" + model + "'")
-        if obj not in ['MinRisk', 'Utility', 'Sharpe', 'MaxRet']:
+        if model not in ["Classic", "FM", "EP"]:
+            raise ValueError(
+                "Parameter model does not support the value '" + model + "'"
+            )
+        if obj not in ["MinRisk", "Utility", "Sharpe", "MaxRet"]:
             raise ValueError("Parameter obj does not support the value '" + obj + "'")
 
         # General model Variables
@@ -6346,12 +6450,16 @@ class Portfolio(object):
             # Network SDP Constraint
 
             if self.network_sdp is not None:
-                constraints += [cp.multiply(np.array(self.network_sdp, ndmin=2), W2) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.network_sdp, ndmin=2), W2) == 0
+                ]
 
             # Cluster SDP Constraint
 
             if self.cluster_sdp is not None:
-                constraints += [cp.multiply(np.array(self.cluster_sdp, ndmin=2), W2) == 0]
+                constraints += [
+                    cp.multiply(np.array(self.cluster_sdp, ndmin=2), W2) == 0
+                ]
 
         # Problem Linear Constraints
 
@@ -6431,9 +6539,15 @@ class Portfolio(object):
 
         if self.acentrality is not None and self.bcentrality is not None:
             if obj == "Sharpe":
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2) * k]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2) * k
+                ]
             else:
-                constraints += [np.array(self.acentrality, ndmin=2) @ w == np.array(self.bcentrality, ndmin=2)]
+                constraints += [
+                    np.array(self.acentrality, ndmin=2) @ w
+                    == np.array(self.bcentrality, ndmin=2)
+                ]
 
         # Frontier Variables
 
@@ -6825,20 +6939,62 @@ class Portfolio(object):
             risk_min = rk.CVRG(returns @ w_min, alpha=alpha, beta=beta, probs=probs)
             risk_max = rk.CVRG(returns @ w_max, alpha=alpha, beta=beta, probs=probs)
         elif rm == "TGRG":
-            risk_min = rk.TGRG(returns @ w_min, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs)
-            risk_max = rk.TGRG(returns @ w_max, alpha=alpha, a_sim=a_sim, beta=beta, b_sim=b_sim, probs=probs)
+            risk_min = rk.TGRG(
+                returns @ w_min,
+                alpha=alpha,
+                a_sim=a_sim,
+                beta=beta,
+                b_sim=b_sim,
+                probs=probs,
+            )
+            risk_max = rk.TGRG(
+                returns @ w_max,
+                alpha=alpha,
+                a_sim=a_sim,
+                beta=beta,
+                b_sim=b_sim,
+                probs=probs,
+            )
         elif rm == "RLVaR":
-            risk_min = rk.RLVaR_Hist(returns @ w_min, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
-            risk_max = rk.RLVaR_Hist(returns @ w_max, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
+            risk_min = rk.RLVaR_Hist(
+                returns @ w_min, alpha=alpha, kappa=kappa, probs=probs, solver=solver
+            )
+            risk_max = rk.RLVaR_Hist(
+                returns @ w_max, alpha=alpha, kappa=kappa, probs=probs, solver=solver
+            )
         elif rm == "RLDaR":
-            risk_min = rk.RLDaR_Abs(returns @ w_min, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
-            risk_max = rk.RLDaR_Abs(returns @ w_max, alpha=alpha, kappa=kappa, probs=probs, solver=solver)
+            risk_min = rk.RLDaR_Abs(
+                returns @ w_min, alpha=alpha, kappa=kappa, probs=probs, solver=solver
+            )
+            risk_max = rk.RLDaR_Abs(
+                returns @ w_max, alpha=alpha, kappa=kappa, probs=probs, solver=solver
+            )
         elif rm == "EVRG":
-            risk_min = rk.EVRG(returns @ w_min, alpha=alpha, beta=beta, probs=probs, solver=solver)
-            risk_max = rk.EVRG(returns @ w_max, alpha=alpha, beta=beta, probs=probs, solver=solver)
+            risk_min = rk.EVRG(
+                returns @ w_min, alpha=alpha, beta=beta, probs=probs, solver=solver
+            )
+            risk_max = rk.EVRG(
+                returns @ w_max, alpha=alpha, beta=beta, probs=probs, solver=solver
+            )
         elif rm == "RVRG":
-            risk_min = rk.RVRG(returns @ w_min, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs, solver=solver)
-            risk_max = rk.RVRG(returns @ w_max, alpha=alpha, beta=beta, kappa=kappa, kappa_g=kappa_g, probs=probs, solver=solver)
+            risk_min = rk.RVRG(
+                returns @ w_min,
+                alpha=alpha,
+                beta=beta,
+                kappa=kappa,
+                kappa_g=kappa_g,
+                probs=probs,
+                solver=solver,
+            )
+            risk_max = rk.RVRG(
+                returns @ w_max,
+                alpha=alpha,
+                beta=beta,
+                kappa=kappa,
+                kappa_g=kappa_g,
+                probs=probs,
+                solver=solver,
+            )
         elif rm == "EM":
             risk_min = rk.EvenMoment(returns @ w_min, p=p_em, probs=probs)
             risk_max = rk.EvenMoment(returns @ w_max, p=p_em, probs=probs)

@@ -1196,15 +1196,19 @@ def entropy_pooling_views(
                     if valid is True:
                         if isinstance(data[i][10], float):
                             P1 = (
-                                ((
-                                    np.array(P1, ndmin=2)
-                                    - np.array(P2, ndmin=2) * data[i][10]
-                                )
-                                * d).flatten()
+                                (
+                                    (
+                                        np.array(P1, ndmin=2)
+                                        - np.array(P2, ndmin=2) * data[i][10]
+                                    )
+                                    * d
+                                ).flatten()
                             ).tolist()
                         else:
                             P1 = (
-                                ((np.array(P1, ndmin=2) - np.array(P2, ndmin=2)) * d).flatten()
+                                (
+                                    (np.array(P1, ndmin=2) - np.array(P2, ndmin=2)) * d
+                                ).flatten()
                             ).tolist()
 
                     if data[i][5] == "==":

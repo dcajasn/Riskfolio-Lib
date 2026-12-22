@@ -43,9 +43,9 @@ __all__ = [
 
 def mean_vector(
     X: pd.DataFrame,
-    method: str = 'hist',
+    method: str = "hist",
     d: float = 0.94,
-    target: str = 'b1',
+    target: str = "b1",
 ):
     r"""
     Calculate the expected returns vector using the selected method.
@@ -114,10 +114,26 @@ def mean_vector(
 
         # Calculate Estimators
         if method == "JS":
-            alpha_1 = np.maximum(0, np.minimum(1, (1 / T * (n * np.mean(eigvals) - 2 * np.max(eigvals)) / ((mu - b).T @ (mu - b)))))
+            alpha_1 = np.maximum(
+                0,
+                np.minimum(
+                    1,
+                    (
+                        1
+                        / T
+                        * (n * np.mean(eigvals) - 2 * np.max(eigvals))
+                        / ((mu - b).T @ (mu - b))
+                    ),
+                ),
+            )
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BS":
-            alpha_1 = np.maximum(0, np.minimum(1, (n + 2) / ((n + 2) + T * (mu - b).T @ Sigma_inv @ (mu - b))))
+            alpha_1 = np.maximum(
+                0,
+                np.minimum(
+                    1, (n + 2) / ((n + 2) + T * (mu - b).T @ Sigma_inv @ (mu - b))
+                ),
+            )
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BOP":
             alpha_1 = (mu.T @ Sigma_inv @ mu - n / (T - n)) * b.T @ Sigma_inv @ b - (
@@ -137,7 +153,7 @@ def mean_vector(
 
 def covar_matrix(
     X: pd.DataFrame,
-    method: str = 'hist',
+    method: str = "hist",
     d: float = 0.94,
     alpha: float = 0.1,
     bWidth: float = 0.01,
@@ -262,7 +278,7 @@ def covar_matrix(
 
 def cokurt_matrix(
     X: pd.DataFrame,
-    method: str = 'hist',
+    method: str = "hist",
     alpha: float = 0.1,
     bWidth: float = 0.01,
     detone: bool = False,
@@ -336,7 +352,7 @@ def cokurt_matrix(
 def forward_regression(
     X: pd.DataFrame,
     y: pd.DataFrame | pd.Series,
-    criterion: str = 'pvalue',
+    criterion: str = "pvalue",
     threshold: float = 0.05,
     verbose: bool = False,
 ):
@@ -519,7 +535,7 @@ def forward_regression(
 def backward_regression(
     X: pd.DataFrame,
     y: pd.DataFrame | pd.Series,
-    criterion: str = 'pvalue',
+    criterion: str = "pvalue",
     threshold: float = 0.05,
     verbose: bool = False,
 ):
@@ -731,7 +747,7 @@ def PCR(
     mean = np.array(np.mean(X, axis=0), ndmin=2)
     std = np.array(np.std(X, axis=0, ddof=1), ndmin=2)
 
-    X_std = (np.array(X, ndmin=2) - mean)/std
+    X_std = (np.array(X, ndmin=2) - mean) / std
 
     if n_components > 0 and n_components < 1:
         pca = PCA(n_components=n_components)
@@ -759,9 +775,9 @@ def PCR(
 def loadings_matrix(
     X: pd.DataFrame,
     Y: pd.DataFrame,
-    feature_selection: str = 'stepwise',
-    stepwise: str = 'Forward',
-    criterion: str = 'pvalue',
+    feature_selection: str = "stepwise",
+    stepwise: str = "Forward",
+    criterion: str = "pvalue",
     threshold: float = 0.05,
     n_components: int | float = 0.95,
     verbose: bool = False,
@@ -854,12 +870,12 @@ def risk_factors(
     Y: pd.DataFrame,
     B: pd.DataFrame | None = None,
     const: bool = True,
-    method_mu: str = 'hist',
-    method_cov: str = 'hist',
-    method_kurt: str = 'hist',
-    feature_selection: str = 'stepwise',
-    stepwise: str = 'Forward',
-    criterion: str = 'pvalue',
+    method_mu: str = "hist",
+    method_cov: str = "hist",
+    method_kurt: str = "hist",
+    feature_selection: str = "stepwise",
+    stepwise: str = "Forward",
+    criterion: str = "pvalue",
     threshold: float = 0.05,
     n_components: int | float = 0.95,
     higher_comoments: bool = False,
@@ -1093,8 +1109,8 @@ def black_litterman(
     delta: float = 1,
     rf: float = 0,
     eq: bool = True,
-    method_mu: str = 'hist',
-    method_cov: str = 'hist',
+    method_mu: str = "hist",
+    method_cov: str = "hist",
     dict_mu: dict = {},
     dict_cov: dict = {},
 ):
@@ -1251,8 +1267,8 @@ def augmented_black_litterman(
     rf: float = 0,
     eq: bool = True,
     const: bool = True,
-    method_mu: str = 'hist',
-    method_cov: str = 'hist',
+    method_mu: str = "hist",
+    method_cov: str = "hist",
     dict_mu: dict = {},
     dict_cov: dict = {},
 ):
@@ -1520,8 +1536,8 @@ def black_litterman_bayesian(
     delta: float = 1,
     rf: float = 0,
     const: bool = True,
-    method_mu: str = 'hist',
-    method_cov: str = 'hist',
+    method_mu: str = "hist",
+    method_cov: str = "hist",
     dict_mu: dict = {},
     dict_cov: dict = {},
 ):
@@ -1673,7 +1689,9 @@ def black_litterman_bayesian(
 
     Pi_hat = S_hat @ (inv(S_f) @ mu_f + P_f_.T @ inv(Omega_f) @ Q_f_)
 
-    S_blb = inv(inv(S) - inv(S) @ B_ @ inv(inv(S_hat) + B_.T @ inv(S) @ B_) @ B_.T @ inv(S))
+    S_blb = inv(
+        inv(S) - inv(S) @ B_ @ inv(inv(S_hat) + B_.T @ inv(S) @ B_) @ B_.T @ inv(S)
+    )
 
     Pi_blb = (
         S_blb @ inv(S) @ B_ @ inv(inv(S_hat) + B_.T @ inv(S) @ B_) @ inv(S_hat) @ Pi_hat
@@ -1704,7 +1722,7 @@ def entropy_pooling(
     prior: ArrayLike | None = None,
     tail_views: pd.DataFrame | None = None,
     higher_comoments: bool = False,
-    solver : str = 'CLARABEL',
+    solver: str = "CLARABEL",
 ):
     r"""
     Estimate the optimal scenario weights and comoments parameters using the
@@ -1780,7 +1798,9 @@ def entropy_pooling(
 
     X_ = np.array(X, ndmin=2)
     if all(x is None for x in (tail_views, P_eq, Q_eq, P_in, Q_in)):
-        raise ValueError("At least tail_views, or one pair (P_eq, Q_eq) or (P_in, Q_in) must be provided.")
+        raise ValueError(
+            "At least tail_views, or one pair (P_eq, Q_eq) or (P_in, Q_in) must be provided."
+        )
 
     if (P_eq is None) != (Q_eq is None):
         raise ValueError("P_eq and Q_eq must be provided together.")
@@ -1790,7 +1810,7 @@ def entropy_pooling(
 
     T, N = X_.shape
     if prior is None:
-        prior_ = np.ones((T,1))/T
+        prior_ = np.ones((T, 1)) / T
     else:
         prior_ = np.array(prior, ndmin=2)
         if prior_.shape[0] == 1 and prior_.shape[1] > 1:
@@ -1830,78 +1850,121 @@ def entropy_pooling(
     if tail_views is not None:
 
         def ln_k(x, kappa=0.3):
-            return (x**kappa - x**(-kappa))/(2 * kappa)
+            return (x**kappa - x ** (-kappa)) / (2 * kappa)
 
-        p_1, p_2, p_3, = {}, {}, {}
+        (
+            p_1,
+            p_2,
+            p_3,
+        ) = (
+            {},
+            {},
+            {},
+        )
         t_2, u_3, v_3 = {}, {}, {}
-        tail_risk = ['VaR', 'CVaR', 'EVaR', 'RLVaR']
+        tail_risk = ["VaR", "CVaR", "EVaR", "RLVaR"]
 
         tail_views0 = tail_views.values.tolist()
         for tail_view in tail_views0:
-            error_message = "Tail view |" + "|".join(str(x) for x in tail_view) + "| is not well designed"
+            error_message = (
+                "Tail view |"
+                + "|".join(str(x) for x in tail_view)
+                + "| is not well designed"
+            )
             if tail_view[0] is False:
                 if tail_view[1] not in tail_risk:
                     raise ValueError(error_message)
                 elif tail_view[2] not in cols:
                     raise ValueError(error_message)
-                elif tail_view[2] in cols and isinstance(tail_view[4], float) and isinstance(tail_view[5], float):
+                elif (
+                    tail_view[2] in cols
+                    and isinstance(tail_view[4], float)
+                    and isinstance(tail_view[5], float)
+                ):
                     key = tail_view[2]
                     target = tail_view[4]
                     alpha = tail_view[5]
                     item = cols.index(key)
-                    index = np.where(-X_[:,item] >= target)[0]
-                    if tail_view[1] == 'VaR':
-                        if tail_view[6] != '':
+                    index = np.where(-X_[:, item] >= target)[0]
+                    if tail_view[1] == "VaR":
+                        if tail_view[6] != "":
                             raise ValueError(error_message)
                         else:
-                            if tail_view[3] == '==':
+                            if tail_view[3] == "==":
                                 constraints += [cp.sum(Z[index]) * 1000 == alpha * 1000]
-                            elif tail_view[3] == '>=':
+                            elif tail_view[3] == ">=":
                                 constraints += [cp.sum(Z[index]) * 1000 >= alpha * 1000]
                             else:
                                 raise ValueError(error_message)
-                    elif tail_view[1] == 'CVaR':
-                        if tail_view[6] != '':
+                    elif tail_view[1] == "CVaR":
+                        if tail_view[6] != "":
                             raise ValueError(error_message)
                         else:
                             p_1[key] = cp.Variable((T, 1), nonneg=True)
-                            constraints += [p_1[key] <= Z/alpha]
+                            constraints += [p_1[key] <= Z / alpha]
                             constraints += [cp.sum(p_1[key]) == 1]
-                            if tail_view[3] == '==':
-                                constraints += [p_1[key].T @ -X_[:,item:item+1] * 1000 == target * 1000]
-                            elif tail_view[3] == '>=':
-                                constraints += [p_1[key].T @ -X_[:,item:item+1] * 1000 >= target * 1000]
+                            if tail_view[3] == "==":
+                                constraints += [
+                                    p_1[key].T @ -X_[:, item : item + 1] * 1000
+                                    == target * 1000
+                                ]
+                            elif tail_view[3] == ">=":
+                                constraints += [
+                                    p_1[key].T @ -X_[:, item : item + 1] * 1000
+                                    >= target * 1000
+                                ]
                             else:
                                 raise ValueError(error_message)
-                    elif tail_view[1] == 'EVaR':
-                        if tail_view[6] != '':
+                    elif tail_view[1] == "EVaR":
+                        if tail_view[6] != "":
                             raise ValueError(error_message)
                         else:
                             p_2[key] = cp.Variable((T, 1), nonneg=True)
                             t_2[key] = cp.Variable((T, 1))
-                            constraints += [cp.sum(t_2[key]) <= np.log(1/(alpha))]
+                            constraints += [cp.sum(t_2[key]) <= np.log(1 / (alpha))]
                             constraints += [cp.ExpCone(-t_2[key], p_2[key], Z)]
                             constraints += [cp.sum(p_2[key]) == 1]
-                            if tail_view[3] == '==':
-                                constraints += [p_2[key].T @ -X_[:,item:item+1] * 1000 == target * 1000]
-                            elif tail_view[3] == '>=':
-                                constraints += [p_2[key].T @ -X_[:,item:item+1] * 1000 >= target * 1000]
-                    elif tail_view[1] == 'RLVaR':
-                        if tail_view[6] == '':
+                            if tail_view[3] == "==":
+                                constraints += [
+                                    p_2[key].T @ -X_[:, item : item + 1] * 1000
+                                    == target * 1000
+                                ]
+                            elif tail_view[3] == ">=":
+                                constraints += [
+                                    p_2[key].T @ -X_[:, item : item + 1] * 1000
+                                    >= target * 1000
+                                ]
+                    elif tail_view[1] == "RLVaR":
+                        if tail_view[6] == "":
                             raise ValueError(error_message)
                         else:
                             kappa = tail_view[6]
                             p_3[key] = cp.Variable((T, 1), nonneg=True)
                             u_3[key] = cp.Variable((T, 1))
                             v_3[key] = cp.Variable((T, 1))
-                            constraints += [cp.sum(u_3[key] - v_3[key])/(2 * kappa) <= ln_k(1/(alpha * T), kappa=kappa)]
-                            constraints += [cp.PowCone3D(Z * T, u_3[key], p_3[key], kappa/(1+kappa))]
-                            constraints += [cp.PowCone3D(Z * T, p_3[key], v_3[key], kappa)]
+                            constraints += [
+                                cp.sum(u_3[key] - v_3[key]) / (2 * kappa)
+                                <= ln_k(1 / (alpha * T), kappa=kappa)
+                            ]
+                            constraints += [
+                                cp.PowCone3D(
+                                    Z * T, u_3[key], p_3[key], kappa / (1 + kappa)
+                                )
+                            ]
+                            constraints += [
+                                cp.PowCone3D(Z * T, p_3[key], v_3[key], kappa)
+                            ]
                             constraints += [cp.sum(p_3[key]) == 1]
-                            if tail_view[3] == '==':
-                                constraints += [p_3[key].T @ -X_[:,item:item+1] * 1000 == target * 1000]
-                            elif tail_view[3] == '>=':
-                                constraints += [p_3[key].T @ -X_[:,item:item+1] * 1000 >= target * 1000]
+                            if tail_view[3] == "==":
+                                constraints += [
+                                    p_3[key].T @ -X_[:, item : item + 1] * 1000
+                                    == target * 1000
+                                ]
+                            elif tail_view[3] == ">=":
+                                constraints += [
+                                    p_3[key].T @ -X_[:, item : item + 1] * 1000
+                                    >= target * 1000
+                                ]
                             else:
                                 raise ValueError(error_message)
                 else:
@@ -1935,7 +1998,7 @@ def entropy_pooling(
 
 def bootstrapping(
     X: pd.DataFrame,
-    kind: str = 'stationary',
+    kind: str = "stationary",
     q: float = 0.05,
     n_sim: int = 6000,
     window: int = 3,

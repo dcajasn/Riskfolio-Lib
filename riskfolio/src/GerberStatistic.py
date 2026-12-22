@@ -15,9 +15,8 @@ __all__ = [
 
 ArrayLike = np.ndarray | pd.DataFrame
 
-def gerber_cov_stat0(
-    X: ArrayLike,
-    threshold: float = 0.5):
+
+def gerber_cov_stat0(X: ArrayLike, threshold: float = 0.5):
     r"""
     Compute Gerber covariance Statistics 0 or original Gerber statistics
     :cite:`d-Gerber2021`, not always PSD, however this function fixes the
@@ -82,7 +81,7 @@ def gerber_cov_stat0(
     active_overlap = A.T @ A
 
     # Denominator: n - nn
-    denominator = (active_count[:, None] + active_count[None, :] - active_overlap)
+    denominator = active_count[:, None] + active_count[None, :] - active_overlap
 
     # Gerber correlation
     corr = np.full((p, p), np.nan, dtype=np.float64)
@@ -90,7 +89,7 @@ def gerber_cov_stat0(
 
     # Gerber covariance
     cov = corr * np.outer(sd_vec, sd_vec)
-    
+
     if af.is_pos_def(cov) == False:
         cov = af.cov_fix(cov, method="clipped")
 
@@ -100,10 +99,7 @@ def gerber_cov_stat0(
     return cov
 
 
-def gerber_cov_stat1(
-    X: ArrayLike,
-    threshold: float = 0.5
-    ):
+def gerber_cov_stat1(X: ArrayLike, threshold: float = 0.5):
     r"""
     Compute Gerber covariance Statistics 1 :cite:`d-Gerber2021`.
 
@@ -165,7 +161,7 @@ def gerber_cov_stat1(
     active_overlap = A.T @ A
 
     # Denominator: n - nn
-    denominator = (active_count[:, None] + active_count[None, :] - active_overlap)
+    denominator = active_count[:, None] + active_count[None, :] - active_overlap
 
     # Gerber correlation
     corr = np.full((p, p), np.nan, dtype=np.float64)
@@ -180,10 +176,7 @@ def gerber_cov_stat1(
     return cov
 
 
-def gerber_cov_stat2(
-    X: ArrayLike,
-    threshold: float = 0.5
-    ):
+def gerber_cov_stat2(X: ArrayLike, threshold: float = 0.5):
     r"""
     Compute Gerber covariance Statistics 2 :cite:`d-Gerber2021`.
 
@@ -215,7 +208,7 @@ def gerber_cov_stat2(
         X1 = X.copy()
 
     n, p = X1.shape
-    
+
     # Sample standard deviations (ddof=1)
     sd_vec = X1.std(axis=0, ddof=1)
 
@@ -223,7 +216,9 @@ def gerber_cov_stat2(
     threshold_vec = threshold * sd_vec
 
     # Construct S = U - D
-    S = (X1 >= threshold_vec).astype(np.float64) - (X1 <= -threshold_vec).astype(np.float64)
+    S = (X1 >= threshold_vec).astype(np.float64) - (X1 <= -threshold_vec).astype(
+        np.float64
+    )
 
     # Single matrix multiplication
     H = S.astype(np.float64).T @ S.astype(np.float64)
