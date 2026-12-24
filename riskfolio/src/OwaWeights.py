@@ -763,7 +763,8 @@ def owa_cvrg_scenarios(X, probs, alpha=0.05, beta=None):
         beta = alpha
 
     w_ = (
-        owa_cvar_scenarios(a, probs_, alpha) - owa_cvar_scenarios(a, probs_, beta)[::-1]
+        owa_cvar_scenarios(a, probs_, alpha)
+        - owa_cvar_scenarios(-a, probs_, beta)[::-1]
     )
 
     return w_
@@ -826,7 +827,7 @@ def owa_wcvrg_scenarios(X, probs, alphas, weights_a, betas=None, weights_b=None)
 
     w_ = (
         owa_wcvar_scenarios(a, probs_, alphas, weights_a)
-        - owa_wcvar(a, probs_, betas, weights_b)[::-1]
+        - owa_wcvar_scenarios(-a, probs_, betas, weights_b)[::-1]
     )
 
     return w_
@@ -893,7 +894,7 @@ def owa_tgrg_scenarios(X, probs, alpha=0.05, a_sim=100, beta=None, b_sim=None):
 
     w_ = (
         owa_tg_scenarios(a, probs_, alpha, a_sim_)
-        - owa_tg_scenarios(a, probs_, beta, b_sim_)[::-1]
+        - owa_tg_scenarios(-a, probs_, beta, b_sim_)[::-1]
     )
 
     return w_

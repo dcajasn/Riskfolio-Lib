@@ -5,7 +5,7 @@ import pytest
 
 import riskfolio as rp
 import riskfolio.external.cppfunctions as cpp
-from riskfolio.src.RiskFunctions import CVaR_Hist
+from riskfolio.src.RiskFunctions import CVaR_Hist, CVRG, TG, TGRG
 
 
 @pytest.fixture
@@ -68,6 +68,44 @@ def test_cvar_matches_hand_calculated_tail(returns, alpha, probabilities, expect
     assert CVaR_Hist(returns, alpha=alpha, probs=probabilities) == pytest.approx(
         expected
     )
+
+
+@pytest.fixture
+def weighted_scenarios():
+    returns = np.array([-0.05, -0.02, 0.01, 0.03, 0.08])
+    probs = np.array([0.4, 0.3, 0.1, 0.1, 0.1])
+    return returns, probs
+
+
+def test_tail_gini_range_uses_probabilities_of_the_gains(weighted_scenarios):
+    returns, probs = weighted_scenarios
+    # the same distribution as ten equally likely scenarios
+    repeated = np.repeat(returns, [4, 3, 1, 1, 1])
+
+    value = TGRG(returns, alpha=0.2, probs=probs)
+
+    assert value == pytest.approx(
+        TG(returns, alpha=0.2, probs=probs) + TG(-returns, alpha=0.2, probs=probs)
+    )
+    assert value == pytest.approx(TGRG(repeated, alpha=0.2))
+
+
+def test_range_owa_weights_with_probabilities(weighted_scenarios):
+    returns, probs = weighted_scenarios
+    a = returns.reshape(-1, 1)
+    p = probs.reshape(-1, 1)
+    ordered = np.sort(a, axis=0)
+
+    w_cvrg = rp.owa_cvrg_scenarios(a, p, alpha=0.2)
+    assert (w_cvrg.T @ ordered).item() == pytest.approx(
+        CVRG(returns, alpha=0.2, probs=probs)
+    )
+
+    w_wcvrg = rp.owa_wcvrg_scenarios(a, p, [0.2, 0.4], [0.5, 0.5])
+    expected = 0.5 * CVRG(returns, alpha=0.2, probs=probs) + 0.5 * CVRG(
+        returns, alpha=0.4, probs=probs
+    )
+    assert (w_wcvrg.T @ ordered).item() == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("alpha", [0.0, 1.0])
