@@ -1425,7 +1425,7 @@ def EDD_Rel(
 
     a, probs_, T = _validate_returns(X, probs)
     DD = _compounded_drawdowns(a)
-    value = Expectile(DD, tau=tau, probs=probs_)
+    value = Expectile(-DD, tau=tau, probs=probs_)
 
     return value
 
@@ -2338,7 +2338,7 @@ def Sharpe_Risk(
     elif rm == "CVaR":
         risk = CVaR_Hist(a, alpha=alpha, probs=probs_)
     elif rm == "TG":
-        risk = TG(a, alpha=alpha, a_sim=a_sim)
+        risk = TG(a, alpha=alpha, a_sim=a_sim, probs=probs_)
     elif rm == "EVaR":
         risk = EVaR_Hist(a, alpha=alpha, probs=probs_, solver=solver)[0]
     elif rm == "RLVaR":

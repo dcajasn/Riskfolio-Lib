@@ -41,3 +41,15 @@ def test_nan_no_longer_truncates_max_drawdown():
 @pytest.mark.parametrize("func,args", FUNCS[:10], ids=lambda f: getattr(f, "__name__", ""))
 def test_clean_returns_unaffected(func, args):
     assert np.isfinite(func(CLEAN, *args))
+
+
+def test_edd_rel_is_an_expectile_of_drawdowns():
+    # The mean is the expectile for tau = 0.5; smaller tau moves it to the maximum
+    assert rk.EDD_Rel(CLEAN, tau=0.5) == pytest.approx(rk.ADD_Rel(CLEAN))
+    assert rk.ADD_Rel(CLEAN) < rk.EDD_Rel(CLEAN, tau=0.05) < rk.MDD_Rel(CLEAN)
+
+
+def test_sharpe_risk_tail_gini_uses_probs():
+    probs = np.linspace(1, 2, len(CLEAN))
+    probs = probs / probs.sum()
+    assert rk.Sharpe_Risk(CLEAN, rm="TG", probs=probs) == pytest.approx(rk.TG(CLEAN, probs=probs))
