@@ -1332,10 +1332,11 @@ def MDD_Rel(
     Calculate the Maximum Drawdown (MDD) from the series of returns
     using compounded cumulative returns.
 
+    Let :math:`V_0 = 1` and :math:`V_k = \prod_{i=1}^{k}(1+X_i)` for each period.
+
     .. math::
-         \text{MDD}(X) & = \max_{k \in (0,T)}\left ( \text{DD}(X,k) \right) \\
-        \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \prod_{i=0}^{j}(1+X_{i}) \right )
-        - \prod_{i=0}^{k}(1+X_{i}) \\
+        \mathrm{MDD}(X) = \max_{1 \leq k \leq T}
+        \left(1 - \frac{V_k}{\max_{0 \leq j \leq k} V_j}\right)
 
     Parameters
     ----------
@@ -1345,7 +1346,15 @@ def MDD_Rel(
     Returns
     -------
     value : float
-        MDD of a compounded cumulative returns.
+        Fractional peak-to-trough drawdown from compounded cumulative returns.
+
+    Examples
+    --------
+    The net asset value rises from 1 to 2, then falls to 1.5. The drawdown
+    is 25% of the peak, not the absolute difference of 0.5.
+
+    >>> MDD_Rel([1.0, -0.25])
+    0.25
 
     """
 
