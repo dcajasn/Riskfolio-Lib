@@ -389,8 +389,8 @@ def VaR_Hist(
 
     a, probs_, T = _validate_returns(X, probs)
     indexes = np.argsort(a, axis=0).flatten()
-    cum_probs = np.cumsum(probs_[indexes])
-    index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
+    cum_probs = np.cumsum(probs_[indexes], axis=0)
+    index = np.where(np.ceil((cum_probs - alpha) * 1e10) / 1e10 >= 0, cum_probs - alpha, np.inf).argmin()
     value = -a[indexes[index]]
     value = np.array(value).item()
 
@@ -435,8 +435,8 @@ def CVaR_Hist(
 
     a, probs_, T = _validate_returns(X, probs)
     indexes = np.argsort(a, axis=0).flatten()
-    cum_probs = np.cumsum(probs_[indexes])
-    index = np.where(cum_probs - alpha >= 0, cum_probs - alpha, np.inf).argmin()
+    cum_probs = np.cumsum(probs_[indexes], axis=0)
+    index = np.where(np.ceil((cum_probs - alpha) * 1e10) / 1e10 >= 0, cum_probs - alpha, np.inf).argmin()
     value = (
         -a[indexes[index]]
         - probs_[indexes[:index]].T @ (a[indexes[:index]] - a[indexes[index]]) / alpha
@@ -1070,7 +1070,7 @@ def DaR_Abs(
 
     .. math::
         \text{DaR}_{\alpha}(X) & = \max_{k \in (0,T)} \left \{ \text{DD}(X,k)
-        \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,k) \right )< 1-\alpha
+        \in \mathbb{R}: F_{\text{DD}} \left ( \text{DD}(X,k) \right ) < 1-\alpha
         \right \} \\
         \text{DD}(X,k) & = \max_{j \in (0,k)} \left ( \sum_{i=0}^{j}X_{i}
         \right )- \sum_{i=0}^{k}X_{i} \\
@@ -1425,7 +1425,7 @@ def EDD_Rel(
 
     a, probs_, T = _validate_returns(X, probs)
     DD = _compounded_drawdowns(a)
-    value = Expectile(DD, tau=tau, probs=probs_)
+    value = Expectile(-DD, tau=tau, probs=probs_)
 
     return value
 
@@ -2338,7 +2338,7 @@ def Sharpe_Risk(
     elif rm == "CVaR":
         risk = CVaR_Hist(a, alpha=alpha, probs=probs_)
     elif rm == "TG":
-        risk = TG(a, alpha=alpha, a_sim=a_sim)
+        risk = TG(a, alpha=alpha, a_sim=a_sim, probs=probs_)
     elif rm == "EVaR":
         risk = EVaR_Hist(a, alpha=alpha, probs=probs_, solver=solver)[0]
     elif rm == "RLVaR":
