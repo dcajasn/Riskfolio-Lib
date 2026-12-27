@@ -2588,7 +2588,9 @@ def Sharpe(
         if probs is None:
             mu_ = np.array(np.average(returns_, axis=0), ndmin=2)
         else:
-            mu_ = np.array(np.average(returns_, axis=0, weights=probs_), ndmin=2)
+            mu_ = np.array(
+                np.average(returns_, axis=0, weights=probs_.ravel()), ndmin=2
+            )
     else:
         mu_ = np.array(mu, ndmin=2)
 
