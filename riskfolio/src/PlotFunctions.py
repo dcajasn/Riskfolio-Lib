@@ -2914,7 +2914,7 @@ def plot_table(
             if indicators[i] == 0:
                 ratios.append("")
             else:
-                ratio = (indicators[1] - indicators[3]) / indicators[i]
+                ratio = (indicators[2] - indicators[4]) / indicators[i]
                 ratios.append(ratio)
 
     for i in range(len(indicators)):
