@@ -172,8 +172,6 @@ def semi_covariance_matrix(
     flag = False
     if isinstance(Y, pd.DataFrame):
         assets = Y.columns.tolist()
-        cols = list(product(assets, assets))
-        cols = [str(y) + " - " + str(x) for x, y in cols]
         flag = True
 
     Y_ = np.array(Y, ndmin=2)
@@ -184,7 +182,7 @@ def semi_covariance_matrix(
         s_M2 = cpp_covariance_matrix(Y_, semi=True)
 
     if flag:
-        s_M2 = pd.DataFrame(s_M2, index=assets, columns=cols)
+        s_M2 = pd.DataFrame(s_M2, index=assets, columns=assets)
 
     return s_M2
 
