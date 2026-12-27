@@ -1173,7 +1173,7 @@ def entropy_pooling_views(
                     Q1 = [data[i][6] * d]
 
                     if data[i][7] == "Assets" and data[i][9] != "":
-                        item2 = assetslist.index(data[i][94])
+                        item2 = assetslist.index(data[i][9])
                         P2 = returns_[item2]
                         valid = True
                     elif (
