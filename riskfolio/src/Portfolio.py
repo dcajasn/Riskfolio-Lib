@@ -503,7 +503,6 @@ class Portfolio(object):
         self.S_2 = None
         self.mu_f = None
         self.cov_f = None
-        self.B = None
         self.feature_selection = None
         self.n_components = None
         self.mu_fm = None
