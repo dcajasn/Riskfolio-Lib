@@ -195,7 +195,7 @@ class HCPortfolio(object):
         if value is not None and not isinstance(value, float):
             raise TypeError("beta must be None or a float between 0 and 1")
         elif isinstance(value, float):
-            if not not 1e-8 <= value <= 1 - 1e-8:
+            if not 1e-8 <= value <= 1 - 1e-8:
                 raise ValueError("beta must be None or a float between 0 and 1")
             else:
                 self._beta = value
