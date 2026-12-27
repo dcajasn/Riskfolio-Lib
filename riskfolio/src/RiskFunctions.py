@@ -92,12 +92,14 @@ def _validate_returns(
         probs_ = np.array(probs, ndmin=2)
         if probs_.shape[0] == 1 and probs_.shape[1] > 1:
             probs_ = probs_.T
-        if probs_.shape[0] > 1 and probs_.shape[1] > 1:
+        if probs_.shape != (T, 1):
             raise ValueError("probs must have Tx1 size")
-        if np.sum(probs_) <= 0.9999:
-            raise ValueError("probs must sum one")
         if not np.all(np.isfinite(probs_)):
             raise ValueError("probs must not contain NaN or infinite values")
+        if np.any(probs_ < 0):
+            raise ValueError("probs must be non-negative")
+        if not np.isclose(np.sum(probs_), 1.0, rtol=0, atol=1e-4):
+            raise ValueError("probs must sum one")
 
     return a, probs_, T
 
