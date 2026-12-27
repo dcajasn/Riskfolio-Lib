@@ -101,6 +101,41 @@ def test_cpp_covariance_matches_numpy(moment_data, weighted, as_dataframe):
 
 
 @pytest.mark.parametrize("weighted", [False, True])
+@pytest.mark.parametrize("as_dataframe", [False, True])
+def test_cpp_semi_covariance_matches_numpy(moment_data, weighted, as_dataframe):
+    probs = np.array([0.1, 0.2, 0.3, 0.4]) if weighted else None
+    weights = probs if weighted else np.full(len(moment_data), 1 / len(moment_data))
+    centered = moment_data - np.average(moment_data, axis=0, weights=weights)
+    lower = np.minimum(centered, 0.0)
+    expected = lower.T @ (weights[:, None] * lower)
+    data = (
+        pd.DataFrame(moment_data, columns=["A", "B"]) if as_dataframe else moment_data
+    )
+
+    result = cpp.semi_covariance_matrix(data, P=probs)
+
+    np.testing.assert_allclose(result, expected, atol=1e-12)
+    if as_dataframe:
+        assert isinstance(result, pd.DataFrame)
+        assert result.index.tolist() == ["A", "B"]
+        assert result.columns.tolist() == ["A", "B"]
+
+
+def test_cpp_semi_covariance_single_asset_dataframe(moment_data):
+    single = pd.DataFrame(moment_data[:, :1], columns=["A"])
+    centered = moment_data[:, :1] - np.mean(moment_data[:, :1], axis=0)
+    lower = np.minimum(centered, 0.0)
+    expected = (lower.T @ lower) / len(moment_data)
+
+    result = cpp.semi_covariance_matrix(single)
+
+    assert isinstance(result, pd.DataFrame)
+    assert result.index.tolist() == ["A"]
+    assert result.columns.tolist() == ["A"]
+    np.testing.assert_allclose(result, expected, atol=1e-12)
+
+
+@pytest.mark.parametrize("weighted", [False, True])
 def test_cpp_higher_moments_match_numpy(moment_data, weighted):
     probs = np.array([0.1, 0.2, 0.3, 0.4]) if weighted else None
     weights = probs if weighted else np.full(len(moment_data), 1 / len(moment_data))
