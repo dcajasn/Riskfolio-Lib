@@ -5652,8 +5652,8 @@ class Portfolio(object):
                     cp.sum(cp.pos(w)) * 1000
                     <= (self.budget + self.budgetsht) * k * 1000,
                     cp.sum(cp.neg(w)) * 1000 <= self.budgetsht * k * 1000,
-                    w >= -min(self.uppersht, self.budgetsht) * k * 1000,
-                    w <= min(self.upperlng, (self.budget + self.budgetsht)) * k * 1000,
+                    w >= -min(self.uppersht, self.budgetsht) * k,
+                    w <= min(self.upperlng, (self.budget + self.budgetsht)) * k,
                 ]
         else:
             constraints += [cp.sum(w) == self.budget]
@@ -5663,8 +5663,8 @@ class Portfolio(object):
                 constraints += [
                     cp.sum(cp.pos(w)) * 1000 <= (self.budget + self.budgetsht) * 1000,
                     cp.sum(cp.neg(w)) * 1000 <= self.budgetsht * 1000,
-                    w >= -min(self.uppersht, self.budgetsht) * 1000,
-                    w <= min(self.upperlng, (self.budget + self.budgetsht)) * 1000,
+                    w >= -min(self.uppersht, self.budgetsht),
+                    w <= min(self.upperlng, (self.budget + self.budgetsht)),
                 ]
 
         # Network SDP Constraint
