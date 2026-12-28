@@ -1057,39 +1057,41 @@ def risk_factors(
     assets = Y.columns.tolist()
     dates = X.index.tolist()
 
-    X1 = X.copy()
-    if const is True or ("const" in B.columns.tolist()):
+    has_const = const is True or ("const" in B.columns.tolist())
+    if has_const:
         mu_f = np.hstack(
             [
                 np.ones((1, 1)),
-                np.array(mean_vector(X1, method=method_mu, **dict_mu), ndmin=2),
+                np.array(mean_vector(X, method=method_mu, **dict_mu), ndmin=2),
             ]
         )
         X1 = sm.add_constant(X)
     else:
-        mu_f = np.array(mean_vector(X1, method=method_mu, **dict_mu), ndmin=2)
-    S_f = np.array(covar_matrix(X1, method=method_cov, **dict_cov), ndmin=2)
+        mu_f = np.array(mean_vector(X, method=method_mu, **dict_mu), ndmin=2)
+        X1 = X.copy()
+    S_f = np.array(covar_matrix(X, method=method_cov, **dict_cov), ndmin=2)
     B_ = np.array(B, ndmin=2)
+    B_f = B_[:, 1:] if has_const else B_
 
     returns = np.array(X1, ndmin=2) @ B_.T
     mu = B_ @ mu_f.T
 
     e = np.array(Y, ndmin=2) - returns
     S_e = np.diag(np.var(np.array(e), ddof=1, axis=0))
-    S = B_ @ S_f @ B_.T + S_e
+    S = B_f @ S_f @ B_f.T + S_e
 
     if higher_comoments:
         cols = list(product(assets, assets))
         cols = [str(y) + " - " + str(x) for x, y in cols]
 
-        skew_f = cf.coskewness_matrix(X1).to_numpy()
+        skew_f = cf.coskewness_matrix(X).to_numpy()
         skew_e = cf.residuals_coskewness_fm(e)
-        skew = B_ @ skew_f @ np.kron(B_, B_).T + skew_e
+        skew = B_f @ skew_f @ np.kron(B_f, B_f).T + skew_e
         skew = pd.DataFrame(skew, index=assets, columns=cols)
 
-        kurt_f = cokurt_matrix(X1, method=method_kurt, **dict_kurt).to_numpy()
-        kurt_e = cf.residuals_cokurtosis_fm(B_, S_f, e)
-        kurt = np.kron(B_, B_) @ kurt_f @ np.kron(B_, B_).T + kurt_e
+        kurt_f = cokurt_matrix(X, method=method_kurt, **dict_kurt).to_numpy()
+        kurt_e = cf.residuals_cokurtosis_fm(B_f, S_f, e)
+        kurt = np.kron(B_f, B_f) @ kurt_f @ np.kron(B_f, B_f).T + kurt_e
         kurt = pd.DataFrame(kurt, index=cols, columns=cols)
     else:
         skew, kurt = None, None
