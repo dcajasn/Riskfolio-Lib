@@ -3526,7 +3526,7 @@ def BrinsonAttribution(
     end: str,
     asset_classes: pd.DataFrame,
     classes_col: str | int,
-    method: str = "nearest",
+    method: str | None = "nearest",
 ):
     r"""
     Creates a DataFrame with the Brinson Performance Attribution per class and
@@ -3617,11 +3617,21 @@ def BrinsonAttribution(
     prices_ = prices.copy()
     prices_.index = prices_.index.tz_localize(None)
 
-    if start not in prices_.index or end not in prices_.index:
+    start_ts = pd.Timestamp(start)
+    end_ts = pd.Timestamp(end)
+    if start_ts.tzinfo is not None:
+        start_ts = start_ts.tz_localize(None)
+    if end_ts.tzinfo is not None:
+        end_ts = end_ts.tz_localize(None)
+
+    start_ = prices_.index.get_indexer([start_ts], method=method)
+    end_ = prices_.index.get_indexer([end_ts], method=method)
+
+    if start_[0] == -1 or end_[0] == -1:
         raise ValueError("The start and end parameters must be within the prices index")
 
-    start_ = prices_.index.get_indexer([pd.Timestamp(start)], method=method)
-    end_ = prices_.index.get_indexer([pd.Timestamp(end)], method=method)
+    if start_ts > end_ts:
+        raise ValueError("The start parameter must be earlier than or equal to end")
 
     classes = asset_classes[col].tolist()
     classes = [str(i) for i in classes]
