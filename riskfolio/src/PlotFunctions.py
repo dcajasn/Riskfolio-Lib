@@ -434,7 +434,10 @@ def plot_frontier(
         if probs is None:
             mu_ = np.array(np.average(returns, axis=0), ndmin=2)
         else:
-            mu_ = np.array(np.average(returns, axis=0, weights=probs), ndmin=2)
+            mu_ = np.array(
+                np.average(returns, axis=0, weights=np.asarray(probs).ravel()),
+                ndmin=2,
+            )
     elif isinstance(mu, pd.DataFrame):
         if mu.shape[0] == 1 or mu.shape[1] == 1:
             mu_ = mu.squeeze()
@@ -653,6 +656,7 @@ def plot_frontier(
                 kappa_g=kappa_g,
                 p_em=p_em,
                 p_esm=p_esm,
+                probs=probs,
                 solver=solver,
             )
             if kelly is False:
