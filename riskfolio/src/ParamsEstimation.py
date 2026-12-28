@@ -94,13 +94,16 @@ def mean_vector(
         mu = np.array(X.ewm(alpha=1 - d).mean().iloc[-1, :], ndmin=2)
     elif method == "ewma2":
         mu = np.array(X.ewm(alpha=1 - d, adjust=False).mean().iloc[-1, :], ndmin=2)
-    elif method == "ewma2":
-        mu = np.array(X.ewm(alpha=1 - d, adjust=False).mean().iloc[-1, :], ndmin=2)
     elif method in ["JS", "BS", "BOP"]:
+        if target not in ("b1", "b2", "b3"):
+            raise ValueError(
+                f"Invalid target '{target}'. Possible values are 'b1', 'b2', 'b3'."
+            )
+
         T, n = np.array(X, ndmin=2).shape
         ones = np.ones((n, 1))
         mu = np.array(X.mean(), ndmin=2).reshape(-1, 1)
-        Sigma = np.cov(X, rowvar=False)
+        Sigma = np.array(np.cov(X, rowvar=False), ndmin=2)
         Sigma_inv = np.linalg.inv(Sigma)
         eigvals = np.linalg.eigvalsh(Sigma)
 
@@ -109,23 +112,27 @@ def mean_vector(
             b = ones.T @ mu / n * ones
         elif target == "b2":
             b = ones.T @ Sigma_inv @ mu / (ones.T @ Sigma_inv @ ones) * ones
-        elif target == "b3":
+        else:
             b = np.trace(Sigma) / T * ones
 
         # Calculate Estimators
         if method == "JS":
-            alpha_1 = np.maximum(
-                0,
-                np.minimum(
-                    1,
-                    (
-                        1
-                        / T
-                        * (n * np.mean(eigvals) - 2 * np.max(eigvals))
-                        / ((mu - b).T @ (mu - b))
+            denom = float(np.squeeze((mu - b).T @ (mu - b)))
+            if denom == 0:
+                alpha_1 = 0.0
+            else:
+                alpha_1 = np.maximum(
+                    0,
+                    np.minimum(
+                        1,
+                        (
+                            1
+                            / T
+                            * (n * np.mean(eigvals) - 2 * np.max(eigvals))
+                            / denom
+                        ),
                     ),
-                ),
-            )
+                )
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BS":
             alpha_1 = np.maximum(
@@ -136,15 +143,23 @@ def mean_vector(
             )
             mu = (1 - alpha_1) * mu + alpha_1 * b
         elif method == "BOP":
-            alpha_1 = (mu.T @ Sigma_inv @ mu - n / (T - n)) * b.T @ Sigma_inv @ b - (
-                mu.T @ Sigma_inv @ b
-            ) ** 2
-            alpha_1 /= (mu.T @ Sigma_inv @ mu) * (b.T @ Sigma_inv @ b) - (
-                mu.T @ Sigma_inv @ b
-            ) ** 2
-            beta_1 = (1 - alpha_1) * (mu.T @ Sigma_inv @ b) / (b.T @ Sigma_inv @ b)
+            mu_s_mu = float(np.squeeze(mu.T @ Sigma_inv @ mu))
+            b_s_b = float(np.squeeze(b.T @ Sigma_inv @ b))
+            mu_s_b = float(np.squeeze(mu.T @ Sigma_inv @ b))
+            denom = mu_s_mu * b_s_b - mu_s_b**2
+            if n == 1 or b_s_b == 0 or denom <= 1e-12 * abs(mu_s_mu * b_s_b):
+                alpha_1 = 1.0
+                beta_1 = 0.0
+            else:
+                alpha_1 = ((mu_s_mu - n / (T - n)) * b_s_b - mu_s_b**2) / denom
+                beta_1 = (1 - alpha_1) * mu_s_b / b_s_b
             mu = alpha_1 * mu + beta_1 * b
         mu = mu.T
+    else:
+        raise ValueError(
+            f"Invalid method '{method}'. Possible values are "
+            "'hist', 'ewma1', 'ewma2', 'JS', 'BS', 'BOP'."
+        )
 
     mu = pd.DataFrame(np.array(mu, ndmin=2), columns=assets)
 
