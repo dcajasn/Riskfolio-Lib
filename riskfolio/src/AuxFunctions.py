@@ -496,8 +496,12 @@ def numBins(n_samples: int, corr: float | None = None):
         The optimal number of bins.
 
     """
-    # univariate case
-    if corr is None:
+    if corr is not None:
+        if not np.isfinite(corr) or abs(corr) > 1.0 + 1e-12:
+            raise ValueError("corr must be a finite value in [-1, 1]")
+
+    # univariate case (also used when |corr| is effectively 1)
+    if corr is None or abs(corr) >= 1.0 - 1e-12:
         z = (
             8 + 324 * n_samples + 12 * (36 * n_samples + 729 * n_samples**2) ** 0.5
         ) ** (1 / 3)
