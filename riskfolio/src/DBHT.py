@@ -262,10 +262,11 @@ def PMFG_T2s(W: np.ndarray, nargout: int = 3) -> tuple:
         cliqueTree = np.zeros((cliques.shape[0], cliques.shape[0]))
         for i in range(0, cliques.shape[0]):
             ss = np.zeros(cliques.shape[0])
-            for k in range(0, 3):
+            for k in range(0, 4):
                 ss = ss + np.sum((cliques[i, k] == cliques), axis=1)
 
-            cliqueTree[i, ss == 2] = 1
+            ss[i] = 0
+            cliqueTree[i, ss == 3] = 1
     else:
         cliqueTree = None
 
