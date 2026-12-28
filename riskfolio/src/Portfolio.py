@@ -1537,12 +1537,12 @@ class Portfolio(object):
         value = af.is_pos_def(self.cov_f, threshold=1e-6)
         if value is False:
             try:
-                self.cov = af.cov_fix(self.cov, method="clipped", threshold=1e-8)
-                value = af.is_pos_def(self.cov, threshold=1e-8)
+                self.cov_f = af.cov_fix(self.cov_f, method="clipped", threshold=1e-8)
+                value = af.is_pos_def(self.cov_f, threshold=1e-8)
                 if value is False:
-                    print("You must convert self.cov to a positive definite matrix")
+                    print("You must convert self.cov_f to a positive definite matrix")
             except ValueError:
-                print("You must convert self.cov to a positive definite matrix")
+                print("You must convert self.cov_f to a positive definite matrix")
 
         if B is None:
             self.B = pe.loadings_matrix(X=X, Y=Y, **dict_load)
