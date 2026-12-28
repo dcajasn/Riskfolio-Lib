@@ -2123,7 +2123,7 @@ def plot_hist(
         + "{0:.2%}".format(-risk[3] + mu)
         + "): "
         + "{0:.2%}".format(risk[3]),
-        "{0:.1%}".format((1 - alpha))
+        "{0:.1%}".format((1 - tau))
         + " Confidence Expectile: "
         + "{0:.2%}".format(risk[4]),
         "{0:.1%}".format((1 - alpha)) + " Confidence VaR: " + "{0:.2%}".format(risk[5]),
@@ -2141,7 +2141,7 @@ def plot_hist(
         + "{0:.2}".format(kappa)
         + "): "
         + "{0:.2%}".format(risk[9]),
-        "Worst Realization: " + "{0:.2%}".format(risk[9]),
+        "Worst Realization: " + "{0:.2%}".format(risk[10]),
     ]
     color = [
         "b",
