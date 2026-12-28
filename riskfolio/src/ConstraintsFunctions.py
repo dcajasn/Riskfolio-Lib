@@ -1668,7 +1668,7 @@ def hrp_constraints(
         raise ValueError("constraints must have six columns")
 
     n = len(constraints)
-    data = constraints.fillna("").copy()
+    data = constraints.fillna("").reset_index(drop=True)
     assetslist = asset_classes.iloc[:, 0].values.tolist()
 
     w_max = pd.Series(1.0, index=assetslist)
@@ -1698,7 +1698,7 @@ def hrp_constraints(
                 assets = asset_classes[[label_0, label_1]][
                     asset_classes[label_1] == label_2
                 ]
-                assets = assets["Assets"].tolist()
+                assets = assets[label_0].tolist()
                 if data.loc[i, "Sign"] == ">=":
                     if (
                         w_min.loc[assets][
