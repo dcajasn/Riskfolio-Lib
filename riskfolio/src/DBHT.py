@@ -453,6 +453,7 @@ def CliqHierarchyTree2s(Apm: np.ndarray, method1: str = "uniqueroot") -> tuple:
 
         H = H + H.T
     elif method1.lower() == "equalroot":
+        Adj = np.zeros((Nc, Nc))
         if len(Root) > 1:
             # %RootCliq=CliqList(Root,:);
             Adj = AdjCliq(A, CliqList, Root)
@@ -538,18 +539,19 @@ def AdjCliq(
     Adj = np.zeros((Nc, Nc))
     Indicator = np.zeros((N, 1))
     for n in range(0, len(CliqRoot_temp)):
+        Indicator[:] = 0
         Indicator[CliqList_temp[CliqRoot_temp[n], :]] = 1
-        Indi = np.hstack(
+        Indi = np.column_stack(
             (
                 Indicator[CliqList_temp[CliqRoot_temp, 0], 0],
                 Indicator[CliqList_temp[CliqRoot_temp, 1], 0],
                 Indicator[CliqList_temp[CliqRoot_temp, 2], 0],
             )
         )
-        adjacent = CliqRoot_temp[np.sum(Indi.T, axis=0) == 1]
-        Adj[adjacent, n] = 0
+        adjacent = CliqRoot_temp[np.sum(Indi, axis=1) == 2]
+        Adj[adjacent, CliqRoot_temp[n]] = 1
 
-    Adj = Adj + Adj.T
+    Adj = 1.0 * ((Adj + Adj.T) != 0)
 
     return Adj
 
