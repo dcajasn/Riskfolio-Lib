@@ -346,7 +346,7 @@ def distance_wei(L: np.ndarray) -> tuple:
                     axis=0,
                 )
                 D[np.ix_([u], T)] = d  # smallest of old/new path lengths
-                ind = T[wi == 2]  # indices of lengthened paths
+                ind = T[wi == 1]  # indices of lengthened paths
                 B[u, ind] = B[u, v] + 1  # increment no. of edges in lengthened paths
 
             if D[u, S].size == 0:
