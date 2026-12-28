@@ -7120,6 +7120,7 @@ class Portfolio(object):
         cons = [
             "lowerret",
             "upperdev",
+            "lowerskew",
             "upperkt",
             "uppermad",
             "uppergmd",
@@ -7172,8 +7173,10 @@ class Portfolio(object):
         self.fintinequality = None
         self.b = None
         self.network_sdp = None
+        self.cluster_sdp = None
         self.graph_penalty = 0.05
         self.network_ip = None
+        self.cluster_ip = None
         self.acentrality = None
         self.bcentrality = None
 
