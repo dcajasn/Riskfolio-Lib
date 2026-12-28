@@ -2243,8 +2243,8 @@ def normal_simulation(
     # Box Constraints for Covariance
     rs = np.random.RandomState(seed=seed)
     covs = st.wishart.rvs(T, cov_mu, size=n_sim, random_state=rs)
-    cov_l = np.percentile(covs, q=q / 2, axis=0)
-    cov_u = np.percentile(covs, q=1 - q / 2, axis=0)
+    cov_l = np.percentile(covs, q=q / 2 * 100, axis=0)
+    cov_u = np.percentile(covs, q=(1 - q / 2) * 100, axis=0)
     cov_l = pd.DataFrame(cov_l, index=cols, columns=cols)
     cov_u = pd.DataFrame(cov_u, index=cols, columns=cols)
 
@@ -2257,11 +2257,12 @@ def normal_simulation(
 
     # Elliptical Constraint for Mean
     A_mu = rs.multivariate_normal(mu.ravel(), cov_mu, size=n_sim)
+    A_mu = A_mu - np.repeat(mu, n_sim, axis=0)
     # cov_mu =  np.cov(A_mu - np.repeat(mu, n_sim, axis=0), rowvar=False)
     if diag is True:
         cov_mu = np.diag(np.diag(cov_mu))
     k_mus = np.diag(A_mu @ inv(cov_mu) @ A_mu.T)
-    k_mu = np.percentile(k_mus, q=1 - q) ** 0.5
+    k_mu = np.percentile(k_mus, q=(1 - q) * 100) ** 0.5
     # k_mu = st.chi2.ppf(1 - q, df=n) ** 0.5
     cov_mu = pd.DataFrame(cov_mu, index=cols, columns=cols)
 
@@ -2274,6 +2275,6 @@ def normal_simulation(
     if af.is_pos_def(A_cov_sigma) is False:
         A_cov_sigma = af.cov_fix(A_cov_sigma, method="clipped", threshold=threshold)
     k_sigmas = np.diag(A_Sigma @ inv(A_cov_sigma) @ A_Sigma.T)
-    k_sigma = np.percentile(k_sigmas, q=1 - q) ** 0.5
+    k_sigma = np.percentile(k_sigmas, q=(1 - q) * 100) ** 0.5
 
     return mu_l, mu_u, cov_l, cov_u, cov_mu, cov_sigma, k_mu, k_sigma
