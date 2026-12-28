@@ -181,7 +181,7 @@ def plot_series(
         w_ = w.copy()
 
     if returns.columns.tolist() != w_.index.tolist():
-        if returns.columns.tolist() == w_.index.tolist():
+        if returns.columns.tolist() == w_.columns.tolist():
             w_ = w_.T
         else:
             raise ValueError("returns and w must have the same assets")
