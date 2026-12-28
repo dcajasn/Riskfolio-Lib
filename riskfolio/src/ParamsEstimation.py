@@ -1977,10 +1977,10 @@ def entropy_pooling(
     # Solving the problem
     prob = cp.Problem(objective, constraints)
     prob.solve(solver=solver)
-    Z = np.abs(Z.value)
-    Z /= Z.sum()
 
-    if Z is not None:
+    if Z.value is not None:
+        Z = np.abs(Z.value)
+        Z /= Z.sum()
         mu = Z.T @ X
         cov = cf.covariance_matrix(X, Z)
         if higher_comoments:
