@@ -6032,7 +6032,7 @@ class Portfolio(object):
         else:
             constraints += [cp.sum(w) == self.budget]
             if self.sht is False:
-                constraints += [w <= self.upperlng, w >= self.lowerlng, w * 1000 >= 0]
+                constraints += [w * 1000 >= 0]
                 if flag_int:
                     constraints += [
                         w <= self.upperlng * e,
