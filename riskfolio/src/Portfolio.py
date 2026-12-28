@@ -3696,7 +3696,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
@@ -4761,7 +4761,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
@@ -5006,7 +5006,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
@@ -5429,7 +5429,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
@@ -5812,7 +5812,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
@@ -6253,7 +6253,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
@@ -6579,7 +6579,7 @@ class Portfolio(object):
                 if len(self.sol_params) == 0:
                     prob.solve(solver=solver)
                 else:
-                    prob.solve(solver=solver, **self.sol_params[solver])
+                    prob.solve(solver=solver, **self.sol_params.get(solver, {}))
             except cp.SolverError:
                 continue
             if w.value is not None:
