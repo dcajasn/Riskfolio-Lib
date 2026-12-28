@@ -3378,8 +3378,11 @@ def plot_clusters(
             root, nodes = hr.to_tree(clustering, rd=True)
             nodes = np.array([i.dist for i in nodes])
             nodes.sort()
-            leaders_threshold = nodes[np.max(L) + 1]
-            color_threshold = np.max(leaders_threshold)
+            if np.max(L) + 1 < len(nodes):
+                leaders_threshold = nodes[np.max(L) + 1]
+                color_threshold = np.max(leaders_threshold)
+            else:
+                color_threshold = np.inf
             colors_list = af.color_list(k)
             hr.set_link_color_palette(colors_list)
 
@@ -3395,9 +3398,10 @@ def plot_clusters(
 
         if show_clusters is True:
             i = 0
-            for coll in ax1.collections[
-                :-1
-            ]:  # the last collection is the ungrouped level
+            cluster_colls = (
+                ax1.collections if np.isinf(color_threshold) else ax1.collections[:-1]
+            )
+            for coll in cluster_colls:  # the last collection is the ungrouped level
                 xmin, xmax = np.inf, -np.inf
                 ymax = -np.inf
                 for p in coll.get_paths():
@@ -3444,7 +3448,10 @@ def plot_clusters(
         if show_clusters is True:
             i = 0
             # the last collection is the ungrouped level
-            for coll in ax2.collections[:-1]:
+            cluster_colls = (
+                ax2.collections if np.isinf(color_threshold) else ax2.collections[:-1]
+            )
+            for coll in cluster_colls:
                 ymin, ymax = np.inf, -np.inf
                 xmax = -np.inf
                 for p in coll.get_paths():
@@ -3689,8 +3696,11 @@ def plot_dendrogram(
         root, nodes = hr.to_tree(clustering, rd=True)
         nodes = np.array([i.dist for i in nodes])
         nodes.sort()
-        leaders_threshold = nodes[np.max(L) + 1]
-        color_threshold = np.max(leaders_threshold)
+        if np.max(L) + 1 < len(nodes):
+            leaders_threshold = nodes[np.max(L) + 1]
+            color_threshold = np.max(leaders_threshold)
+        else:
+            color_threshold = np.inf
         colors_list = af.color_list(k)  # color list
         hr.set_link_color_palette(colors_list)
 
@@ -3703,7 +3713,10 @@ def plot_dendrogram(
 
     if show_clusters is True:
         i = 0
-        for coll in ax.collections[:-1]:  # the last collection is the ungrouped level
+        cluster_colls = (
+            ax.collections if np.isinf(color_threshold) else ax.collections[:-1]
+        )
+        for coll in cluster_colls:  # the last collection is the ungrouped level
             xmin, xmax = np.inf, -np.inf
             ymax = -np.inf
             for p in coll.get_paths():
