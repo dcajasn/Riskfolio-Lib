@@ -3075,7 +3075,7 @@ def Risk_Margin(
         raise ValueError("weights must have n_assets x 1 size")
 
     if isinstance(returns, pd.Series):
-        returns_ = returns.to_frame()
+        returns_ = returns.to_frame().to_numpy()
     elif isinstance(returns, pd.DataFrame):
         returns_ = returns.to_numpy()
     else:
