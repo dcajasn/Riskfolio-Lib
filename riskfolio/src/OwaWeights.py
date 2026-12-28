@@ -393,6 +393,9 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
         w_i = (-1) ** i * owa_l_moment(T_, i)
         ws = np.concatenate([ws, w_i], axis=1)
 
+    if k == 2:
+        return ws
+
     if method == "CRRA":
         phis = []
         e = 1
@@ -410,8 +413,14 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
             w[i, 0] = np.max(a[: i + 1, 0])
 
     else:
-        theta = cp.Variable((T_, 1))
         n = ws.shape[1]
+        if max_phi < 1 / n:
+            raise ValueError(
+                f"max_phi ({max_phi}) must be at least 1/(k-1) ({1 / n:.6g}) "
+                f"for k={k} so that L-moment weights can sum to 1"
+            )
+
+        theta = cp.Variable((T_, 1))
         phi = cp.Variable((n, 1))
 
         constraints = [
@@ -445,6 +454,19 @@ def owa_l_moment_crm(T, k=4, method="MSD", g=0.5, max_phi=0.5, solver="CLARABEL"
             problem.solve()
 
         phis = phi.value
+        if (
+            problem.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE)
+            or phis is None
+            or not np.all(np.isfinite(phis))
+            or np.sum(phis) <= 0
+        ):
+            raise ValueError(
+                f"Could not find feasible L-moment weights for T={T_}, k={k}, "
+                f"method='{method}', max_phi={max_phi} "
+                f"(solver status: {problem.status}). "
+                "Try increasing max_phi or using a different solver."
+            )
+
         phis = phis / np.sum(phis)
         phis = phis.reshape(-1, 1)
         w = ws @ phis
