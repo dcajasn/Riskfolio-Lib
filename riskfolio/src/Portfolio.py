@@ -940,12 +940,20 @@ class Portfolio(object):
     @b.setter
     def b(self, value: ArrayLike | None):
         if value is not None:
-            if value.shape[0] == self.numassets and value.shape[1] == 1:
-                self._b = value
-            elif value.shape[0] == 1 and value.shape[1] == self.numassets:
-                self._b = value.T
-            elif len(value.shape) == 1 and value.shape[0] == self.numassets:
+            if len(value.shape) == 1 and value.shape[0] == self.numassets:
                 self._b = np.reshape(np.array(value), (-1, 1), order="F")
+            elif (
+                len(value.shape) == 2
+                and value.shape[0] == self.numassets
+                and value.shape[1] == 1
+            ):
+                self._b = value
+            elif (
+                len(value.shape) == 2
+                and value.shape[0] == 1
+                and value.shape[1] == self.numassets
+            ):
+                self._b = value.T
             else:
                 raise ValueError(
                     "The vector of risk contribution constraints must have a size equal than the number of assets"
