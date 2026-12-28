@@ -4564,8 +4564,10 @@ def plot_clusters_network(
     # Calculating adjacency matrix based on hierarchical clustering
     D = ct.clusters_matrix(
         returns,
+        custom_cov=custom_cov,
         codependence=codependence,
         linkage=linkage,
+        opt_k_method=opt_k_method,
         k=k,
         max_k=max_k,
         bins_info=bins_info,
@@ -4877,8 +4879,10 @@ def plot_clusters_network_allocation(
     # Calculating adjacency matrix based on hierarchical clustering
     D = ct.clusters_matrix(
         returns,
+        custom_cov=custom_cov,
         codependence=codependence,
         linkage=linkage,
+        opt_k_method=opt_k_method,
         k=k,
         max_k=max_k,
         bins_info=bins_info,
