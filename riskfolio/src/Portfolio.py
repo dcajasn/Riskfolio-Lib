@@ -3643,6 +3643,14 @@ class Portfolio(object):
         if rlvarmodel is True:
             constraints += rlvarconstraints
 
+        if (
+            model == "Classic"
+            and kelly == "approx"
+            and rm != "MV"
+            and self.upperdev is None
+        ):
+            constraints += devconstraints
+
         # Frontier Variables
 
         portafolio = {}
@@ -3663,8 +3671,6 @@ class Portfolio(object):
                     )
                 elif kelly == "approx":
                     constraints += [risk <= 1]
-                    if rm != "MV":
-                        constraints += devconstraints
                     objective = cp.Maximize(ret - rf0 * k - penalty_factor)
                 elif kelly is None:
                     if (mu < 0).all():
@@ -5629,9 +5635,9 @@ class Portfolio(object):
             elif kelly == "approx":
                 if obj == "Sharpe":
                     ret = mu @ w - 0.5 * cp.quad_over_lin(g, k)
-                    constraints += [cp.SOC(g, sqrtm(sigma) @ w)]
                 else:
                     ret = mu @ w - 0.5 * g**2
+                constraints += [cp.SOC(g, sqrtm(sigma) @ w)]
             elif kelly is None:
                 ret = mu @ w
         else:
@@ -6207,6 +6213,9 @@ class Portfolio(object):
         if sdpmodel is True:
             constraints += sdpconstraints
 
+        if kelly == "approx":
+            constraints += devconstraints
+
         # Frontier Variables
 
         portafolio = {}
@@ -6226,7 +6235,6 @@ class Portfolio(object):
                 )
             elif kelly == "approx":
                 constraints += [risk <= 1]
-                constraints += devconstraints
                 objective = cp.Maximize(
                     ret * 1000 - rf0 * k * 1000 - penalty_factor * 1000
                 )
