@@ -508,8 +508,10 @@ def FindDisjoint(Adj: np.ndarray, Cliq: np.ndarray) -> tuple:
     T = np.zeros(N)
     IndxTotal = np.arange(0, N)
     IndxNot = np.argwhere(
-        np.logical_and(IndxTotal != Cliq[0], IndxTotal != Cliq[1], IndxTotal != Cliq[2])
+        (IndxTotal != Cliq[0]) & (IndxTotal != Cliq[1]) & (IndxTotal != Cliq[2])
     )
+    if IndxNot.size == 0:
+        return (T, IndxNot)
     Temp[np.int32(Cliq), :] = 0
     Temp[:, np.int32(Cliq)] = 0
     # %d = bfs(Temp,IndxNot(1));
