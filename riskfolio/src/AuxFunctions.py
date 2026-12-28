@@ -902,7 +902,10 @@ def two_diff_gap_stat(
 
     W_list = pd.Series(W_list)
     gaps = W_list.shift(-2) + W_list - 2 * W_list.shift(-1)
-    k_index = int(gaps.idxmax())
+    if gaps.dropna().empty:
+        k_index = max(len(W_list) - 1, 0)
+    else:
+        k_index = int(gaps.idxmax())
     k = cluster_k[k_index]
     node_k = level_k[k_index]
 
