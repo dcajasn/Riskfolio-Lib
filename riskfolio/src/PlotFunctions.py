@@ -1189,6 +1189,7 @@ def plot_frontier_area(
     else:
         w_frontier_ = w_frontier.copy()
 
+    index = w_frontier_.index.tolist()
     columns = w_frontier_.columns.tolist()
     if not (
         all(isinstance(x, int) for x in columns)
