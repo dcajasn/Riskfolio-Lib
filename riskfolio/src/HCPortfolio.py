@@ -1091,7 +1091,7 @@ class HCPortfolio(object):
                 self.mu = custom_mu.to_frame().T
             elif isinstance(custom_mu, pd.DataFrame) is True:
                 if custom_mu.shape[0] > 1 and custom_mu.shape[1] == 1:
-                    self.mu = custom_mu.copy()
+                    self.mu = custom_mu.T.copy()
                 elif custom_mu.shape[0] == 1 and custom_mu.shape[1] > 1:
                     self.mu = custom_mu.copy()
                 else:
