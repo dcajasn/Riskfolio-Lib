@@ -3767,6 +3767,7 @@ def indicators_prior_posterior(
         raise ValueError("returns must not contain NaN or infinite values")
 
     T, N = a.shape
+    prior_ = None
     if prior is not None:
         prior_ = np.array(prior, ndmin=2)
         if prior_.shape[0] == 1 and prior_.shape[1] > 1:
@@ -3778,6 +3779,7 @@ def indicators_prior_posterior(
         if not np.all(np.isfinite(prior_)):
             raise ValueError("prior must not contain NaN or infinite values")
 
+    posterior_ = None
     if posterior is not None:
         posterior_ = np.array(posterior, ndmin=2)
         if posterior_.shape[0] == 1 and posterior_.shape[1] > 1:
@@ -3812,28 +3814,35 @@ def indicators_prior_posterior(
         + "{0:.2}".format(kappa),
     ]
 
-    if prior is None:
+    if prior_ is None:
         indicators_prior = [np.average(a, axis=0).item()]
     else:
-        indicators_prior = [np.average(a, axis=0, weights=prior).item()]
+        indicators_prior = [np.average(a, axis=0, weights=prior_).item()]
 
-    if posterior is None:
+    if posterior_ is None:
         indicators_posterior = [np.average(a, axis=0).item()]
     else:
-        indicators_posterior = [np.average(a, axis=0, weights=posterior).item()]
+        indicators_posterior = [np.average(a, axis=0, weights=posterior_).item()]
 
     indicators = ["Mean", "MV", "Skew", "Kurt", "VaR", "CVaR", "EVaR", "RLVaR"]
+    alpha_map = {
+        "VaR": alphas[0],
+        "CVaR": alphas[1],
+        "EVaR": alphas[2],
+        "RLVaR": alphas[3],
+    }
 
     for i in indicators:
         if i not in ["Skew", "Kurt", "Mean"]:
+            alpha_i = alpha_map.get(i, alphas[0])
             indicators_prior += [
                 Sharpe_Risk(
                     returns=a,
                     w=np.ones((1, 1)),
                     rm=i,
-                    alpha=alpha,
+                    alpha=alpha_i,
                     kappa=kappa,
-                    probs=prior,
+                    probs=prior_,
                     solver=solver,
                 )
             ]
@@ -3842,9 +3851,9 @@ def indicators_prior_posterior(
                     returns=a,
                     w=np.ones((1, 1)),
                     rm=i,
-                    alpha=alpha,
+                    alpha=alpha_i,
                     kappa=kappa,
-                    probs=posterior,
+                    probs=posterior_,
                     solver=solver,
                 )
             ]
@@ -3854,20 +3863,20 @@ def indicators_prior_posterior(
                 indicators_posterior[0],
                 indicators_posterior[1],
             )
-            if prior is None:
+            if prior_ is None:
                 indicators_prior += [st.skew(a).item()]
             else:
                 indicators_prior += [
-                    np.average((a - mean_prior) ** 3, axis=0, weights=prior).item()
+                    np.average((a - mean_prior) ** 3, axis=0, weights=prior_).item()
                     / std_prior**3
                 ]
 
-            if posterior is None:
+            if posterior_ is None:
                 indicators_posterior += [st.skew(a).item()]
             else:
                 indicators_posterior += [
                     np.average(
-                        (a - mean_posterior) ** 3, axis=0, weights=posterior
+                        (a - mean_posterior) ** 3, axis=0, weights=posterior_
                     ).item()
                     / std_posterior**3
                 ]
@@ -3877,21 +3886,21 @@ def indicators_prior_posterior(
                 indicators_posterior[0],
                 indicators_posterior[1],
             )
-            if prior is None:
+            if prior_ is None:
                 indicators_prior += [st.kurtosis(a).item()]
             else:
                 indicators_prior += [
-                    np.average((a - mean_prior) ** 4, axis=0, weights=prior).item()
+                    np.average((a - mean_prior) ** 4, axis=0, weights=prior_).item()
                     / std_prior**4
                     - 3
                 ]
 
-            if posterior is None:
+            if posterior_ is None:
                 indicators_posterior += [st.kurtosis(a).item()]
             else:
                 indicators_posterior += [
                     np.average(
-                        (a - mean_posterior) ** 4, axis=0, weights=posterior
+                        (a - mean_posterior) ** 4, axis=0, weights=posterior_
                     ).item()
                     / std_posterior**4
                     - 3
