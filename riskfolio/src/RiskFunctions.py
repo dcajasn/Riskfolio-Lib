@@ -3287,8 +3287,8 @@ def Risk_Margin(
 
 def Factors_Risk_Contribution(
     w: ArrayLike,
-    returns: pd.DataFrame,
-    factors: pd.DataFrame,
+    returns: pd.DataFrame | pd.Series,
+    factors: pd.DataFrame | pd.Series,
     cov: ArrayLike | None = None,
     B: pd.DataFrame | None = None,
     const: bool = False,
@@ -3451,6 +3451,11 @@ def Factors_Risk_Contribution(
             raise ValueError("returns and factors must have same dates.")
     else:
         raise TypeError("returns and factors be dataframes.")
+
+    if isinstance(returns, pd.Series):
+        returns = returns.to_frame()
+    if isinstance(factors, pd.Series):
+        factors = factors.to_frame()
 
     RM = Risk_Margin(
         w=w_,
