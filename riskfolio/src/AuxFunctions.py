@@ -449,7 +449,7 @@ def dcorr_matrix(X: ArrayLike, block_size: int = 16):
                 B = np.empty((j_end - j, n * n))
 
                 for k, l in enumerate(range(j, j_end)):
-                    D = squareform(pdist(X[:, l : l + 1]))
+                    D = squareform(pdist(X1[:, l : l + 1]))
                     D -= D.mean(axis=0, keepdims=True)
                     D -= D.mean(axis=1, keepdims=True)
                     D += D.mean()
