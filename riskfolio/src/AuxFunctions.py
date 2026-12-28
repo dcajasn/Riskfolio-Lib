@@ -12,6 +12,7 @@ import scipy.cluster.hierarchy as hr
 from astropy.stats import freedman_bin_width, knuth_bin_width, scott_bin_width
 from scipy import linalg as LA
 from scipy.optimize import minimize
+from scipy.sparse.linalg import eigsh
 from scipy.spatial.distance import squareform, pdist
 from sklearn.metrics import silhouette_samples
 from sklearn.neighbors import KernelDensity
@@ -1324,7 +1325,7 @@ def k_eigh(
 
     matrix = np.array(matrix, ndmin=2)
     # `eigsh` returns the selected eigenvalues in ascending order.
-    eVal, eVec = LA.eigsh(matrix, k=k, which="LA")
+    eVal, eVec = eigsh(matrix, k=k, which="LA")
     indices = eVal.argsort()[::-1]
 
     return eVal[indices], eVec[:, indices]
