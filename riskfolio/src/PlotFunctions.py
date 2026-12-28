@@ -5564,6 +5564,7 @@ def plot_joint_kde(
             axes.append(fig.add_subplot(gs[0, 0]))
             axes.append(fig.add_subplot(gs[1, 0], sharex=axes[0]))
             axes.append(fig.add_subplot(gs[1, 1], sharey=axes[1]))
+            axes.append(fig.add_subplot(gs[0, 1]))
 
         else:
             raise TypeError("ax must be a matplotlib axes object")
