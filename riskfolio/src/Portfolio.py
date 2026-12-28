@@ -1872,8 +1872,8 @@ class Portfolio(object):
         threshold: float = 1e-15,
         dmu: float = 0.1,
         dcov: float = 0.1,
-        method_k_mu: str | float = "normal",
-        method_k_sigma: str | float = "normal",
+        method_k_mu: str | int | float = "normal",
+        method_k_sigma: str | int | float = "normal",
         seed: int = 0,
     ):
         r"""
@@ -1954,17 +1954,38 @@ class Portfolio(object):
 
         if box == "s":
             mu_l, mu_u, cov_l, cov_u, _, _, _, _ = pe.bootstrapping(
-                X, kind="stationary", q=q, n_sim=n_sim, window=window, seed=seed
+                X,
+                kind="stationary",
+                q=q,
+                n_sim=n_sim,
+                window=window,
+                diag=diag,
+                threshold=threshold,
+                seed=seed,
             )
             d_mu = (mu_u - mu_l) / 2
         elif box == "c":
             mu_l, mu_u, cov_l, cov_u, _, _, _, _ = pe.bootstrapping(
-                X, kind="circular", q=q, n_sim=n_sim, window=window, seed=seed
+                X,
+                kind="circular",
+                q=q,
+                n_sim=n_sim,
+                window=window,
+                diag=diag,
+                threshold=threshold,
+                seed=seed,
             )
             d_mu = (mu_u - mu_l) / 2
         elif box == "m":
             mu_l, mu_u, cov_l, cov_u, _, _, _, _ = pe.bootstrapping(
-                X, kind="moving", q=q, n_sim=n_sim, window=window, seed=seed
+                X,
+                kind="moving",
+                q=q,
+                n_sim=n_sim,
+                window=window,
+                diag=diag,
+                threshold=threshold,
+                seed=seed,
             )
             d_mu = (mu_u - mu_l) / 2
         elif box == "n":
@@ -1985,15 +2006,36 @@ class Portfolio(object):
 
         if ellip == "s":
             _, _, _, _, cov_mu, cov_sigma, k_mu, k_sigma = pe.bootstrapping(
-                X, kind="stationary", q=q, n_sim=n_sim, window=window, seed=seed
+                X,
+                kind="stationary",
+                q=q,
+                n_sim=n_sim,
+                window=window,
+                diag=diag,
+                threshold=threshold,
+                seed=seed,
             )
         elif ellip == "c":
             _, _, _, _, cov_mu, cov_sigma, k_mu, k_sigma = pe.bootstrapping(
-                X, kind="circular", q=q, n_sim=n_sim, window=window, seed=seed
+                X,
+                kind="circular",
+                q=q,
+                n_sim=n_sim,
+                window=window,
+                diag=diag,
+                threshold=threshold,
+                seed=seed,
             )
         elif ellip == "m":
             _, _, _, _, cov_mu, cov_sigma, k_mu, k_sigma = pe.bootstrapping(
-                X, kind="moving", q=q, n_sim=n_sim, window=window, seed=seed
+                X,
+                kind="moving",
+                q=q,
+                n_sim=n_sim,
+                window=window,
+                diag=diag,
+                threshold=threshold,
+                seed=seed,
             )
         elif ellip == "n":
             _, _, _, _, cov_mu, cov_sigma, k_mu, k_sigma = pe.normal_simulation(
@@ -2010,22 +2052,28 @@ class Portfolio(object):
             self.k_mu = k_mu
         elif method_k_mu == "general":
             self.k_mu = np.sqrt((1 - q) / q)
-        elif isinstance(method_k_mu, float):
+        elif isinstance(
+            method_k_mu, (int, float, np.integer, np.floating)
+        ) and not isinstance(method_k_mu, bool):
             self.k_mu = float(method_k_mu)
         else:
             raise ValueError(
-                "The only available values of parameter method_k_mu are 'normal' and 'general' or a float number"
+                "The only available values of parameter method_k_mu are "
+                "'normal', 'general', or an int or float number"
             )
 
         if method_k_sigma == "normal":
             self.k_sigma = k_sigma
         elif method_k_sigma == "general":
             self.k_sigma = np.sqrt((1 - q) / q)
-        elif isinstance(method_k_sigma, float):
+        elif isinstance(
+            method_k_sigma, (int, float, np.integer, np.floating)
+        ) and not isinstance(method_k_sigma, bool):
             self.k_sigma = float(method_k_sigma)
         else:
             raise ValueError(
-                "The only available values of parameter method_k_sigma are 'normal' and 'general' or a float number"
+                "The only available values of parameter method_k_sigma are "
+                "'normal', 'general', or an int or float number"
             )
 
     def optimization(
