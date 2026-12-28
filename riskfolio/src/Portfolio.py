@@ -3383,6 +3383,7 @@ class Portfolio(object):
             else:
                 constraints += [risk13 <= self.upperEDaR]
             constraints += edarconstraints
+            drawdown = True
 
         if self.uppergmd is not None:
             if obj == "Sharpe":
@@ -3451,6 +3452,7 @@ class Portfolio(object):
             else:
                 constraints += [risk22 <= self.upperRLDaR]
             constraints += rldarconstraints
+            drawdown = True
 
         if self.upperevrg is not None:
             if obj == "Sharpe":
@@ -3495,6 +3497,7 @@ class Portfolio(object):
             else:
                 constraints += [risk28 <= self.upperedd]
             constraints += eddconstraints
+            drawdown = True
 
         # Defining risk function
 
