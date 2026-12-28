@@ -473,27 +473,35 @@ def excel_report(
     .. image:: ../images/Excel.png
 
     """
-    n1 = w.shape[0]
-    n2 = returns.shape[0]
+    if isinstance(w, pd.Series):
+        w_ = w.to_frame()
+    else:
+        w_ = w.copy()
 
-    portfolios = w.columns.tolist()
-    returns.index = returns.index.tz_localize(None)
-    dates = returns.index.tolist()
+    returns_ = returns.copy()
+
+    n1 = w_.shape[0]
+    n2 = returns_.shape[0]
+
+    portfolios = w_.columns.tolist()
+    if isinstance(returns_.index, pd.DatetimeIndex):
+        returns_.index = returns_.index.tz_localize(None)
+    dates = returns_.index.tolist()
     year = str(datetime.datetime.now().year)
 
     if calendar:
-        days = (returns.index[-1] - returns.index[0]).days + ini_days
+        days = (returns_.index[-1] - returns_.index[0]).days + ini_days
         label_days = "Based on calendar days"
     else:
-        days = len(returns.index) + ini_days
+        days = len(returns_.index) + ini_days
         label_days = "Based on trading days"
 
     # Create a Pandas Excel writer using XlsxWriter as the engine.
     writer = pd.ExcelWriter(name + ".xlsx", engine="xlsxwriter")
 
     # Convert the dataframe to an XlsxWriter Excel object.
-    w.to_excel(writer, sheet_name="Resume", startrow=40, startcol=0)
-    returns.to_excel(writer, sheet_name="Returns", index_label=["Date"])
+    w_.to_excel(writer, sheet_name="Resume", startrow=40, startcol=0)
+    returns_.to_excel(writer, sheet_name="Returns", index_label=["Date"])
 
     # Get the xlsxwriter objects from the dataframe writer object.
     workbook = writer.book
@@ -707,21 +715,21 @@ def excel_report(
         )
         TG = (
             "="
-            + str(rk.TG(returns @ w.iloc[:, j], alpha=alpha, a_sim=a_sim))
+            + str(rk.TG(returns_ @ w_.iloc[:, j], alpha=alpha, a_sim=a_sim))
             + " * SQRT("
             + str(t_factor)
             + ")"
         )
         EVaR = (
             "="
-            + str(rk.EVaR_Hist(returns @ w.iloc[:, j], alpha=alpha, solver=solver)[0])
+            + str(rk.EVaR_Hist(returns_ @ w_.iloc[:, j], alpha=alpha, solver=solver)[0])
             + " * SQRT("
             + str(t_factor)
             + ")"
         )
         EXPT = (
             "="
-            + str(rk.Expectile(returns @ w.iloc[:, j], tau=tau))
+            + str(rk.Expectile(returns_ @ w_.iloc[:, j], tau=tau))
             + " * SQRT("
             + str(t_factor)
             + ")"
@@ -730,7 +738,7 @@ def excel_report(
             "="
             + str(
                 rk.RLVaR_Hist(
-                    returns @ w.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver
+                    returns_ @ w_.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver
                 )
             )
             + " * SQRT("
@@ -768,12 +776,12 @@ def excel_report(
             + ")"
         )
         EDaR = "=" + str(
-            rk.EDaR_Abs(returns @ w.iloc[:, j], alpha=alpha, solver=solver)[0]
+            rk.EDaR_Abs(returns_ @ w_.iloc[:, j], alpha=alpha, solver=solver)[0]
         )
-        EDD = "=" + str(rk.EDD_Abs(returns @ w.iloc[:, j], tau=tau))
+        EDD = "=" + str(rk.EDD_Abs(returns_ @ w_.iloc[:, j], tau=tau))
         RLDaR = "=" + str(
             rk.RLDaR_Abs(
-                returns @ w.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver
+                returns_ @ w_.iloc[:, j], alpha=alpha, kappa=kappa, solver=solver
             )
         )
         UCI = "=SQRT(SUMSQ(Drawdown!" + r_2 + ")/COUNT(Drawdown!" + r_2 + "))"
