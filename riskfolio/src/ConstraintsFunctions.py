@@ -379,7 +379,7 @@ def factors_constraints(
         C1 = loadings[data[i][1]].values
         if data[i][4] != "":
             C2 = loadings[data[i][4]].values
-            C1 = C2 - C1
+            C1 = C1 - C2
         C.append(C1 * d)
         D.append([data[i][3] * d])
 
