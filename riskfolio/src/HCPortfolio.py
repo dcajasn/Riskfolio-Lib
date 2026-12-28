@@ -1228,27 +1228,35 @@ class HCPortfolio(object):
 
         # Step-4: Fit weights to constraints
         if (upper_bound < weights).any().item() or (lower_bound > weights).any().item():
-            max_iter = 100
+            max_iter = max(100, len(self.assetslist) + 1)
             j = 0
-            delta = np.inf
             while (
                 (upper_bound < weights).any().item()
                 or (lower_bound > weights).any().item()
             ) and (j < max_iter):
                 weights_original = weights.copy()
                 weights = np.maximum(np.minimum(weights, upper_bound), lower_bound)
-                tickers_mod = weights[
-                    (weights <= upper_bound) & (weights >= lower_bound)
-                ].index.tolist()
 
                 weights_add = np.maximum(weights_original - upper_bound, 0).sum()
                 weights_sub = np.minimum(weights_original - lower_bound, 0).sum()
                 delta = weights_add + weights_sub
 
-                if delta >= 1e-15:
-                    weights[tickers_mod] += (
-                        delta * weights[tickers_mod] / weights[tickers_mod].sum()
-                    )
+                if abs(delta) >= 1e-15:
+                    if delta > 0:
+                        tickers_mod = weights[weights < upper_bound].index.tolist()
+                    else:
+                        tickers_mod = weights[weights > lower_bound].index.tolist()
+
+                    if not tickers_mod:
+                        break
+
+                    weights_mod_sum = weights.loc[tickers_mod].sum()
+                    if weights_mod_sum > 0:
+                        weights.loc[tickers_mod] += (
+                            delta * weights.loc[tickers_mod] / weights_mod_sum
+                        )
+                    else:
+                        weights.loc[tickers_mod] += delta / len(tickers_mod)
                 else:
                     break
                 j += 1
