@@ -5163,7 +5163,7 @@ class Portfolio(object):
             constraints += [Z >> 0]
         else:
             if sdpmodel:
-                risk = cp.trace(sigma @ w)
+                risk = cp.trace(sigma @ W)
             else:
                 G = sqrtm(sigma)
                 risk = g**2
