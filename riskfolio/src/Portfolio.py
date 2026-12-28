@@ -500,6 +500,7 @@ class Portfolio(object):
         self.kurt = None
         self.skurt = None
         self.L_2 = None
+        self.D_2 = None
         self.S_2 = None
         self.mu_f = None
         self.cov_f = None
@@ -1601,6 +1602,11 @@ class Portfolio(object):
             print("You must convert self.cov_fm to a positive definite matrix")
 
         if higher_comoments:
+            _, N = self.returns.shape
+            self.L_2 = cf.duplication_elimination_matrix(N)
+            self.D_2 = cf.duplication_matrix(N)
+            self.S_2 = cf.duplication_summation_matrix(N)
+
             value = af.is_pos_def(self.kurt_fm, threshold=1e-6)
             for i in range(5):
                 if value is False:
@@ -1860,6 +1866,12 @@ class Portfolio(object):
         self.skew_ep = skew_ep
         self.kurt_ep = kurt_ep
         self.probs = probs
+
+        if higher_comoments:
+            _, N = self.returns.shape
+            self.L_2 = cf.duplication_elimination_matrix(N)
+            self.D_2 = cf.duplication_matrix(N)
+            self.S_2 = cf.duplication_summation_matrix(N)
 
     def wc_stats(
         self,
@@ -6357,26 +6369,32 @@ class Portfolio(object):
         kurt = None
         returns = None
         if model == "Classic":
-            mu = np.array(self.mu, ndmin=2)
-            sigma = np.array(self.cov, ndmin=2)
-            skew = np.array(self.skew, ndmin=2)
-            kurt = np.array(self.kurt, ndmin=2)
-            returns = np.array(self.returns, ndmin=2)
+            mu = self.mu
+            sigma = self.cov
+            skew = self.skew
+            kurt = self.kurt
+            returns = self.returns
         elif model == "FM":
-            mu = np.array(self.mu_fm, ndmin=2)
-            sigma = np.array(self.cov_fm, ndmin=2)
-            skew = np.array(self.skew_fm, ndmin=2)
-            kurt = np.array(self.kurt_fm, ndmin=2)
-            returns = np.array(self.returns_fm, ndmin=2)
+            mu = self.mu_fm
+            sigma = self.cov_fm
+            skew = self.skew_fm
+            kurt = self.kurt_fm
+            returns = self.returns_fm
         elif model == "EP":
-            mu = np.array(self.mu_ep, ndmin=2)
-            sigma = np.array(self.cov_ep, ndmin=2)
-            skew = np.array(self.skew_ep, ndmin=2)
-            kurt = np.array(self.kurt_ep, ndmin=2)
-            returns = np.array(self.returns, ndmin=2)
+            mu = self.mu_ep
+            sigma = self.cov_ep
+            skew = self.skew_ep
+            kurt = self.kurt_ep
+            returns = self.returns
 
         if skew is None or kurt is None:
             raise ValueError("You need to estimate cokurtosis matrix")
+
+        mu = np.array(mu, ndmin=2)
+        sigma = np.array(sigma, ndmin=2)
+        skew = np.array(skew, ndmin=2)
+        kurt = np.array(kurt, ndmin=2)
+        returns = np.array(returns, ndmin=2)
 
         self.solvers = solvers
 
@@ -6385,6 +6403,13 @@ class Portfolio(object):
         rf0 = rf
         T, N = returns.shape
         rows = int(N * (N + 1) / 2)
+
+        if self.L_2 is None:
+            self.L_2 = cf.duplication_elimination_matrix(N)
+        if self.D_2 is None:
+            self.D_2 = cf.duplication_matrix(N)
+        if self.S_2 is None:
+            self.S_2 = cf.duplication_summation_matrix(N)
 
         L2 = self.L_2
         D2 = self.D_2
@@ -6447,19 +6472,19 @@ class Portfolio(object):
                     w <= min(self.upperlng, (self.budget + self.budgetsht)),
                 ]
 
-            # Network SDP Constraint
+        # Network SDP Constraint
 
-            if self.network_sdp is not None:
-                constraints += [
-                    cp.multiply(np.array(self.network_sdp, ndmin=2), W2) == 0
-                ]
+        if self.network_sdp is not None:
+            constraints += [
+                cp.multiply(np.array(self.network_sdp, ndmin=2), W2) == 0
+            ]
 
-            # Cluster SDP Constraint
+        # Cluster SDP Constraint
 
-            if self.cluster_sdp is not None:
-                constraints += [
-                    cp.multiply(np.array(self.cluster_sdp, ndmin=2), W2) == 0
-                ]
+        if self.cluster_sdp is not None:
+            constraints += [
+                cp.multiply(np.array(self.cluster_sdp, ndmin=2), W2) == 0
+            ]
 
         # Problem Linear Constraints
 
