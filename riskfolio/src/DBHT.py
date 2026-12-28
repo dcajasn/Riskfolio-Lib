@@ -130,11 +130,15 @@ def j_LoGo(
         separators_temp = {}
         for i in range(len(separators)):
             separators_temp[i] = separators[i, :]
+    else:
+        separators_temp = separators
 
     if isinstance(cliques, dict) is False:
         cliques_temp = {}
         for i in range(len(cliques)):
             cliques_temp[i] = cliques[i, :]
+    else:
+        cliques_temp = cliques
 
     Jlogo = np.zeros((N, N))
     for i in cliques_temp.keys():
