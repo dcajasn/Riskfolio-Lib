@@ -1415,9 +1415,6 @@ def augmented_black_litterman(
     if not isinstance(F, pd.DataFrame) or not isinstance(B, pd.DataFrame):
         raise TypeError("F must be a Series or a DataFrame and B must be a DataFrame")
 
-    if w.shape[0] > 1 and w.shape[1] > 1:
-        raise TypeError("w must be a column DataFrame")
-
     if all(i is None for i in (P, Q, P_f, Q_f)):
         raise ValueError("At least one pair (P, Q) or (P_f, Q_f) must be provided.")
 
@@ -1433,7 +1430,7 @@ def augmented_black_litterman(
     w_ = np.array(w, ndmin=2)
     if w_.shape[0] == 1:
         w_ = w_.T
-    if w_.ndim != 2 or w_.shape[1] != 1:
+    if w_.ndim != 2 or w_.shape[1] != 1 or w_.shape[0] != N:
         raise ValueError("w must contain one weight per asset")
 
     if B is not None:
@@ -1464,7 +1461,7 @@ def augmented_black_litterman(
         Q_f_ = np.array(Q_f, ndmin=2)
 
     if P is not None and Q is not None and P_f is None and Q_f is None:
-        zeros_2 = np.zeros((P.shape[0], S_f.shape[1]))
+        zeros_2 = np.zeros((P_.shape[0], S_f.shape[1]))
         P_a = np.bmat([P_, zeros_2])
         Q_a = Q_
         Omega_a = np.array(np.diag(np.diag(P_a @ (tau * S_a) @ P_a.T)), ndmin=2)
@@ -1475,7 +1472,7 @@ def augmented_black_litterman(
             PI_a_ = mu_vstack - rf
 
     elif P is None and Q is None and P_f is not None and Q_f is not None:
-        zeros_1 = np.zeros((P_f.shape[0], S.shape[1]))
+        zeros_1 = np.zeros((P_f_.shape[0], S.shape[1]))
         P_a = np.bmat([zeros_1, P_f_])
         Q_a = Q_f_
         Omega_a = np.array(np.diag(np.diag(P_a @ (tau * S_a) @ P_a.T)), ndmin=2)
@@ -1486,10 +1483,6 @@ def augmented_black_litterman(
             PI_a_ = mu_vstack - rf
 
     elif P is not None and Q is not None and P_f is not None and Q_f is not None:
-        P_ = np.array(P, ndmin=2)
-        Q_ = np.array(Q, ndmin=2)
-        P_f_ = np.array(P_f, ndmin=2)
-        Q_f_ = np.array(Q_f, ndmin=2)
         zeros_1 = np.zeros((P_f_.shape[0], S.shape[1]))
         zeros_2 = np.zeros((P_.shape[0], S_f.shape[1]))
         P_a = np.bmat([[P_, zeros_2], [zeros_1, P_f_]])
