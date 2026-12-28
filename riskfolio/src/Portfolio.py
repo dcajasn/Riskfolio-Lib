@@ -5285,17 +5285,26 @@ class Portfolio(object):
                 for key in self.aintinequality.keys():
                     if min(self.aintinequality[key].shape) > 0:
                         constraints += [
-                            self.aintinequality[key] @ e <= self.bintinequality[key]
+                            np.array(self.aintinequality[key], ndmin=2) @ e
+                            <= np.array(self.bintinequality[key], ndmin=2)
                         ]
                     if min(self.cintinequality[key].shape) > 0:
                         e_set[key] = cp.Variable(
-                            (self.cintinequality[key].shape[0], 1), boolean=True
+                            (
+                                np.array(self.cintinequality[key], ndmin=2).shape[0]
+                                // 2,
+                                1,
+                            ),
+                            boolean=True,
                         )
                         constraints += [
-                            self.cintinequality[key] @ e
-                            <= cp.multiply(self.dintinequality[key], e_set[key]),
-                            self.eintinequality[key] @ e_set[key]
-                            <= self.fintinequality[key],
+                            np.array(self.cintinequality[key], ndmin=2) @ e
+                            <= cp.multiply(
+                                np.array(self.dintinequality[key], ndmin=2),
+                                cp.vstack([e_set[key], e_set[key]]),
+                            ),
+                            np.array(self.eintinequality[key], ndmin=2) @ e_set[key]
+                            <= np.array(self.fintinequality[key], ndmin=2),
                         ]
 
             # Network IP Constraint
@@ -6082,17 +6091,26 @@ class Portfolio(object):
                 for key in self.aintinequality.keys():
                     if min(self.aintinequality[key].shape) > 0:
                         constraints += [
-                            self.aintinequality[key] @ e <= self.bintinequality[key]
+                            np.array(self.aintinequality[key], ndmin=2) @ e
+                            <= np.array(self.bintinequality[key], ndmin=2)
                         ]
                     if min(self.cintinequality[key].shape) > 0:
                         e_set[key] = cp.Variable(
-                            (self.cintinequality[key].shape[0], 1), boolean=True
+                            (
+                                np.array(self.cintinequality[key], ndmin=2).shape[0]
+                                // 2,
+                                1,
+                            ),
+                            boolean=True,
                         )
                         constraints += [
-                            self.cintinequality[key] @ e
-                            <= cp.multiply(self.dintinequality[key], e_set[key]),
-                            self.eintinequality[key] @ e_set[key]
-                            <= self.fintinequality[key],
+                            np.array(self.cintinequality[key], ndmin=2) @ e
+                            <= cp.multiply(
+                                np.array(self.dintinequality[key], ndmin=2),
+                                cp.vstack([e_set[key], e_set[key]]),
+                            ),
+                            np.array(self.eintinequality[key], ndmin=2) @ e_set[key]
+                            <= np.array(self.fintinequality[key], ndmin=2),
                         ]
 
             # Network IP Constraint
