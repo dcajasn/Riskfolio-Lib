@@ -313,6 +313,7 @@ class HCPortfolio(object):
                         a_sim=self.a_sim,
                         beta=self.beta,
                         b_sim=self.b_sim,
+                        tau=self.tau,
                         kappa=self.kappa,
                         kappa_g=self.kappa_g,
                         p_em=self.p_em,
@@ -330,6 +331,7 @@ class HCPortfolio(object):
                         a_sim=self.a_sim,
                         beta=self.beta,
                         b_sim=self.b_sim,
+                        tau=self.tau,
                         kappa=self.kappa,
                         kappa_g=self.kappa_g,
                         p_em=self.p_em,
@@ -369,6 +371,7 @@ class HCPortfolio(object):
                     a_sim=self.a_sim,
                     beta=self.beta,
                     b_sim=self.b_sim,
+                    tau=self.tau,
                     kappa=self.kappa,
                     kappa_g=self.kappa_g,
                     p_em=self.p_em,
@@ -401,6 +404,7 @@ class HCPortfolio(object):
                     a_sim=self.a_sim,
                     beta=self.beta,
                     b_sim=self.b_sim,
+                    tau=self.tau,
                     kappa=self.kappa,
                     kappa_g=self.kappa_g,
                     p_em=self.p_em,
@@ -548,7 +552,11 @@ class HCPortfolio(object):
                             a_sim=self.a_sim,
                             beta=self.beta,
                             b_sim=self.b_sim,
+                            tau=self.tau,
                             kappa=self.kappa,
+                            kappa_g=self.kappa_g,
+                            p_em=self.p_em,
+                            p_esm=self.p_esm,
                             solver=self.solver_rl,
                         )
                     else:
@@ -562,7 +570,11 @@ class HCPortfolio(object):
                             a_sim=self.a_sim,
                             beta=self.beta,
                             b_sim=self.b_sim,
+                            tau=self.tau,
                             kappa=self.kappa,
+                            kappa_g=self.kappa_g,
+                            p_em=self.p_em,
+                            p_esm=self.p_esm,
                             solver=self.solver_rl,
                         )
                         if rm == "MV":
@@ -586,7 +598,11 @@ class HCPortfolio(object):
                             a_sim=self.a_sim,
                             beta=self.beta,
                             b_sim=self.b_sim,
+                            tau=self.tau,
                             kappa=self.kappa,
+                            kappa_g=self.kappa_g,
+                            p_em=self.p_em,
+                            p_esm=self.p_esm,
                             solver=self.solver_rl,
                         )
                     else:
@@ -600,7 +616,11 @@ class HCPortfolio(object):
                             a_sim=self.a_sim,
                             beta=self.beta,
                             b_sim=self.b_sim,
+                            tau=self.tau,
                             kappa=self.kappa,
+                            kappa_g=self.kappa_g,
+                            p_em=self.p_em,
+                            p_esm=self.p_esm,
                             solver=self.solver_rl,
                         )
                         if rm == "MV":
@@ -673,8 +693,11 @@ class HCPortfolio(object):
                                     a_sim=self.a_sim,
                                     beta=self.beta,
                                     b_sim=self.b_sim,
+                                    tau=self.tau,
                                     kappa=self.kappa,
                                     kappa_g=self.kappa_g,
+                                    p_em=self.p_em,
+                                    p_esm=self.p_esm,
                                     solver=self.solver_rl,
                                 )
                             else:
@@ -688,8 +711,11 @@ class HCPortfolio(object):
                                     a_sim=self.a_sim,
                                     beta=self.beta,
                                     b_sim=self.b_sim,
+                                    tau=self.tau,
                                     kappa=self.kappa,
                                     kappa_g=self.kappa_g,
+                                    p_em=self.p_em,
+                                    p_esm=self.p_esm,
                                     solver=self.solver_rl,
                                 )
                                 if rm == "MV":
@@ -717,8 +743,11 @@ class HCPortfolio(object):
                                     a_sim=self.a_sim,
                                     beta=self.beta,
                                     b_sim=self.b_sim,
+                                    tau=self.tau,
                                     kappa=self.kappa,
                                     kappa_g=self.kappa_g,
+                                    p_em=self.p_em,
+                                    p_esm=self.p_esm,
                                     solver=self.solver_rl,
                                 )
                             else:
@@ -732,8 +761,11 @@ class HCPortfolio(object):
                                     a_sim=self.a_sim,
                                     beta=self.beta,
                                     b_sim=self.b_sim,
+                                    tau=self.tau,
                                     kappa=self.kappa,
                                     kappa_g=self.kappa_g,
+                                    p_em=self.p_em,
+                                    p_esm=self.p_esm,
                                     solver=self.solver_rl,
                                 )
                                 if rm == "MV":
