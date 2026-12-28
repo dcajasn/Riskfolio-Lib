@@ -1396,7 +1396,12 @@ class Portfolio(object):
 
         if w is None:
             w_ = np.array(self.benchweights, ndmin=2)
-        elif isinstance(w, (pd.Series, pd.DataFrame)):
+        elif isinstance(w, pd.Series):
+            if w.shape[0] == self.numassets:
+                w_ = np.array(w.to_frame(), ndmin=2)
+            else:
+                raise ValueError("w must have a size of shape (n_assets,1)")
+        elif isinstance(w, pd.DataFrame):
             if w.shape[0] == self.numassets and w.shape[1] == 1:
                 w_ = np.array(w, ndmin=2)
             elif w.shape[0] == 1 and w.shape[1] == self.numassets:
@@ -1713,7 +1718,12 @@ class Portfolio(object):
 
         if w is None:
             w_ = np.array(self.benchweights, ndmin=2)
-        elif isinstance(w, (pd.Series, pd.DataFrame)):
+        elif isinstance(w, pd.Series):
+            if w.shape[0] == self.numassets:
+                w_ = np.array(w.to_frame(), ndmin=2)
+            else:
+                raise ValueError("w must have a size of shape (n_assets,1)")
+        elif isinstance(w, pd.DataFrame):
             if w.shape[0] == self.numassets and w.shape[1] == 1:
                 w_ = np.array(w, ndmin=2)
             elif w.shape[0] == 1 and w.shape[1] == self.numassets:
