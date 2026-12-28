@@ -1405,8 +1405,8 @@ def entropy_pooling_views(
     P_in, Q_in = P2[:, :-1], P2[:, -1:]
 
     if P_eq.shape[1] == 0:
-        P_in = None
-        Q_in = None
+        P_eq = None
+        Q_eq = None
 
     if P_in.shape[1] == 0:
         P_in = None
