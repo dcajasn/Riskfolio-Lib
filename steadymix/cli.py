@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .analysis import analyze, freshness
+from .audit import impact, verify_market
 from .backtest import Backtest
 from .config import (
     ROOT,
@@ -60,6 +61,16 @@ def arguments(cfg):
     update.add_argument(
         "--sources", action="store_true", help="返回来源 URL 及 SHA-256"
     )
+    audit = commands.add_parser(
+        "verify-market", help="联网用腾讯行情逐日交叉核验缓存收盘价"
+    )
+    audit.add_argument("--snapshot")
+    audit.add_argument("--market-file", type=Path)
+    audit.add_argument(
+        "--impact", action="store_true", help="以有差异的收盘价重算敏感性"
+    )
+    audit.add_argument("--profile", choices=cfg.profiles, default="core")
+    audit.add_argument("--start", default="2013-01-01")
     export = commands.add_parser("market-export", help="仅导出市场快照，供可复现研究")
     export.add_argument("path", type=Path)
     export.add_argument("--snapshot")
@@ -83,6 +94,9 @@ def arguments(cfg):
     b = report("backtest", "在同一市场样本上逐日模拟，默认比较全部策略")
     b.add_argument("--profile", choices=cfg.profiles, default="core")
     b.add_argument("--strategies", nargs="+", choices=STRATEGIES, default=STRATEGIES)
+    b.add_argument(
+        "--monthly", type=float, default=0, help="从次月起月初收盘后追加人民币"
+    )
     b.add_argument("--start")
     b.add_argument("--end")
     b.add_argument("--capital", type=float, default=cfg.costs.default_capital)
@@ -187,6 +201,17 @@ def handle(args, cfg, db):
         if args.sources:
             result["sources"] = market.data["sources"]
         return result
+    if cmd == "verify-market":
+        iso_day(args.start)
+        market = (
+            Market(unpack(private_path(args.market_file).read_bytes()), cfg)
+            if args.market_file
+            else db.market(cfg, args.snapshot)
+        )
+        audit = verify_market(market, args.profile, args.start)
+        if args.impact:
+            audit["sensitivity"] = impact(market, audit)
+        return audit
     if cmd == "market-export":
         market = db.market(cfg, args.snapshot)
         data = pack(market.data)
@@ -274,6 +299,7 @@ def handle(args, cfg, db):
             start=args.start,
             end=args.end,
             capital=args.capital,
+            monthly=args.monthly,
             sweep=args.sweep,
             delay=args.delay,
             detail=args.detail,

@@ -3,6 +3,10 @@
 default = "steady"
 lookback = 252
 annual_sessions = 242
+permanent = [0.25, 0.25, 0.25, 0.25]
+erc_cash = 0.25
+erc_lower = 0.10
+erc_upper = 0.45
 steady = [0.15, 0.35, 0.15, 0.35]
 guard_budget = [0.30, 0.40, 0.30]
 guard_lower = [0.10, 0.20, 0.10]
@@ -13,6 +17,8 @@ cash_ceiling = 0.55
 macro_cash_step = 0.05
 macro_cpi_pct = 3.0
 macro_pmi = 50.0
+macro_gpr = 200
+macro_vix = 30
 macro_rate_rise_bp = 30
 
 [trading]

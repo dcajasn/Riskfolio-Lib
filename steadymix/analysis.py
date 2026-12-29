@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from datetime import date, timedelta
 
+from .book import money
 from .config import Problem, now
 from .ledger import iso_day, number, replay, settings
 from .market import Market
@@ -28,10 +29,15 @@ def quote_view(market, quotes, day, restrictions):
     info = {}
     for c, q in quotes.items():
         product = market.cfg.products[c]
+        returns = market.frames[c]["return"].loc[:day].dropna()
         info[c] = {
             "name": product.name,
             "sleeve": product.sleeve,
             "lot": product.lot,
+            "one_lot_value": money(q.close * product.lot),
+            "total_return_63d": float((1 + returns.tail(63)).prod() - 1)
+            if len(returns) >= 63
+            else None,
             **asdict(q),
             "premium_estimate": q.premium,
             "premium_limit": product.max_premium,
@@ -127,6 +133,30 @@ def analyze(
         reasons.append("先核实卖出回款和可用余额，实际成交变化后重新计算买入。")
     actual_mix = {c: v / actual["total"] for c, v in actual["etf_values"].items()}
     target_mix = cfg.by_code(profile, target["weights"])
+    risk = {
+        "target": risk_view(market, at, target_mix),
+        "actual": risk_view(market, at, actual_mix) if view.flows else None,
+    }
+    for role, stats in risk.items():
+        if not stats or "variance_share" not in stats:
+            continue
+        top = max(stats["variance_share"], key=stats["variance_share"].get)
+        share = stats["variance_share"][top]
+        if share >= 0.50:
+            subject = "模型" if role == "target" else "持仓"
+            reasons.append(f"{subject}风险集中于 {top}，估计方差贡献 {share:.1%}。")
+    missing = sorted(set(book.shares) - cfg.profiles[profile].keys())
+    if missing:
+        reasons.append(
+            "组合外持仓按同类资产计入偏差，未强制换品种。请复核久期或风格差异。"
+        )
+    environment = market.environment(at)
+    if environment["missing_or_stale"]:
+        reasons.append("部分宏观指标缺失或过期，见 macro.missing_or_stale。")
+    if name != "macro":
+        environment["used_for_weights"] = False
+    else:
+        environment["used_for_weights"] = target["macro_ready"]
     result = {
         "as_of": day,
         "ledger_through": str(cutoff),
@@ -142,11 +172,8 @@ def analyze(
         "actual": {**actual, "shares": book.shares},
         "plan": proposal,
         "trading_policy": asdict(costs),
-        "macro": market.environment(at),
-        "risk": {
-            "target": risk_view(market, at, target_mix),
-            "actual": risk_view(market, at, actual_mix) if view.flows else None,
-        },
+        "macro": environment,
+        "risk": risk,
         "performance": view.performance(market),
         "instruments": quote_view(market, quotes, day, limits_base),
         "warnings": reasons,

@@ -222,8 +222,8 @@ class Market:
         for k, limit, high, label in [
             ("pmi", rules["macro_pmi"], False, "制造业PMI低于荣枯线"),
             ("cpi_yoy", rules["macro_cpi_pct"], True, "同比通胀偏高"),
-            ("vix", 30, True, "海外波动偏高"),
-            ("gpr", 200, True, "地缘政治风险指数偏高"),
+            ("vix", rules["macro_vix"], True, "海外波动偏高"),
+            ("gpr", rules["macro_gpr"], True, "地缘政治风险指数偏高"),
         ]:
             r = indicators[k]
             if (

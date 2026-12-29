@@ -5,7 +5,11 @@ command -v uv >/dev/null || { echo '需要 uv (https://docs.astral.sh/uv/)'; exi
 if [[ ! -x .venv/bin/python ]]; then
   uv venv --python 3.12 .venv
 fi
-uv pip install --python .venv/bin/python -r requirements-steadymix.txt
+lock=()
+if .venv/bin/python -c 'import sys, platform; sys.exit(not (sys.version_info[:2] == (3, 12) and sys.platform == "linux" and platform.machine() == "x86_64"))'; then
+  lock=(-c scripts/steadymix/cloud-py312.lock)
+fi
+uv pip install --python .venv/bin/python -r requirements-steadymix.txt "${lock[@]}"
 if ! .venv/bin/python -c 'import riskfolio; assert riskfolio.__version__ == "8.0.2"' >/dev/null 2>&1; then
   # Cloud's relocatable CPython can name clang even when only GCC is installed.
   if command -v g++ >/dev/null && command -v gcc >/dev/null; then

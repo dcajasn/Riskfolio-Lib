@@ -271,6 +271,7 @@ def plan(
         "band": band,
         "drift": drift,
         "target_amounts": desired,
+        "shortfall": {s: money(desired[s] - before["amounts"][s]) for s in SLEEVES},
         "product_targets": {c: money(v) for c, v in product_goal.items()},
         "before": before,
         "orders": orders,

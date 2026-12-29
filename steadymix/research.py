@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .backtest import Backtest
 from .config import STRATEGIES, Problem
+from .diagnostics import describe, macro_regimes
 from .market import Market
 
 DEVELOPMENT_END = "2021-12-31"
@@ -79,7 +80,8 @@ def study(market: Market, *, select_only=False) -> dict:
         return results
     chosen = results["decision"]["selected"]
     names = list(dict.fromkeys(["permanent", "steady", "erc", "guard", chosen]))
-    results.update(full={}, holdout={}, sensitivity={})
+    results.update(full={}, holdout={}, sensitivity={}, diagnostics={})
+    masks = macro_regimes(market, market.calendar[market.calendar >= engine.earliest])
     for name in STRATEGIES:
         sim = engine.run(name)
         results["full"][name] = {
@@ -87,7 +89,10 @@ def study(market: Market, *, select_only=False) -> dict:
             "constraints": dict(sim.constraints),
         }
         results["holdout"][name] = sim.measures(market, start=HOLDOUT)
+        results["diagnostics"][name] = describe(sim.nav, masks)
     for label, args in [
+        ("holdout_from_cash", {"start": HOLDOUT}),
+        ("monthly_10000", {"capital": 10000, "monthly": 10000}),
         ("small_10000", {"capital": 10000}),
         ("retail_100000", {"capital": 100000}),
         ("large_1000000", {"capital": 1000000}),
@@ -95,7 +100,12 @@ def study(market: Market, *, select_only=False) -> dict:
         ("delay_3_sessions", {"delay": 3}),
         ("money_fund_proxy", {"sweep": True}),
     ]:
-        results["sensitivity"][label] = engine.compare(names, **args)
+        try:
+            results["sensitivity"][label] = engine.compare(names, **args)
+        except Problem as exc:
+            if label != "money_fund_proxy":
+                raise
+            results["sensitivity"][label] = {"skipped": str(exc)}
     for profile in ("five_year", "thirty_year", "extended"):
         if set(market.cfg.profiles[profile]) <= market.frames.keys():
             results["sensitivity"][profile] = Backtest(market, profile).compare(names)

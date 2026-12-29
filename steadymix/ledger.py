@@ -2,20 +2,17 @@
 
 from __future__ import annotations
 
-import math
 import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import date
 
-import numpy as np
 import pandas as pd
-from scipy.optimize import brentq
 
 from .book import Book, money
 from .config import STRATEGIES, Config, Problem, now
 from .market import Market
-from .metrics import summarize
+from .metrics import summarize, xirr
 from .trading import Restrictions
 
 FIELDS = {
@@ -192,27 +189,6 @@ def post(book, item, market, at):
     if kind == "deposit":
         return value
     return -value if kind == "withdraw" else 0.0
-
-
-def xirr(flows, end_day, final_value):
-    """Return no estimate for short, ambiguous or unsolved money-weighted series."""
-    if not flows or (end_day - flows[0][0]).days < 365:
-        return None
-    dates, amounts = zip(*[*flows, (end_day, -final_value)], strict=True)
-    years = np.array([(d - dates[0]).days / 365.2425 for d in dates])
-    values = np.array(amounts)
-
-    def npv(log_growth):
-        return float(values @ np.exp(-years * log_growth))
-
-    roots = []
-    grid = np.linspace(-9, 9, 361)
-    for a, b in zip(grid[:-1], grid[1:]):
-        if npv(a) == 0:
-            roots.append(a)
-        elif npv(a) * npv(b) < 0:
-            roots.append(brentq(npv, a, b))
-    return math.expm1(roots[0]) if len(roots) == 1 else None
 
 
 @dataclass

@@ -101,7 +101,7 @@ class Model:
             "signal_date": at.date().isoformat(),
         }
         if name in ("permanent", "wide", "steady"):
-            w = rules["steady"] if name == "steady" else [0.25] * 4
+            w = rules["steady"] if name == "steady" else rules["permanent"]
             return dict(out, weights=allocation(w), method="fixed")
         window = self.window(at)
         erc = name == "erc"
@@ -122,7 +122,8 @@ class Model:
             risky_order=list(SLEEVES[:-1]),
         )
         if erc:
-            w = project(raw * 0.75, 0.10, 0.45, 0.75)
+            amount = 1 - rules["erc_cash"]
+            w = project(raw * amount, rules["erc_lower"], rules["erc_upper"], amount)
         else:
             cash = rules["guard_cash"]
             lo, hi = rules["guard_lower"], rules["guard_upper"]
@@ -167,12 +168,19 @@ def risk_view(market: Market, at, fractions: dict[str, float]) -> dict:
     sample = x.to_numpy() @ w
     cov = rp.covar_matrix(x, method="ledoit").to_numpy() * cfg.model["annual_sessions"]
     risk = np.sqrt(w @ cov @ w)
+    trailing = (1 + pd.Series(sample, index=x.index)).rolling(20).apply(
+        np.prod, raw=True
+    ) - 1
     stats = {
         "from_date": x.index[0].date().isoformat(),
         "to_date": x.index[-1].date().isoformat(),
         "observations": len(x),
         "annual_vol": float(risk),
         "historical_cvar95_daily": float(rp.CVaR_Hist(sample, alpha=0.05)),
+        "worst_20_sessions": {
+            "return": float(trailing.min()),
+            "end": str(trailing.idxmin().date()),
+        },
         "constant_mix_max_drawdown": -float(rp.MDD_Rel(sample)),
         "asset_annual_vol": dict(
             zip(codes, np.sqrt(np.diag(cov)).tolist(), strict=True)

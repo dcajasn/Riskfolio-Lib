@@ -140,3 +140,49 @@ def test_nav_mark_is_never_tradable(data, cfg):
     data["funds"]["511260"]["nav"] = {}
     with pytest.raises(Problem):
         Market(data, cfg)
+
+
+def test_empty_distribution_table_recovers_only_verified_dates():
+    bars = json.dumps([BAR, {**BAR, "day": "2020-01-03"}]).encode()
+    rows = [
+        {"x": 1577894400000, "y": 4, "unitMoney": ""},
+        {"x": 1577980800000, "y": 3.90, "unitMoney": "分红：每10份派现金元"},
+    ]
+    nav = (
+        'var fS_code = "510300"; var Data_netWorthTrend = ' + json.dumps(rows)
+    ).encode()
+    reference = {
+        "dividends": {"2020-01-03": [0.1, "2020-01-10"]},
+        "splits": {},
+        "sha256": "verified",
+    }
+    empty = "<table>除息日 每10份分红 暂无分红信息 拆分折算日</table>".encode()
+    out = fund("510300", bars, nav, empty, "2020-01-03", reference)
+    assert out["verified_actions"]["dates"] == ["2020-01-03"]
+    with pytest.raises(Problem):
+        fund("510300", bars, nav, empty, "2020-01-03")
+    with pytest.raises(Problem):
+        fund(
+            "510300",
+            bars,
+            nav,
+            TABLE.replace("1.0000", "2.0000").encode(),
+            "2020-01-03",
+            reference,
+        )
+
+
+def test_audit_does_not_truncate_mismatches():
+    from steadymix.audit import compare_prices
+
+    dates = pd.bdate_range("2019-01-01", periods=40).strftime("%Y-%m-%d")
+    primary = [[d, 4, 4, 4, 4, 100] for d in dates]
+
+    def fetch(_):
+        return json.dumps(
+            {"data": {"sh510300": {"day": [[d, 4, 4.01] for d in dates]}}}
+        ).encode()
+
+    check = compare_prices("510300", primary, "2019-01-01", "2019-03-01", fetch)
+    assert not check["complete_match"]
+    assert len(check["discrepancies"]) == check["different"] == 40

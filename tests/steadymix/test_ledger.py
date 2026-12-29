@@ -3,8 +3,9 @@ from datetime import date
 import pytest
 
 from steadymix.config import Problem
-from steadymix.ledger import active_events, merge, replay, settings, xirr
+from steadymix.ledger import active_events, merge, replay, settings
 from steadymix.market import Market
+from steadymix.metrics import xirr
 
 OPEN = dict(
     id="A", kind="opening", cash=10000, shares={}, money_fund=0, date="2020-01-02"

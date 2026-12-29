@@ -9,6 +9,7 @@ import math
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Protocol
 
 import pandas as pd
@@ -144,13 +145,43 @@ def corporate_actions(html: str, start: str, cutoff: str) -> tuple[dict, dict]:
     return dividends, splits
 
 
-def fund(code: str, bars: bytes, nav: bytes, actions: bytes, cutoff: str) -> dict:
+def fund(
+    code: str,
+    bars: bytes,
+    nav: bytes,
+    actions: bytes,
+    cutoff: str,
+    reference: dict | None = None,
+) -> dict:
     rows = daily_bars(bars, cutoff)
     start = rows[0][0]
     js = nav.decode("utf-8-sig")
     if variable(js, "fS_code") != code:
         raise Problem("产品代码不匹配。")
     dividends, splits = corporate_actions(actions.decode("utf-8-sig"), start, cutoff)
+    # An intermittent empty HTML table must not erase public corporate actions.
+    # Only fill rows corroborated by NAV, never overwrite a conflicting amount.
+    restored = []
+    if reference:
+        for day, (amount, pay) in reference["dividends"].items():
+            if start <= day <= cutoff:
+                if day in dividends:
+                    live = dividends[day]
+                    if (
+                        not math.isclose(live[0], amount, abs_tol=1e-8)
+                        or live[1] != pay
+                    ):
+                        raise Problem("历史分红与已核验记录冲突，请复核。")
+                else:
+                    dividends[day] = [amount, pay]
+                    restored.append(day)
+        for day, ratio in reference["splits"].items():
+            if start < day <= cutoff:
+                if day in splits and splits[day] != ratio:
+                    raise Problem("历史拆分比例冲突。")
+                if day not in splits:
+                    splits[day] = ratio
+                    restored.append(day)
     marks, dist, split = {}, set(), set()
     for pt in variable(js, "Data_netWorthTrend"):
         day = iso(pt["x"])
@@ -169,7 +200,15 @@ def fund(code: str, bars: bytes, nav: bytes, actions: bytes, cutoff: str) -> dic
         raise Problem("拆分与净值事件不一致。")
     if set(dividends) - {r[0] for r in rows}:
         raise Problem("除息日行情缺失。")
-    return {"bars": rows, "nav": marks, "dividends": dividends, "splits": splits}
+    out = {"bars": rows, "nav": marks, "dividends": dividends, "splits": splits}
+    if restored:
+        if max(restored) > max(marks):
+            raise Problem("备用事件晚于可验证的净值日期。")
+        out["verified_actions"] = {
+            "dates": restored,
+            "source_sha256": reference["sha256"],
+        }
+    return out
 
 
 def report(name: str, fetch: Fetch, cutoff: str) -> dict:
@@ -244,6 +283,7 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
     at = clock or now()
     cutoff = (at.date() - timedelta(days=int(at.hour < 16))).isoformat()
     sources, warnings, macro, funds, status = {}, [], {}, {}, {}
+    reference = json.loads(Path(__file__).with_name("actions.json").read_bytes())
     jobs = [*cfg.etfs, *REPORTS, "money", "gpr", "vix", "usdcny", "subscription"]
 
     def task(key: str):
@@ -261,6 +301,7 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
                 get(NAV.format(key)),
                 get(ACTIONS.format(key)),
                 cutoff,
+                reference["products"].get(key),
             )
         elif key in REPORTS:
             data = report(key, get, cutoff)
@@ -295,6 +336,10 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
             sources.update(manifest)
             if key in cfg.etfs:
                 funds[key] = data
+                if data.get("verified_actions"):
+                    warnings.append(
+                        f"{key} 来源遗漏历史事件，已用公开存档补齐并与净值日期核验。"
+                    )
             elif key == "subscription":
                 status["513500"] = data
             else:

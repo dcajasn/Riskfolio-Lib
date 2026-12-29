@@ -93,3 +93,28 @@ def test_holdout_cannot_select():
     windows["steady"]["combined"]["end"] = "2024-01-03"
     with pytest.raises(Problem):
         choose(windows)
+
+
+def test_deposits_do_not_inflate_backtest_returns(market):
+    engine = Backtest(market)
+    sim = engine.run("steady", capital=10, monthly=100)
+    metrics = sim.measures(market)
+    assert metrics["orders"] == 0 and metrics["total_return"] == pytest.approx(0)
+    assert metrics["profit"] == 0 and metrics["ending_value"] == metrics["paid_in"]
+    assert metrics["contributions"] == len(sim.nav.index.to_period("M").unique()) - 1
+    assert metrics["cagr"] is None and metrics["xirr"] is None
+    with pytest.raises(Problem):
+        engine.run("steady", monthly=-1000)
+
+
+def test_regimes_lag_the_observation_by_one_session(market):
+    import pandas as pd
+
+    from steadymix.diagnostics import describe, macro_regimes
+
+    masks = macro_regimes(market, market.calendar)
+    m = masks["cpi_at_least_3pct"]
+    assert not m.loc["2020-03-20"] and m.loc["2020-03-23"]
+    result = describe(pd.Series(1.0, index=market.calendar), masks)
+    assert result["rolling"]["12m"]["minimum"] == 0
+    assert result["regimes"]["cpi_at_least_3pct"]["mean_daily_bp"] == 0

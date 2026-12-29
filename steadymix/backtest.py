@@ -11,7 +11,7 @@ import pandas as pd
 from .book import Book, money
 from .config import STRATEGIES, Costs, Problem
 from .market import Market
-from .metrics import summarize
+from .metrics import summarize, xirr
 from .strategy import Model, Strategy
 from .trading import plan, size_order
 
@@ -24,13 +24,32 @@ class Simulation:
     decisions: list[dict]
     constraints: Counter
     cash_weights: pd.Series
+    deposits: pd.Series
+
+    def units(self, series):
+        contributions = self.deposits.loc[series.index]
+        if not contributions.any():
+            return series
+        # Deposits arrive after the day's mark, before submitting orders.
+        return ((series - contributions) / series.shift(1)).fillna(1).cumprod()
 
     def measures(self, market: Market, start=None, end=None) -> dict:
         series = self.nav.loc[:end] if end else self.nav
         if start:
             i = series.index.searchsorted(pd.Timestamp(start))
             series = series.iloc[max(0, i - 1) :]
-        metrics = summarize(series, market)
+        metrics = summarize(self.units(series), market)
+        deposits = self.deposits.loc[series.index].iloc[1:]
+        if deposits.any():
+            flows = [(series.index[0].date(), float(series.iloc[0]))]
+            flows.extend((d.date(), float(v)) for d, v in deposits.items() if v)
+            total = money(sum(v for _, v in flows))
+            metrics.update(
+                paid_in=total,
+                contributions=len(flows) - 1,
+                profit=money(series.iloc[-1] - total),
+                xirr=xirr(flows, series.index[-1].date(), float(series.iloc[-1])),
+            )
         fills = [
             f for f in self.fills if metrics["start"] < f["date"] <= metrics["end"]
         ]
@@ -112,12 +131,19 @@ class Backtest:
         costs: Costs | None = None,
         delay=1,
         sweep=False,
+        monthly=0.0,
     ) -> Simulation:
         costs = costs or self.cfg.costs
         if capital is None:
             capital = costs.default_capital
         if not (np.isfinite(capital) and 0 < capital <= 1e11) or not 1 <= delay <= 10:
             raise Problem("回测本金或成交延迟不合法。")
+        if (
+            not 0 <= monthly <= 1e10
+            or round(monthly, 2) != monthly
+            or round(capital, 2) != capital
+        ):
+            raise Problem("资金须精确至分，追加金额不能为负。")
         start = max(self.earliest, pd.Timestamp(start)) if start else self.earliest
         prices = self.prices.loc[start:end]
         dates = prices.index
@@ -134,6 +160,7 @@ class Backtest:
             rates = (idx / idx.shift(1)).fillna(1).to_numpy()
         book = Book(cash=money(capital))
         values, cash_weights, fills, decisions = [], [], [], []
+        deposits = np.zeros(len(dates))
         pending, constraints = {}, Counter()
         tape = prices.to_numpy()
         for i, at in enumerate(dates):
@@ -155,6 +182,9 @@ class Backtest:
                         constraints,
                     )
                 )
+            if i and monthly and at.month != dates[i - 1].month:
+                deposits[i] = monthly
+                book.cash = money(book.cash + monthly)
             value = money(
                 book.liquid_sleeve
                 + sum(
@@ -179,6 +209,23 @@ class Backtest:
                 costs=costs,
                 historical=True,
             )
+            # At the monthly review use accumulated CNY if outside the band.
+            # Inside the band, use only this month's deposit, with no sales.
+            if (
+                deposits[i]
+                and max(map(abs, proposal["drift"].values())) < proposal["band"]
+            ):
+                before = replace(book, cash=money(book.cash - monthly))
+                proposal = plan(
+                    before,
+                    self._quotes(at),
+                    self.cfg,
+                    target,
+                    day,
+                    costs=costs,
+                    contribution=monthly,
+                    historical=True,
+                )
             for reasons in proposal["blocked"].values():
                 constraints.update(reasons)
             decision = {
@@ -199,6 +246,7 @@ class Backtest:
             decisions,
             constraints,
             pd.Series(cash_weights, index=dates),
+            pd.Series(deposits, index=dates),
         )
 
     def compare(self, names=STRATEGIES, *, detail=False, cost_multiplier=1, **kwargs):
@@ -223,6 +271,17 @@ class Backtest:
                     fills=sim.fills,
                     decisions=sim.decisions,
                     nav={str(k.date()): float(v) for k, v in sim.nav.items()},
+                    monthly_inflows={
+                        str(d.date()): float(v) for d, v in sim.deposits.items() if v
+                    },
+                    unit_nav={
+                        str(d.date()): float(v)
+                        for d, v in (
+                            sim.units(sim.nav) / sim.nav.iloc[0]
+                            if not sim.deposits.any()
+                            else sim.units(sim.nav)
+                        ).items()
+                    },
                 )
         return {
             "profile": self.profile,
