@@ -1,3 +1,29 @@
+# SteadyMix
+
+面向个人的人民币资产配置、持仓对账和长期复利研究工具。批处理 CLI 读取真实行情与私人流水，按规则提出待人工复核的方案。不会下单。下方保留 Riskfolio-Lib 的上游说明。
+
+| 从这里开始 | 内容 |
+|---|---|
+| [使用手册](docs/steadymix/guide.md) | 安装、共享数据库、记账、对账、调仓、备份及故障处理 |
+| [研究报告](docs/steadymix/research.md) | 六种策略、选型依据、保留检验期、成本和局限 |
+| [研究协议](docs/steadymix/protocol.md) · [选型记录](docs/steadymix/selection.json) | 2024 年以前的选型规则与输出 |
+| [Dot / Codex Skill](.agents/skills/steadymix/SKILL.md) | 机器调用流程、解释规则与隐私边界 |
+
+```bash
+./scripts/setup-steadymix
+./sm doctor
+./sm update
+./sm analyze --offline --compare --text
+./sm analyze --offline --contribution 10000 --text
+./sm backtest --offline --text
+```
+
+默认输出 JSON，`--text` 给出中文摘要。空账本只能做模型与空仓情景分析。**个人数据请保存在仓库外。** 默认 SQLite 限本机使用，Dot 等独立任务需配置私有 PostgreSQL 并启用 `STEADYMIX_REQUIRE_SHARED=1`。请在录入真实流水前阅读[隐私与持久化说明](docs/steadymix/guide.md#storage)。
+
+默认模型按预先规定的比较规则选取。历史收益与回撤均来自模拟，无法保证本金安全或未来收益。
+
+---
+
 # Riskfolio-Lib
 
 **Portfolio Optimization in Python, Easy for Everyone.**
