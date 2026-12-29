@@ -1,0 +1,738 @@
+{
+  "decision": {
+    "audit": {
+      "erc": {
+        "criteria": {
+          "beat_cpi": true,
+          "development_drawdown": true,
+          "positive_selection_return": true,
+          "selection_drawdown": true
+        },
+        "eligible": true,
+        "turnover": 0.1777842465053847,
+        "worst_drawdown": -0.03948059421447592
+      },
+      "guard": {
+        "criteria": {
+          "beat_cpi": true,
+          "development_drawdown": true,
+          "positive_selection_return": true,
+          "selection_drawdown": true
+        },
+        "eligible": true,
+        "turnover": 0.1505953042411458,
+        "worst_drawdown": -0.032787175423016034
+      },
+      "steady": {
+        "criteria": {
+          "beat_cpi": true,
+          "development_drawdown": true,
+          "positive_selection_return": true,
+          "selection_drawdown": true
+        },
+        "eligible": true,
+        "turnover": 0.15166384067848757,
+        "worst_drawdown": -0.04228207596665415
+      },
+      "wide": {
+        "criteria": {
+          "beat_cpi": true,
+          "development_drawdown": true,
+          "positive_selection_return": true,
+          "selection_drawdown": false
+        },
+        "eligible": false,
+        "turnover": 0.11911988864712737,
+        "worst_drawdown": -0.06631708631345755
+      }
+    },
+    "excluded": [
+      "macro"
+    ],
+    "holdout_start": "2024-01-01",
+    "selected": "steady",
+    "selection_end": "2023-12-31"
+  },
+  "fetched_at": "2026-12-29T12:25:51+08:00",
+  "source_snapshot": "9c91ef4f62d4c4ed5e81c663bcc444e90aa3716afd8014d9afcc470589ea24e5",
+  "windows": {
+    "erc": {
+      "combined": {
+        "annual_vol": 0.03492787655497652,
+        "by_year": {
+          "2018": 0.019529166666666153,
+          "2019": 0.08800869682492474,
+          "2020": 0.07920037016983583,
+          "2021": 0.011095331134110431,
+          "2022": -0.0023526804281148728,
+          "2023": 0.035104563684372536
+        },
+        "cagr": 0.04285074168215109,
+        "cost": 310.36,
+        "current_drawdown": -0.0009226624986372611,
+        "cvar95_daily": 0.0051930825724953835,
+        "end": "2023-12-29",
+        "ending_value": 374980.54,
+        "gross_turnover_annual": 0.1777842465053847,
+        "inflation": {
+          "cumulative_cpi": 0.07485352457806127,
+          "last_month": "2023-11",
+          "months": 62,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.028271594595553274,
+          "real_total_return": 0.1572207482766328
+        },
+        "max_drawdown": -0.03948059421447592,
+        "mean_cash_weight": 0.27748747389034695,
+        "min_cash_weight": 0.24320893357201762,
+        "observations": 1291,
+        "orders": 14,
+        "peak": "2020-03-06",
+        "recovery": "2020-04-29",
+        "start": "2018-09-04",
+        "total_return": 0.24993513333333328,
+        "trading_days": 6,
+        "trough": "2020-03-19",
+        "worst_day": -0.013636983271525738,
+        "worst_year_including_partial": -0.0023526804281148728
+      },
+      "development": {
+        "annual_vol": 0.03974812881518978,
+        "by_year": {
+          "2018": 0.019529166666666153,
+          "2019": 0.08800869682492474,
+          "2020": 0.07920037016983583,
+          "2021": 0.011095331134110431
+        },
+        "cagr": 0.05912952516516482,
+        "cost": 310.36,
+        "current_drawdown": -0.004487674234932348,
+        "cvar95_daily": 0.005779100856232348,
+        "end": "2021-12-31",
+        "ending_value": 363117.74,
+        "gross_turnover_annual": 0.29273405937624547,
+        "inflation": {
+          "cumulative_cpi": 0.06323873525990042,
+          "last_month": "2021-11",
+          "months": 38,
+          "portfolio_through": "2021-11-30",
+          "real_cagr_approx": 0.038526179568008474,
+          "real_total_return": 0.13025177395640464
+        },
+        "max_drawdown": -0.03948059421447592,
+        "mean_cash_weight": 0.28003980656770167,
+        "min_cash_weight": 0.24320893357201762,
+        "observations": 807,
+        "orders": 14,
+        "peak": "2020-03-06",
+        "recovery": "2020-04-29",
+        "start": "2018-09-04",
+        "total_return": 0.21039246666666656,
+        "trading_days": 6,
+        "trough": "2020-03-19",
+        "worst_day": -0.013636983271525738,
+        "worst_year_including_partial": 0.011095331134110431
+      },
+      "selection": {
+        "annual_vol": 0.02484578965425963,
+        "by_year": {
+          "2022": -0.0023526804281148728,
+          "2023": 0.035104563684372536
+        },
+        "cagr": 0.016259128901769282,
+        "cost": 0.0,
+        "current_drawdown": -0.0009226624986372611,
+        "cvar95_daily": 0.003679042973131188,
+        "end": "2023-12-29",
+        "ending_value": 374980.54,
+        "gross_turnover_annual": 0.0,
+        "inflation": {
+          "cumulative_cpi": 0.013965868802133574,
+          "last_month": "2023-11",
+          "months": 23,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.007021998140096519,
+          "real_total_return": 0.01348178613337958
+        },
+        "max_drawdown": -0.02024855033010075,
+        "mean_cash_weight": 0.2732245591628319,
+        "min_cash_weight": 0.2671427388459615,
+        "observations": 484,
+        "orders": 0,
+        "peak": "2022-01-24",
+        "recovery": "2023-01-09",
+        "start": "2021-12-31",
+        "total_return": 0.032669293436338176,
+        "trading_days": 0,
+        "trough": "2022-04-26",
+        "worst_day": -0.0101883269749522,
+        "worst_year_including_partial": -0.0023526804281148728
+      }
+    },
+    "guard": {
+      "combined": {
+        "annual_vol": 0.02919054953676098,
+        "by_year": {
+          "2018": 0.01416489999999948,
+          "2019": 0.0754745768332803,
+          "2020": 0.0655932930693961,
+          "2021": 0.009442016462754221,
+          "2022": -0.004989093886224816,
+          "2023": 0.02743740272313211
+        },
+        "cagr": 0.03478789094318946,
+        "cost": 260.18,
+        "current_drawdown": -0.0020136092247932114,
+        "cvar95_daily": 0.0043036615233222955,
+        "end": "2023-12-29",
+        "ending_value": 359820.62,
+        "gross_turnover_annual": 0.1505953042411458,
+        "inflation": {
+          "cumulative_cpi": 0.07485352457806127,
+          "last_month": "2023-11",
+          "months": 62,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.02037293491426879,
+          "real_total_return": 0.11141413474821937
+        },
+        "max_drawdown": -0.032787175423016034,
+        "mean_cash_weight": 0.378376474887064,
+        "min_cash_weight": 0.3499963047732774,
+        "observations": 1291,
+        "orders": 13,
+        "peak": "2020-03-09",
+        "recovery": "2020-04-23",
+        "start": "2018-09-04",
+        "total_return": 0.1994020666666667,
+        "trading_days": 6,
+        "trough": "2020-03-19",
+        "worst_day": -0.009779826411500214,
+        "worst_year_including_partial": -0.004989093886224816
+      },
+      "development": {
+        "annual_vol": 0.03299057671298972,
+        "by_year": {
+          "2018": 0.01416489999999948,
+          "2019": 0.0754745768332803,
+          "2020": 0.0655932930693961,
+          "2021": 0.009442016462754221
+        },
+        "cagr": 0.04923810449142158,
+        "cost": 260.18,
+        "current_drawdown": -0.004426184046661508,
+        "cvar95_daily": 0.004734873010604927,
+        "end": "2021-12-31",
+        "ending_value": 351967.72,
+        "gross_turnover_annual": 0.24655671122213135,
+        "inflation": {
+          "cumulative_cpi": 0.06323873525990042,
+          "last_month": "2021-11",
+          "months": 38,
+          "portfolio_through": "2021-11-30",
+          "real_cagr_approx": 0.028858757679071433,
+          "real_total_return": 0.09652770790780596
+        },
+        "max_drawdown": -0.032787175423016034,
+        "mean_cash_weight": 0.38379566518647795,
+        "min_cash_weight": 0.3499963047732774,
+        "observations": 807,
+        "orders": 13,
+        "peak": "2020-03-09",
+        "recovery": "2020-04-23",
+        "start": "2018-09-04",
+        "total_return": 0.17322573333333313,
+        "trading_days": 6,
+        "trough": "2020-03-19",
+        "worst_day": -0.009779826411500214,
+        "worst_year_including_partial": 0.009442016462754221
+      },
+      "selection": {
+        "annual_vol": 0.021353351664461954,
+        "by_year": {
+          "2022": -0.004989093886224816,
+          "2023": 0.02743740272313211
+        },
+        "cagr": 0.01113224975622106,
+        "cost": 0.0,
+        "current_drawdown": -0.0020136092247932114,
+        "cvar95_daily": 0.0031849681494770955,
+        "end": "2023-12-29",
+        "ending_value": 359820.62,
+        "gross_turnover_annual": 0.0,
+        "inflation": {
+          "cumulative_cpi": 0.013965868802133574,
+          "last_month": "2023-11",
+          "months": 23,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.0021924749887419197,
+          "real_total_return": 0.0042001550335935
+        },
+        "max_drawdown": -0.020274526040794136,
+        "mean_cash_weight": 0.3693263164040804,
+        "min_cash_weight": 0.36251323060524043,
+        "observations": 484,
+        "orders": 0,
+        "peak": "2022-01-24",
+        "recovery": "2023-01-16",
+        "start": "2021-12-31",
+        "total_return": 0.022311421058726744,
+        "trading_days": 0,
+        "trough": "2022-04-26",
+        "worst_day": -0.00886160466551511,
+        "worst_year_including_partial": -0.004989093886224816
+      }
+    },
+    "macro": {
+      "combined": {
+        "annual_vol": 0.0283960924735969,
+        "by_year": {
+          "2018": 0.01416489999999948,
+          "2019": 0.07320614231472722,
+          "2020": 0.06133392379818181,
+          "2021": 0.009619410571596987,
+          "2022": -0.004832473950570071,
+          "2023": 0.027514122233101235
+        },
+        "cagr": 0.033677435532402676,
+        "cost": 263.1,
+        "current_drawdown": -0.0019282297918756797,
+        "cvar95_daily": 0.00419310272119143,
+        "end": "2023-12-29",
+        "ending_value": 357772.3,
+        "gross_turnover_annual": 0.15285526629520088,
+        "inflation": {
+          "cumulative_cpi": 0.07485352457806127,
+          "last_month": "2023-11",
+          "months": 62,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.019256667975298767,
+          "real_total_return": 0.10506064889130018
+        },
+        "max_drawdown": -0.030706545421118125,
+        "mean_cash_weight": 0.3868697646159047,
+        "min_cash_weight": 0.3499963047732774,
+        "observations": 1291,
+        "orders": 13,
+        "peak": "2020-03-06",
+        "recovery": "2020-04-23",
+        "start": "2018-09-04",
+        "total_return": 0.1925743333333334,
+        "trading_days": 6,
+        "trough": "2020-03-19",
+        "worst_day": -0.008910828887932043,
+        "worst_year_including_partial": -0.004832473950570071
+      },
+      "development": {
+        "annual_vol": 0.03189822605662912,
+        "by_year": {
+          "2018": 0.01416489999999948,
+          "2019": 0.07320614231472722,
+          "2020": 0.06133392379818181,
+          "2021": 0.009619410571596987
+        },
+        "cagr": 0.047364388530017995,
+        "cost": 263.1,
+        "current_drawdown": -0.004194030849009378,
+        "cvar95_daily": 0.004583952423502518,
+        "end": "2021-12-31",
+        "ending_value": 349882.9,
+        "gross_turnover_annual": 0.250050932940631,
+        "inflation": {
+          "cumulative_cpi": 0.06323873525990042,
+          "last_month": "2021-11",
+          "months": 38,
+          "portfolio_through": "2021-11-30",
+          "real_cagr_approx": 0.026973725086701875,
+          "real_total_return": 0.09003396405609032
+        },
+        "max_drawdown": -0.030706545421118125,
+        "mean_cash_weight": 0.3981891025828207,
+        "min_cash_weight": 0.3499963047732774,
+        "observations": 807,
+        "orders": 13,
+        "peak": "2020-03-06",
+        "recovery": "2020-04-23",
+        "start": "2018-09-04",
+        "total_return": 0.16627633333333347,
+        "trading_days": 6,
+        "trough": "2020-03-19",
+        "worst_day": -0.008910828887932043,
+        "worst_year_including_partial": 0.009619410571596987
+      },
+      "selection": {
+        "annual_vol": 0.021270177179864604,
+        "by_year": {
+          "2022": -0.004832473950570071,
+          "2023": 0.027514122233101235
+        },
+        "cagr": 0.011249979168069591,
+        "cost": 0.0,
+        "current_drawdown": -0.0019282297918756797,
+        "cvar95_daily": 0.0031735579228342058,
+        "end": "2023-12-29",
+        "ending_value": 357772.3,
+        "gross_turnover_annual": 0.0,
+        "inflation": {
+          "cumulative_cpi": 0.013965868802133574,
+          "last_month": "2023-11",
+          "months": 23,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.0023013823767819904,
+          "real_total_return": 0.004409009573659972
+        },
+        "max_drawdown": -0.020173255213735166,
+        "mean_cash_weight": 0.367969900214595,
+        "min_cash_weight": 0.36117847423796284,
+        "observations": 484,
+        "orders": 0,
+        "peak": "2022-01-24",
+        "recovery": "2023-01-16",
+        "start": "2021-12-31",
+        "total_return": 0.022548687003566048,
+        "trading_days": 0,
+        "trough": "2022-04-26",
+        "worst_day": -0.00883175998637542,
+        "worst_year_including_partial": -0.004832473950570071
+      }
+    },
+    "permanent": {
+      "combined": {
+        "annual_vol": 0.059394997149976925,
+        "by_year": {
+          "2018": 0.0025336000000000247,
+          "2019": 0.14616833457418776,
+          "2020": 0.12033763005564313,
+          "2021": -0.01037869376359457,
+          "2022": -0.021671582071803308,
+          "2023": 0.028064239551403913
+        },
+        "cagr": 0.04773179797937202,
+        "cost": 282.03,
+        "current_drawdown": -0.029221552990774002,
+        "cvar95_daily": 0.008821207007940453,
+        "end": "2023-12-29",
+        "ending_value": 384407.17,
+        "gross_turnover_annual": 0.15092029555182782,
+        "inflation": {
+          "cumulative_cpi": 0.07485352457806127,
+          "last_month": "2023-11",
+          "months": 62,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.033714259236858855,
+          "real_total_return": 0.18966402158715723
+        },
+        "max_drawdown": -0.08504582839861516,
+        "mean_cash_weight": 0.26242716169306013,
+        "min_cash_weight": 0.2060990587026931,
+        "observations": 1291,
+        "orders": 11,
+        "peak": "2021-02-10",
+        "recovery": null,
+        "start": "2018-09-04",
+        "total_return": 0.2813572333333332,
+        "trading_days": 5,
+        "trough": "2022-10-31",
+        "worst_day": -0.021115769151647146,
+        "worst_year_including_partial": -0.021671582071803308
+      },
+      "development": {
+        "annual_vol": 0.06656008414217895,
+        "by_year": {
+          "2018": 0.0025336000000000247,
+          "2019": 0.14616833457418776,
+          "2020": 0.12033763005564313,
+          "2021": -0.01037869376359457
+        },
+        "cagr": 0.0755730200077691,
+        "cost": 268.43,
+        "current_drawdown": -0.03480468764106681,
+        "cvar95_daily": 0.009703333112852316,
+        "end": "2021-12-31",
+        "ending_value": 382196.37,
+        "gross_turnover_annual": 0.23436163660101017,
+        "inflation": {
+          "cumulative_cpi": 0.06323873525990042,
+          "last_month": "2021-11",
+          "months": 38,
+          "portfolio_through": "2021-11-30",
+          "real_cagr_approx": 0.05449325507170881,
+          "real_total_return": 0.18751088047787512
+        },
+        "max_drawdown": -0.06631708631345755,
+        "mean_cash_weight": 0.26321132501121974,
+        "min_cash_weight": 0.2060990587026931,
+        "observations": 807,
+        "orders": 10,
+        "peak": "2020-03-06",
+        "recovery": "2020-05-18",
+        "start": "2018-09-04",
+        "total_return": 0.27398790000000006,
+        "trading_days": 4,
+        "trough": "2020-03-23",
+        "worst_day": -0.021115769151647146,
+        "worst_year_including_partial": -0.01037869376359457
+      },
+      "selection": {
+        "annual_vol": 0.04490033295270916,
+        "by_year": {
+          "2022": -0.021671582071803308,
+          "2023": 0.028064239551403913
+        },
+        "cagr": 0.0028979326114826963,
+        "cost": 13.6,
+        "current_drawdown": -0.018185200276139235,
+        "cvar95_daily": 0.00634681226658805,
+        "end": "2023-12-29",
+        "ending_value": 384407.17,
+        "gross_turnover_annual": 0.02129778088921967,
+        "inflation": {
+          "cumulative_cpi": 0.013965868802133574,
+          "last_month": "2023-11",
+          "months": 23,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": -0.005297856974187332,
+          "real_total_return": -0.010114476685809337
+        },
+        "max_drawdown": -0.052052823003002735,
+        "mean_cash_weight": 0.2611518704182257,
+        "min_cash_weight": 0.23752111507357204,
+        "observations": 484,
+        "orders": 1,
+        "peak": "2021-12-31",
+        "recovery": "2023-01-19",
+        "start": "2021-12-31",
+        "total_return": 0.0057844610088786386,
+        "trading_days": 1,
+        "trough": "2022-10-31",
+        "worst_day": -0.016464280365097506,
+        "worst_year_including_partial": -0.021671582071803308
+      }
+    },
+    "steady": {
+      "combined": {
+        "annual_vol": 0.036698418942243516,
+        "by_year": {
+          "2018": 0.006901933333333776,
+          "2019": 0.09188249977869312,
+          "2020": 0.07617162380188902,
+          "2021": 0.0045268484116864904,
+          "2022": -0.004930505534155416,
+          "2023": 0.03128233092134036
+        },
+        "cagr": 0.03805195484377133,
+        "cost": 264.57,
+        "current_drawdown": -0.0029079168123781196,
+        "cvar95_daily": 0.005502872648870297,
+        "end": "2023-12-29",
+        "ending_value": 365896.63,
+        "gross_turnover_annual": 0.15166384067848757,
+        "inflation": {
+          "cumulative_cpi": 0.07485352457806127,
+          "last_month": "2023-11",
+          "months": 62,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.02378166310833699,
+          "real_total_return": 0.1309988497988246
+        },
+        "max_drawdown": -0.04228207596665415,
+        "mean_cash_weight": 0.3525625469273203,
+        "min_cash_weight": 0.3021427257884354,
+        "observations": 1291,
+        "orders": 13,
+        "peak": "2020-03-06",
+        "recovery": "2020-05-18",
+        "start": "2018-09-04",
+        "total_return": 0.21965543333333337,
+        "trading_days": 5,
+        "trough": "2020-03-23",
+        "worst_day": -0.0140180304875549,
+        "worst_year_including_partial": -0.004930505534155416
+      },
+      "development": {
+        "annual_vol": 0.04196779444032066,
+        "by_year": {
+          "2018": 0.006901933333333776,
+          "2019": 0.09188249977869312,
+          "2020": 0.07617162380188902,
+          "2021": 0.0045268484116864904
+        },
+        "cagr": 0.05333438081122815,
+        "cost": 224.97,
+        "current_drawdown": -0.009664332015508648,
+        "cvar95_daily": 0.006138879387264655,
+        "end": "2021-12-31",
+        "ending_value": 356555.73,
+        "gross_turnover_annual": 0.210901695732245,
+        "inflation": {
+          "cumulative_cpi": 0.06323873525990042,
+          "last_month": "2021-11",
+          "months": 38,
+          "portfolio_through": "2021-11-30",
+          "real_cagr_approx": 0.032840467463180686,
+          "real_total_return": 0.1103321021420689
+        },
+        "max_drawdown": -0.04228207596665415,
+        "mean_cash_weight": 0.3521508716208689,
+        "min_cash_weight": 0.3021427257884354,
+        "observations": 807,
+        "orders": 10,
+        "peak": "2020-03-06",
+        "recovery": "2020-05-18",
+        "start": "2018-09-04",
+        "total_return": 0.18851909999999994,
+        "trading_days": 4,
+        "trough": "2020-03-23",
+        "worst_day": -0.0140180304875549,
+        "worst_year_including_partial": 0.0045268484116864904
+      },
+      "selection": {
+        "annual_vol": 0.025569753832428314,
+        "by_year": {
+          "2022": -0.004930505534155416,
+          "2023": 0.03128233092134036
+        },
+        "cagr": 0.013058822276994854,
+        "cost": 39.6,
+        "current_drawdown": -0.0029079168123781196,
+        "cvar95_daily": 0.0037662029584265913,
+        "end": "2023-12-29",
+        "ending_value": 365896.63,
+        "gross_turnover_annual": 0.059210830187734,
+        "inflation": {
+          "cumulative_cpi": 0.013965868802133574,
+          "last_month": "2023-11",
+          "months": 23,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.004560617291579842,
+          "real_total_return": 0.008746280375791393
+        },
+        "max_drawdown": -0.02089055064600918,
+        "mean_cash_weight": 0.35324545323837975,
+        "min_cash_weight": 0.34504290110633007,
+        "observations": 484,
+        "orders": 3,
+        "peak": "2022-01-24",
+        "recovery": "2023-01-13",
+        "start": "2021-12-31",
+        "total_return": 0.026197587681454415,
+        "trading_days": 1,
+        "trough": "2022-10-31",
+        "worst_day": -0.01024979606814469,
+        "worst_year_including_partial": -0.004930505534155416
+      }
+    },
+    "wide": {
+      "combined": {
+        "annual_vol": 0.06398357254198228,
+        "by_year": {
+          "2018": 0.0025336000000000247,
+          "2019": 0.14616833457418776,
+          "2020": 0.12099558113084141,
+          "2021": -0.01618035880513702,
+          "2022": -0.03039200915106044,
+          "2023": 0.035498998872782295
+        },
+        "cagr": 0.04634537938724371,
+        "cost": 223.62,
+        "current_drawdown": -0.04067725507280073,
+        "cvar95_daily": 0.009608228359148173,
+        "end": "2023-12-29",
+        "ending_value": 381710.28,
+        "gross_turnover_annual": 0.11911988864712737,
+        "inflation": {
+          "cumulative_cpi": 0.07485352457806127,
+          "last_month": "2023-11",
+          "months": 62,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": 0.03222922012885243,
+          "real_total_return": 0.18073973583039282
+        },
+        "max_drawdown": -0.1061509655372398,
+        "mean_cash_weight": 0.23331651754918953,
+        "min_cash_weight": 0.20308365088174696,
+        "observations": 1291,
+        "orders": 7,
+        "peak": "2021-02-10",
+        "recovery": null,
+        "start": "2018-09-04",
+        "total_return": 0.27236760000000015,
+        "trading_days": 3,
+        "trough": "2022-10-31",
+        "worst_day": -0.021115769151647146,
+        "worst_year_including_partial": -0.03039200915106044
+      },
+      "development": {
+        "annual_vol": 0.07055476050942752,
+        "by_year": {
+          "2018": 0.0025336000000000247,
+          "2019": 0.14616833457418776,
+          "2020": 0.12099558113084141,
+          "2021": -0.01618035880513702
+        },
+        "cagr": 0.07386170324467432,
+        "cost": 223.62,
+        "current_drawdown": -0.0445260035308761,
+        "cvar95_daily": 0.010454409821969815,
+        "end": "2021-12-31",
+        "ending_value": 380178.88,
+        "gross_turnover_annual": 0.19506528413702104,
+        "inflation": {
+          "cumulative_cpi": 0.06323873525990042,
+          "last_month": "2021-11",
+          "months": 38,
+          "portfolio_through": "2021-11-30",
+          "real_cagr_approx": 0.05238066823346481,
+          "real_total_return": 0.1798224535402173
+        },
+        "max_drawdown": -0.06631708631345755,
+        "mean_cash_weight": 0.23808806519413622,
+        "min_cash_weight": 0.20308365088174696,
+        "observations": 807,
+        "orders": 7,
+        "peak": "2020-03-06",
+        "recovery": "2020-05-18",
+        "start": "2018-09-04",
+        "total_return": 0.2672629333333334,
+        "trading_days": 3,
+        "trough": "2020-03-23",
+        "worst_day": -0.021115769151647146,
+        "worst_year_including_partial": -0.01618035880513702
+      },
+      "selection": {
+        "annual_vol": 0.05113044805735068,
+        "by_year": {
+          "2022": -0.03039200915106044,
+          "2023": 0.035498998872782295
+        },
+        "cagr": 0.002018902691354197,
+        "cost": 0.0,
+        "current_drawdown": -0.015018435457885837,
+        "cvar95_daily": 0.007381627393970259,
+        "end": "2023-12-29",
+        "ending_value": 381710.28,
+        "gross_turnover_annual": 0.0,
+        "inflation": {
+          "cumulative_cpi": 0.013965868802133574,
+          "last_month": "2023-11",
+          "months": 23,
+          "portfolio_through": "2023-11-30",
+          "real_cagr_approx": -0.006459938501670948,
+          "real_total_return": -0.012326514251478238
+        },
+        "max_drawdown": -0.06449674426943397,
+        "mean_cash_weight": 0.22533072614737723,
+        "min_cash_weight": 0.21561818478711914,
+        "observations": 484,
+        "orders": 0,
+        "peak": "2021-12-31",
+        "recovery": "2023-03-24",
+        "start": "2021-12-31",
+        "total_return": 0.004028103823126683,
+        "trading_days": 0,
+        "trough": "2022-10-31",
+        "worst_day": -0.019454907562818424,
+        "worst_year_including_partial": -0.03039200915106044
+      }
+    }
+  }
+}

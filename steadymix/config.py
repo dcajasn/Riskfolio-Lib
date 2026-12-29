@@ -1,0 +1,143 @@
+"""Small, versioned investment policy and shared domain definitions."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+from dataclasses import dataclass, replace
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import tomllib
+
+CN = ZoneInfo("Asia/Shanghai")
+SLEEVES = ("equity", "bond", "gold", "cash")
+STRATEGIES = ("permanent", "wide", "steady", "erc", "guard", "macro")
+MONEY = "000198"
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = Path(__file__).with_name("policy.toml")
+
+
+class Problem(Exception):
+    """A safe, actionable error. Never include the DSN, payload or secrets."""
+
+
+def now() -> datetime:
+    return datetime.now(CN)
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def encode(data) -> bytes:
+    return json.dumps(
+        data, ensure_ascii=False, allow_nan=False, separators=(",", ":"), sort_keys=True
+    ).encode()
+
+
+def private_path(path: Path) -> Path:
+    target = path.expanduser().resolve()
+    if target.is_relative_to(ROOT):
+        raise Problem("拒绝在源代码仓库内读写私人文件。请使用仓库外的私有目录。")
+    return target
+
+
+def home() -> Path:
+    raw = os.environ.get("STEADYMIX_HOME", "~/.local/share/steadymix")
+    if not Path(raw).expanduser().is_absolute():
+        raise Problem("STEADYMIX_HOME 必须是仓库外绝对路径。")
+    path = private_path(Path(raw))
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if path.stat().st_mode & 0o077 or path.stat().st_uid != os.getuid():
+        raise Problem("需要当前用户独占的 SteadyMix 数据目录（权限 0700）。")
+    return path
+
+
+@dataclass(frozen=True)
+class Product:
+    name: str
+    sleeve: str
+    max_premium: float
+    lot: int = 100
+    cross_border: bool = False
+
+
+@dataclass(frozen=True)
+class Costs:
+    band: float
+    wide_band: float
+    commission_bp: float
+    min_commission: float
+    slippage_bp: float
+    min_order: float
+    max_cost_bp: float
+    participation: float
+    liquidity_days: int
+    max_quote_age_days: int
+    default_capital: int
+    cash_floor: float
+
+    def personalized(self, changes: dict) -> Costs:
+        fields = {
+            "commission_bp",
+            "min_commission",
+            "slippage_bp",
+            "cash_floor",
+            "min_order",
+            "max_cost_bp",
+        }
+        if not changes.keys() <= fields or any(
+            type(v) not in (float, int) or not math.isfinite(v) or v < 0
+            for v in changes.values()
+        ):
+            raise Problem("私人交易设置无效，请检查字段和数值。")
+        result = replace(self, **changes)
+        if max(result.commission_bp, result.slippage_bp, result.max_cost_bp) > 500:
+            raise Problem("费率过高，请检查基点单位。")
+        return result
+
+
+@dataclass(frozen=True)
+class Config:
+    model: dict
+    costs: Costs
+    profiles: dict[str, dict[str, float]]
+    products: dict[str, Product]
+    fingerprint: str
+
+    @property
+    def etfs(self):
+        return [c for c, p in self.products.items() if p.lot]
+
+    def by_code(self, profile: str, target: dict[str, float]) -> dict[str, float]:
+        return {
+            c: target[self.products[c].sleeve] * w
+            for c, w in self.profiles[profile].items()
+        }
+
+
+def configure() -> Config:
+    data = POLICY.read_bytes()
+    raw = tomllib.loads(data.decode())
+    cfg = Config(
+        raw["allocation"],
+        Costs(**raw["trading"]),
+        raw["profiles"],
+        {c: Product(**p) for c, p in raw["products"].items()},
+        digest(data),
+    )
+    for profile in cfg.profiles.values():
+        if any(c not in cfg.etfs or not 0 < f <= 1 for c, f in profile.items()):
+            raise Problem("产品配置不正确。")
+        for s in SLEEVES[:-1]:
+            if not math.isclose(
+                sum(w for c, w in profile.items() if cfg.products[c].sleeve == s), 1
+            ):
+                raise Problem("每个风险资产类别内的产品权重和必须为 1。")
+    if cfg.model["default"] not in STRATEGIES:
+        raise Problem("默认策略无效。")
+    return cfg

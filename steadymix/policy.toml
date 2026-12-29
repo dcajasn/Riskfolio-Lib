@@ -1,0 +1,100 @@
+# 所有权重为小数，成本用基点，金额单位为人民币元。资产顺序为股票、国债、黄金、现金。
+[allocation]
+default = "steady"
+lookback = 252
+annual_sessions = 242
+steady = [0.15, 0.35, 0.15, 0.35]
+guard_budget = [0.30, 0.40, 0.30]
+guard_lower = [0.10, 0.20, 0.10]
+guard_upper = [0.30, 0.40, 0.30]
+guard_cash = 0.35
+vol_target = 0.06
+cash_ceiling = 0.55
+macro_cash_step = 0.05
+macro_cpi_pct = 3.0
+macro_pmi = 50.0
+macro_rate_rise_bp = 30
+
+[trading]
+band = 0.05
+wide_band = 0.10
+commission_bp = 3.0
+min_commission = 5.0
+slippage_bp = 5.0
+min_order = 1000.0
+max_cost_bp = 60.0
+participation = 0.01
+liquidity_days = 20
+max_quote_age_days = 4
+default_capital = 300000
+cash_floor = 0
+
+# 同一类资产可配置多个标的。跨境产品报价自带汇率，不再乘以美元汇率。
+[profiles.core]
+"510300" = 1.0
+"511260" = 1.0
+"518880" = 1.0
+
+[profiles.extended]
+"510300" = 0.60
+"510880" = 0.20
+"513500" = 0.20
+"511260" = 1.0
+"518880" = 1.0
+
+[profiles.five_year]
+"510300" = 1.0
+"511010" = 1.0
+"518880" = 1.0
+
+[profiles.thirty_year]
+"510300" = 1.0
+"511090" = 1.0
+"518880" = 1.0
+
+[products."510300"]
+name = "华泰柏瑞沪深300ETF"
+sleeve = "equity"
+max_premium = 0.01
+
+[products."510880"]
+name = "华泰柏瑞上证红利ETF"
+sleeve = "equity"
+max_premium = 0.01
+
+[products."513500"]
+name = "博时标普500ETF（QDII）"
+sleeve = "equity"
+max_premium = 0.02
+cross_border = true
+
+[products."511260"]
+name = "国泰上证10年期国债ETF"
+sleeve = "bond"
+max_premium = 0.005
+
+[products."511010"]
+name = "国泰上证5年期国债ETF"
+sleeve = "bond"
+max_premium = 0.005
+
+[products."511090"]
+name = "鹏扬中债30年期国债ETF"
+sleeve = "bond"
+max_premium = 0.005
+
+[products."511580"]
+name = "招商中证国债及政策性金融债0-3年ETF"
+sleeve = "bond"
+max_premium = 0.005
+
+[products."518880"]
+name = "华安黄金ETF"
+sleeve = "gold"
+max_premium = 0.01
+
+[products."000198"]
+name = "天弘余额宝货币（场外，按实际份额记）"
+sleeve = "cash"
+lot = 0
+max_premium = 0

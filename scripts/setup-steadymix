@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+command -v uv >/dev/null || { echo '需要 uv (https://docs.astral.sh/uv/)'; exit 1; }
+if [[ ! -x .venv/bin/python ]]; then
+  uv venv --python 3.12 .venv
+fi
+uv pip install --python .venv/bin/python -r requirements-steadymix.txt
+if ! .venv/bin/python -c 'import riskfolio; assert riskfolio.__version__ == "8.0.2"' >/dev/null 2>&1; then
+  .venv/bin/python setup.py build_ext --inplace
+fi
+.venv/bin/python -c 'import riskfolio, requests, psycopg; print("Riskfolio-Lib", riskfolio.__version__)'

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd -- "$(dirname -- "$0")"
+PYTHON="${STEADYMIX_PYTHON:-.venv/bin/python}"
+if [[ ! -x "$PYTHON" ]]; then
+  printf '%s\n' '{"ok":false,"error":"请在仓库根目录运行 ./scripts/setup-steadymix"}'
+  exit 2
+fi
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+exec "$PYTHON" -m steadymix "$@"

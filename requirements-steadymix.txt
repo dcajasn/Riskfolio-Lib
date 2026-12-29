@@ -1,0 +1,6 @@
+-r requirements.txt
+setuptools>=84
+wheel
+requests>=2.32,<3
+psycopg[binary]>=3.2,<4
+pytest>=8
