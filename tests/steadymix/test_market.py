@@ -234,3 +234,33 @@ def test_partial_audit_is_not_a_sensitivity(market):
     }
     with pytest.raises(Problem, match="差异明细"):
         impact(market, {"snapshot": market.id, "records": records})
+
+
+def test_no_phantom_payout_when_html_has_another_products_rows():
+    rows = [
+        {"x": 1577894400000, "y": 4, "unitMoney": ""},
+        {"x": 1577980800000, "y": 4, "unitMoney": "", "equityReturn": 0},
+    ]
+
+    def run(reference):
+        nav = (
+            'var fS_code = "518880"; var Data_netWorthTrend = ' + json.dumps(rows)
+        ).encode()
+        bars = json.dumps([BAR, {**BAR, "day": "2020-01-03"}]).encode()
+        return fund("518880", bars, nav, TABLE.encode(), "2020-01-03", reference)
+
+    ref = {"dividends": {}, "splits": {}, "sha256": "old", "through": "2020-01-03"}
+    result = run(ref)
+    assert not result["dividends"]
+    assert result["rejected_events"]["dates"] == ["2020-01-03"]
+    with pytest.raises(Problem):
+        run(dict(ref, through="2020-01-02"))
+    rows[1]["unitMoney"] = "分红"
+    with pytest.raises(Problem):
+        run(ref)
+    rows[1]["unitMoney"] = ""
+    rows[1]["y"] = 3.90
+    assert run(dict(ref, through="2020-01-02"))["nav_return_verified"] == ["2020-01-03"]
+    rows[1]["equityReturn"] = 5
+    with pytest.raises(Problem):
+        run(ref)

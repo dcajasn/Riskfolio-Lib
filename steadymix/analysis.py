@@ -55,6 +55,7 @@ def analyze(
     profile=None,
     as_of=None,
     contribution=0.0,
+    deploy_cash=0.0,
     review_now=False,
     limits=None,
     cash_floor=None,
@@ -68,6 +69,7 @@ def analyze(
     if cash_floor is not None:
         costs = costs.personalized({"cash_floor": number(cash_floor, zero=True)})
     contribution = number(contribution, zero=True)
+    deploy_cash = number(deploy_cash, zero=True)
     cutoff = iso_day(as_of) if as_of else now().date()
     if cutoff > now().date():
         raise Problem("分析日期不能晚于今天。")
@@ -90,6 +92,10 @@ def analyze(
     model.window(at)
     target = model.target(at, name)
     quotes = market.quotes(at, {c for c, f in market.frames.items() if at in f.index})
+    if market.data["fetched_at"][:10] != str(now().date()):
+        for c, quote in quotes.items():
+            if cfg.products[c].cross_border:
+                quotes[c] = replace(quote, subscription=None)
     actual = book.breakdown(cfg, quotes)
     reasons = list(market.data["warnings"])
     stop = stop or freshness(at.date(), costs.max_quote_age_days)
@@ -138,6 +144,7 @@ def analyze(
         costs=costs,
         restrictions=limits_base,
         contribution=contribution,
+        deploy_cash=deploy_cash,
         review=due or review_now,
         stop=stop,
     )
@@ -180,7 +187,11 @@ def analyze(
         "ledger_through": str(cutoff),
         "last_event": view.last_event,
         "account_status": "tracked" if view.flows else "empty",
-        "scenario": "new_money_only" if contribution else "rebalance",
+        "scenario": "new_money_only"
+        if contribution
+        else "settled_cash_only"
+        if deploy_cash
+        else "rebalance",
         "review": {
             "monthly_due": due,
             "manual": review_now,

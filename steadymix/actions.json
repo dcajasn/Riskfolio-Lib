@@ -244,6 +244,12 @@
       "source": "https://fundf10.eastmoney.com/fhsp_511260.html",
       "splits": {}
     },
+    "511580": {
+      "dividends": {},
+      "sha256": "08883ca5639126b03c6dc591d30955115873d69b9deb6af69ec6f1a5a67dd6d6",
+      "source": "https://fundf10.eastmoney.com/fhsp_511580.html",
+      "splits": {}
+    },
     "513500": {
       "dividends": {},
       "sha256": "2fa80ca4335701913efdc208d9d5d8cee7a5118d11199905aa8a4691eb4006aa",
@@ -251,6 +257,12 @@
       "splits": {
         "2022-03-29": 2.0
       }
+    },
+    "518880": {
+      "dividends": {},
+      "sha256": "7d4b4596d649a88e35fc15d2b331bb14a4f15ee39c482d016057d237b8f7225f",
+      "source": "https://fundf10.eastmoney.com/fhsp_518880.html",
+      "splits": {}
     }
   },
   "through": "2026-12-28"

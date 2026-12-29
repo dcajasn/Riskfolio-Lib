@@ -67,3 +67,31 @@ def test_no_unclosed_quotes_or_holiday_assumption(monkeypatch):
     assert freshness(datetime(2026, 12, 25).date(), 4) is None
     assert freshness(datetime(2026, 12, 24).date(), 4)
     assert freshness(datetime(2026, 12, 28).date(), 4)
+
+
+def test_cash_already_in_the_ledger_not_counted_twice(market, monkeypatch):
+    at = market.end
+    monkeypatch.setattr(
+        "steadymix.analysis.now",
+        lambda: datetime(at.year, at.month, at.day, 20, tzinfo=CN),
+    )
+    account = {
+        "events": [
+            {"id": "a", "kind": "deposit", "date": "2020-01-03", "amount": 80000}
+        ],
+        "preferences": {},
+    }
+    settled = analyze(market, account, deploy_cash=10000)
+    assert settled["scenario"] == "settled_cash_only"
+    assert settled["plan"]["before"]["total"] == settled["actual"]["total"] == 80000
+    assert settled["performance"]["net_contributions"] == 80000
+    assert settled["plan"]["orders"]
+    assert all(o["side"] == "buy" for o in settled["plan"]["orders"])
+    assert 0 <= settled["plan"]["deploy_cash_unused"] < 10000
+    assert settled["plan"]["projected"]["settled_cash"] >= 70000
+    assert (
+        analyze(market, account, contribution=10000)["plan"]["before"]["total"] == 90000
+    )
+    for options in (dict(deploy_cash=1, contribution=1), dict(deploy_cash=80000.01)):
+        with pytest.raises(Problem):
+            analyze(market, account, **options)

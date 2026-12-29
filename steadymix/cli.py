@@ -18,17 +18,21 @@ from .config import (
     STRATEGIES,
     Problem,
     digest,
+    engine_id,
     now,
     private_path,
 )
 from .feeds import collect
-from .ledger import FIELDS, iso_day, merge, reconcile, replay, settings
+from .ledger import FIELDS, iso_day, merge, number, reconcile, replay, settings
 from .market import Market
 from .research import study
 from .store import pack, unpack
 
 
 class Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, allow_abbrev=False, **kwargs)
+
     def error(self, message):
         raise Problem("命令行参数无效，请运行 ./sm --help 或相应子命令 --help。")
 
@@ -80,8 +84,15 @@ def arguments(cfg):
     a = report("analyze", "分析市场、持仓、交易或新增资金情景")
     a.add_argument("--strategy", choices=STRATEGIES)
     a.add_argument("--profile", choices=cfg.profiles)
-    a.add_argument(
-        "--contribution", type=float, default=0, help="模拟新增人民币，不入账不卖出"
+    funding = a.add_mutually_exclusive_group()
+    funding.add_argument(
+        "--contribution", type=float, default=None, help="模拟新增人民币，不入账不卖出"
+    )
+    funding.add_argument(
+        "--deploy-cash",
+        type=float,
+        default=None,
+        help="仅用已到账的现金预算买入，不重复计入本金",
     )
     a.add_argument("--cash-floor", type=float, help="最低可用现金，元")
     a.add_argument("--as-of", help="历史日期 YYYY-MM-DD")
@@ -184,6 +195,8 @@ def doctor(db, cfg):
         raise Problem("缺少 CLARABEL 求解器。")
     local = Path(rp.__file__).resolve().is_relative_to(ROOT)
     data = {
+        "system": __version__,
+        "engine": engine_id(),
         "riskfolio": rp.__version__,
         "repository_build": local,
         "python": sys.version.split()[0],
@@ -290,7 +303,8 @@ def handle(args, cfg, db):
             account,
             strategy=args.strategy,
             profile=args.profile,
-            contribution=args.contribution,
+            contribution=0 if args.contribution is None else number(args.contribution),
+            deploy_cash=0 if args.deploy_cash is None else number(args.deploy_cash),
             as_of=args.as_of,
             review_now=args.review_now,
             cash_floor=args.cash_floor,
@@ -340,6 +354,8 @@ def handle(args, cfg, db):
         )
     else:
         raise Problem("未知命令。")
+    from riskfolio.version import version as riskfolio_version
+
     data["provenance"] = {
         "currency": "CNY",
         "timezone": "Asia/Shanghai",
@@ -349,6 +365,8 @@ def handle(args, cfg, db):
         "policy": cfg.fingerprint,
         "ledger_revision": rev,
         "system": __version__,
+        "engine": engine_id(),
+        "riskfolio": riskfolio_version,
         "packages": {
             n: version(n)
             for n in ("numpy", "pandas", "cvxpy", "clarabel", "scikit-learn", "scipy")

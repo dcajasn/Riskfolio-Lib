@@ -54,7 +54,10 @@ def render(result):
             if data["account_status"] == "tracked"
             else "未录入账本"
         )
-        print(f"{account}　模拟新增 {plan['contribution']:,.2f} 元")
+        if plan["deploy_cash"]:
+            print(f"{account}　已到账现金再投资预算 {plan['deploy_cash']:,.2f} 元")
+        else:
+            print(f"{account}　模拟新增 {plan['contribution']:,.2f} 元")
         labels = ("股票", "国债", "黄金", "现金类")
         for k, label in zip(SLEEVES, labels, strict=True):
             weight = plan["before"]["weights"][k]
@@ -79,6 +82,8 @@ def render(result):
         )
         if plan["unmet_cash_floor"]:
             print(f"现金底线仍缺 {plan['unmet_cash_floor']:,.2f} 元")
+        if plan["deploy_cash"]:
+            print(f"再投资预算余量 {plan['deploy_cash_unused']:,.2f} 元")
         if plan["fund_redemption_to_review"]:
             print(
                 f"可复核赎回货基 {plan['fund_redemption_to_review']:,.2f} 元，未入账。"

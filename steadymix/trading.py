@@ -9,7 +9,7 @@ from datetime import date
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from .book import Book, money
-from .config import SLEEVES, Config, Costs, Product
+from .config import SLEEVES, Config, Costs, Problem, Product
 from .market import Quote
 
 
@@ -152,12 +152,18 @@ def plan(
     costs: Costs | None = None,
     restrictions: Restrictions = Restrictions(),
     contribution: float = 0.0,
+    deploy_cash: float = 0.0,
     review=True,
     historical=False,
     stop: str | None = None,
 ) -> dict:
-    """Do not mutate the ledger. A positive contribution is a buy-only scenario."""
+    """Buy-only scenarios can use prospective money or existing cash, never both."""
     costs = costs or cfg.costs
+    if contribution and deploy_cash:
+        raise Problem("模拟追加与使用已入账现金不能同时指定。")
+    if deploy_cash > book.cash:
+        raise Problem("再投资预算高于账本可用现金，请先核实入金或分红到账。")
+    buy_budget = contribution or deploy_cash
     state = deepcopy(book)
     state.cash = money(state.cash + contribution)
     before = state.breakdown(cfg, quotes)
@@ -199,7 +205,7 @@ def plan(
         reason = "可用现金不足，先核实货基赎回限额和到账时间，确认到账后再评估"
     elif 0 < floor_shortfall < costs.min_order and (not review or not eligible):
         reason = "现金底线缺口小于最低单笔金额，先补足现金，暂缓场内交易"
-    elif not contribution and not floor_shortfall:
+    elif not buy_budget and not floor_shortfall:
         if not eligible:
             reason = "偏差在容忍区间内，保持现有持仓"
         elif not review and state.shares:
@@ -208,9 +214,9 @@ def plan(
     # The cash floor is for *settled* CNY. Pending dividends and fund units are
     # not available for spending. Do not assume a money-fund redemption.
     keep = max(costs.cash_floor, money(reserve - state.money_fund - state.accrued))
-    buy_left = contribution if contribution else math.inf
+    buy_left = buy_budget or math.inf
     if reason is None:
-        for side in ["buy"] if contribution else ["sell", "buy"]:
+        for side in ["buy"] if buy_budget else ["sell", "buy"]:
             buy = side == "buy"
             direction = 1 if buy else -1
             candidates = product_goal if buy else state.shares
@@ -280,7 +286,7 @@ def plan(
                     continue
                 order.post(state)
                 orders.append(asdict(order))
-                if buy and contribution:
+                if buy and buy_budget:
                     buy_left = money(buy_left + order.cash_change)
         if not orders:
             reason = "整手、成本、流动性或可用资金限制，保留现金并等待复核"
@@ -288,6 +294,8 @@ def plan(
             reason = (
                 "仅用新增资金补足低配资产，不卖出"
                 if contribution
+                else "仅用已入账的可用现金补足低配资产，不卖出"
+                if deploy_cash
                 else "现金底线不足"
                 if floor_shortfall
                 else "偏差达到调仓阈值"
@@ -304,6 +312,7 @@ def plan(
         ),
         "reason": reason,
         "contribution": contribution,
+        "deploy_cash": deploy_cash,
         "band": band,
         "drift": drift,
         "target_amounts": desired,
@@ -314,6 +323,7 @@ def plan(
         "blocked": blocked,
         "estimated_cost": money(sum(o["slippage"] + o["commission"] for o in orders)),
         "contribution_unused": buy_left if contribution else None,
+        "deploy_cash_unused": buy_left if deploy_cash else None,
         "projected": state.breakdown(cfg, quotes),
         "settled_reserve": money(keep),
         "cash_floor_gap_before": floor_shortfall,

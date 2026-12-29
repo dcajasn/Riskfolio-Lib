@@ -33,6 +33,12 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def engine_id() -> str:
+    """Distinguish implementations even in unpacked archives without .git."""
+    modules = sorted(POLICY.parent.glob("*.py"))
+    return digest(encode({p.name: digest(p.read_bytes()) for p in modules}))
+
+
 def encode(data) -> bytes:
     return json.dumps(
         data, ensure_ascii=False, allow_nan=False, separators=(",", ":"), sort_keys=True

@@ -49,7 +49,10 @@ class Book:
             if action.dividend:
                 key = f"{action.code}@{day}"
                 self.pending[key] = Due(
-                    action.code, day, action.pay, money(qty * action.dividend)
+                    action.code,
+                    day,
+                    action.pay,
+                    money(qty * Decimal(str(round(action.dividend, 10)))),
                 )
         if simulated:
             for key, due in list(self.pending.items()):

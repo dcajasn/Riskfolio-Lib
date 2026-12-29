@@ -9,6 +9,7 @@ import math
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Protocol
 
@@ -59,6 +60,10 @@ REPORTS = {
 
 class Fetch(Protocol):
     def __call__(self, url: str) -> bytes: ...
+
+
+class IncompleteEvents(Problem):
+    """The two public event feeds disagree. One complete re-read is allowed."""
 
 
 def https(url: str) -> bytes:
@@ -134,7 +139,7 @@ def corporate_actions(html: str, start: str, cutoff: str) -> tuple[dict, dict]:
                 or date.fromisoformat(pay) < date.fromisoformat(ex)
             ):
                 raise Problem("无法确认分红金额或日期。")
-            dividends[ex] = [float(match[1]) / 10, pay]
+            dividends[ex] = [float(Decimal(match[1]) / 10), pay]
         if len(cells) == 4 and cells[2] in ("份额分拆", "份额折算", "份额合并"):
             _, day, _, ratio = cells
             if start < day <= cutoff:
@@ -158,10 +163,14 @@ def fund(
     js = nav.decode("utf-8-sig")
     if variable(js, "fS_code") != code:
         raise Problem("产品代码不匹配。")
-    dividends, splits = corporate_actions(actions.decode("utf-8-sig"), start, cutoff)
+    html = actions.decode("utf-8-sig")
+    title = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
+    if title and f"({code})" not in title[1]:
+        raise IncompleteEvents("分红表产品代码不匹配。")
+    dividends, splits = corporate_actions(html, start, cutoff)
     # An intermittent empty HTML table must not erase public corporate actions.
     # Only fill rows corroborated by NAV, never overwrite a conflicting amount.
-    restored = []
+    restored, rejected = [], []
     if reference:
         for day, (amount, pay) in reference["dividends"].items():
             if start <= day <= cutoff:
@@ -171,36 +180,79 @@ def fund(
                         not math.isclose(live[0], amount, abs_tol=1e-8)
                         or live[1] != pay
                     ):
-                        raise Problem("历史分红与已核验记录冲突，请复核。")
+                        raise IncompleteEvents("历史分红与已核验记录冲突，请复核。")
                 else:
                     dividends[day] = [amount, pay]
                     restored.append(day)
         for day, ratio in reference["splits"].items():
             if start < day <= cutoff:
                 if day in splits and splits[day] != ratio:
-                    raise Problem("历史拆分比例冲突。")
+                    raise IncompleteEvents("历史拆分比例冲突。")
                 if day not in splits:
                     splits[day] = ratio
                     restored.append(day)
     marks, dist, split = {}, set(), set()
+    verified, previous = set(), None
     for pt in variable(js, "Data_netWorthTrend"):
         day = iso(pt["x"])
         if not start <= day <= cutoff:
             continue
-        if day in marks or not 0 < float(pt["y"]) < 10000:
-            raise Problem("净值重复或异常。")
+        if (previous and day <= previous) or not 0 < float(pt["y"]) < 10000:
+            raise Problem("净值重复、次序错误或异常。")
         marks[day] = float(pt["y"])
-        if "分红" in pt["unitMoney"]:
+        if "分红" in (pt.get("unitMoney") or ""):
             dist.add(day)
-        if "拆分" in pt["unitMoney"] and day > start:
+        if "拆分" in (pt.get("unitMoney") or "") and day > start:
             split.add(day)
-    if not marks or dist != {d for d in dividends if d <= max(marks)}:
-        raise Problem("分红与净值事件不一致。")
+        # Some data vintages omit the text label on an ex-date. A known cash
+        # amount must reproduce the independently reported fund NAV return,
+        # rounded to 0.01 percentage points. Never infer an amount from returns.
+        if previous and pt.get("equityReturn") not in ("", None) and code != "513500":
+            amount = dividends[day][0] if day in dividends else 0.0
+            growth = (marks[day] * splits.get(day, 1.0) + amount) / marks[previous] - 1
+            error = abs(growth * 100 - float(pt["equityReturn"]))
+            # An occasional HTML response has the correct title but another
+            # fund's rows. Ignore an extraneous old payout only if both the
+            # archive and the NAV stream support no distribution on this date.
+            if (
+                amount
+                and reference
+                and day <= reference.get("through", "")
+                and day not in reference["dividends"]
+                and day not in dist
+                and day not in splits
+                and error > 0.00501
+                and abs(
+                    (marks[day] / marks[previous] - 1) * 100 - float(pt["equityReturn"])
+                )
+                <= 0.00501
+            ):
+                del dividends[day]
+                rejected.append(day)
+                previous = day
+                continue
+            if not math.isfinite(error) or error > (0.00501 if amount else 0.05):
+                raise IncompleteEvents("分红、拆分与基金公布的净值涨幅不符。")
+            if amount:
+                verified.add(day)
+        previous = day
+    expected = {d for d in dividends if marks and d <= max(marks)}
+    if not marks or dist - expected or expected - dist - verified:
+        raise IncompleteEvents("分红与净值事件不一致。")
     if split != {d for d in splits if d <= max(marks)}:
-        raise Problem("拆分与净值事件不一致。")
+        raise IncompleteEvents("拆分与净值事件不一致。")
+    if reference and any(day > max(marks) for day in (*splits, *dividends)):
+        raise IncompleteEvents("净值尚未更新至最新事件日，请稍后复核。")
     if set(dividends) - {r[0] for r in rows}:
         raise Problem("除息日行情缺失。")
     out = {"bars": rows, "nav": marks, "dividends": dividends, "splits": splits}
+    if expected - dist:
+        out["nav_return_verified"] = sorted(expected - dist)
+    if rejected:
+        out["rejected_events"] = {
+            "dates": rejected,
+            "source_sha256": reference["sha256"],
+        }
     if restored:
         if max(restored) > max(marks):
             raise Problem("备用事件晚于可验证的净值日期。")
@@ -295,14 +347,25 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
             return raw
 
         if key in cfg.etfs:
-            data = fund(
-                key,
-                get(BARS.format(key)),
-                get(NAV.format(key)),
-                get(ACTIONS.format(key)),
-                cutoff,
-                reference["products"].get(key),
-            )
+            bars = get(BARS.format(key))
+
+            def read_fund():
+                return fund(
+                    key,
+                    bars,
+                    get(NAV.format(key)),
+                    get(ACTIONS.format(key)),
+                    cutoff,
+                    {**reference["products"][key], "through": reference["through"]}
+                    if key in reference["products"]
+                    else None,
+                )
+
+            try:
+                data = read_fund()
+            except IncompleteEvents:
+                data = read_fund()
+                data["events_rechecked"] = True
         elif key in REPORTS:
             data = report(key, get, cutoff)
         elif key == "subscription":
@@ -338,7 +401,17 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
                 funds[key] = data
                 if data.get("verified_actions"):
                     warnings.append(
-                        f"{key} 来源遗漏历史事件，已用公开存档补齐并与净值日期核验。"
+                        f"{key} 来源遗漏历史事件，已用公开存档补齐并与净值核验。"
+                    )
+                if data.get("nav_return_verified"):
+                    warnings.append(
+                        f"{key} 部分分红标记缺失，已按除息日净值与公布的日收益核实。"
+                    )
+                if data.get("events_rechecked"):
+                    warnings.append(f"{key} 首次事件核对失败，完整重读后通过。")
+                if data.get("rejected_events"):
+                    warnings.append(
+                        f"{key} 分红表有额外记录，存档与净值涨幅均不支持，已排除。"
                     )
             elif key == "subscription":
                 status["513500"] = data
