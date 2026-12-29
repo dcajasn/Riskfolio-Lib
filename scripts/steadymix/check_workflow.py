@@ -63,6 +63,69 @@ EVENTS = [
 ]
 
 
+def check_open_end(go):
+    # Fictitious amounts calculated with the real dealing-date NAV. Dry runs
+    # leave the other account checks below independent of this example.
+    events = [
+        dict(id="capital", kind="deposit", date="2023-01-03", amount=10000),
+        dict(
+            id="investment",
+            kind="subscribe",
+            code="003376",
+            date="2023-01-03",
+            amount=3000,
+            fee=14.93,
+            shares=2391.12,
+        ),
+        dict(
+            id="first",
+            kind="dividend",
+            code="003376",
+            date="2023-09-26",
+            ex_date="2023-09-25",
+            amount=139.16,
+        ),
+        dict(
+            id="second",
+            kind="dividend",
+            code="003376",
+            date="2023-11-29",
+            ex_date="2023-11-28",
+            amount=118.60,
+        ),
+        dict(
+            id="sale",
+            kind="redeem",
+            code="003376",
+            date="2024-02-01",
+            amount=1216.69,
+            fee=0.61,
+            shares=1000,
+        ),
+    ]
+    pending = go("ledger", "add", "--offline", "--dry-run", payload=events)
+    assert (
+        pending["shares"] == {"003376": 1391.12} and pending["settled_cash"] == 7257.76
+    )
+    events.append(dict(id="credit", kind="settle", date="2024-02-06", ref="sale"))
+    credited = go("ledger", "add", "--offline", "--dry-run", payload=events)
+    assert credited["value"] == pending["value"] and credited["settled_cash"] == 8474.45
+    reinvest = dict(
+        id="units",
+        kind="reinvest",
+        code="003376",
+        date="2023-09-25",
+        amount=139.16,
+        shares=112.76,
+    )
+    converted = go(
+        "ledger", "add", "--offline", "--dry-run", payload=[*events[:2], reinvest]
+    )
+    assert converted["shares"] == {"003376": 2503.88}
+    assert converted["settled_cash"] == 7000
+    assert not go("ledger", "list")["events"]
+
+
 def verify(postgres=False):
     if not __debug__:
         raise RuntimeError("Run verification without python -O.")
@@ -102,6 +165,8 @@ def verify(postgres=False):
         backup = base / "backup.gz"
         status = go("update")
         go("market-export", str(snapshot))
+        if "003376" in status["funds"]:
+            check_open_end(go)
         report = go("ledger", "add", "--offline", payload=EVENTS)
         assert report["shares"] == {"510300": 34000, "511260": 300, "518880": 1000}
         statement = dict(
@@ -153,6 +218,7 @@ def verify(postgres=False):
                     "valuations": len(perf["unit_history"]),
                     "plan": review["plan"]["action"],
                     "orders": len(review["plan"]["orders"]),
+                    "open_end_checked": "003376" in status["funds"],
                     "warnings": status["warnings"],
                 },
                 ensure_ascii=False,

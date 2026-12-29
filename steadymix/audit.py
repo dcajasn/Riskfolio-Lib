@@ -122,6 +122,7 @@ def verify_market(
     results = {
         c: compare_prices(c, market.data["funds"][c]["bars"], start, end, fetch, source)
         for c in codes
+        if c in market.cfg.etfs
     }
     return {
         "as_of": end,
@@ -129,6 +130,7 @@ def verify_market(
         "primary": "Sina",
         "secondary": {"tencent": "Tencent", "yahoo": "Yahoo Finance"}[source],
         "profile": profile,
+        "outside_exchange_scope": sorted(set(codes) - results.keys()),
         "records": results,
         "complete_match": all(x["complete_match"] for x in results.values()),
         "scope": "只核对未复权收盘价和日期。来源可能有共同上游，个别报价可能是净值。",

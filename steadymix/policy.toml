@@ -58,6 +58,12 @@ cash_floor = 0
 "511580" = 1.0
 "518880" = 1.0
 
+# 仅供主动选择。政策性银行债和国债存在信用及流动性差异。
+[profiles.retail]
+"510300" = 1.0
+"003376" = 1.0
+"518880" = 1.0
+
 [profiles.thirty_year]
 "510300" = 1.0
 "511090" = 1.0
@@ -109,3 +115,22 @@ name = "天弘余额宝货币（场外，按实际份额记）"
 sleeve = "cash"
 lot = 0
 max_premium = 0
+
+[products."003376"]
+name = "广发中债7-10年国开债指数A（场外）"
+sleeve = "bond"
+lot = 0
+max_premium = 0
+
+# 仅覆盖普通原费率首档，券商优惠不计。年龄按日历日，到账按交易日。
+# https://fundf10.eastmoney.com/jjfl_003376.html
+[open_end."003376"]
+min_subscription = 10.0
+max_subscription = 999999.99
+min_redeem_units = 1.0
+min_residual_units = 1.0
+subscription_bp = 50.0
+redemption_bp = [[0,150],[7,50],[30,10],[365,5],[730,0]]
+min_age_days = 30
+confirmation_buffer = 15
+settlement_sessions = 3

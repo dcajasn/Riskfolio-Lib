@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import html as markup
 import io
 import json
 import math
@@ -18,7 +19,8 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from .config import CN, MONEY, Config, Problem, digest, now
+from . import __version__
+from .config import CN, MONEY, Config, FundTerms, Problem, digest, now
 
 BARS = (
     "https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
@@ -26,6 +28,8 @@ BARS = (
 )
 NAV = "https://fund.eastmoney.com/pingzhongdata/{}.js"
 ACTIONS = "https://fundf10.eastmoney.com/fhsp_{}.html"
+FEES = "https://fundf10.eastmoney.com/jjfl_{}.html"
+OVERVIEW = "https://fund.eastmoney.com/{}.html"
 EAST = (
     "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName={}"
     "&columns=ALL&pageSize=500&pageNumber={}&sortColumns={}"
@@ -71,7 +75,7 @@ def https(url: str) -> bytes:
         total=2, backoff_factor=0.6, status_forcelist=(429, 500, 502, 503, 504)
     )
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; SteadyMix/1.0; personal research)"
+        "User-Agent": f"Mozilla/5.0 (compatible; SteadyMix/{__version__}; research)"
     }
     if url.startswith(BARS.split("?")[0]):
         headers["Referer"] = "https://finance.sina.com.cn/"
@@ -152,17 +156,18 @@ def corporate_actions(html: str, start: str, cutoff: str) -> tuple[dict, dict]:
 
 def fund(
     code: str,
-    bars: bytes,
+    bars: bytes | None,
     nav: bytes,
     actions: bytes,
     cutoff: str,
     reference: dict | None = None,
 ) -> dict:
-    rows = daily_bars(bars, cutoff)
-    start = rows[0][0]
+    rows = daily_bars(bars, cutoff) if bars is not None else None
     js = nav.decode("utf-8-sig")
     if variable(js, "fS_code") != code:
         raise Problem("产品代码不匹配。")
+    trend = variable(js, "Data_netWorthTrend")
+    start = rows[0][0] if rows else iso(trend[0]["x"])
     html = actions.decode("utf-8-sig")
     title = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
     if title and f"({code})" not in title[1]:
@@ -193,7 +198,7 @@ def fund(
                     restored.append(day)
     marks, dist, split = {}, set(), set()
     verified, previous = set(), None
-    for pt in variable(js, "Data_netWorthTrend"):
+    for pt in trend:
         day = iso(pt["x"])
         if not start <= day <= cutoff:
             continue
@@ -243,9 +248,13 @@ def fund(
         raise IncompleteEvents("拆分与净值事件不一致。")
     if reference and any(day > max(marks) for day in (*splits, *dividends)):
         raise IncompleteEvents("净值尚未更新至最新事件日，请稍后复核。")
-    if set(dividends) - {r[0] for r in rows}:
+    if rows is None and splits:
+        raise Problem("场外份额折算须核对实际份额。")
+    if set(dividends) - ({r[0] for r in rows} if rows else set(marks)):
         raise Problem("除息日行情缺失。")
-    out = {"bars": rows, "nav": marks, "dividends": dividends, "splits": splits}
+    out = {"nav": marks, "dividends": dividends, "splits": splits}
+    if rows is not None:
+        out["bars"] = rows
     if expected - dist:
         out["nav_return_verified"] = sorted(expected - dist)
     if rejected:
@@ -322,12 +331,54 @@ def external(name: str, fetch: Fetch, cutoff: str) -> dict:
 
 
 def subscription(code: str, fetch: Fetch) -> str:
-    raw = fetch(f"https://fund.eastmoney.com/{code}.html").decode("utf-8-sig")
+    raw = fetch(OVERVIEW.format(code)).decode("utf-8-sig")
     plain = re.sub(r"\s+", " ", re.sub("<[^>]*>", " ", raw))
     match = re.search(
         "交易状态[：:] *(暂停申购|限制大额申购|限大额|开放申购|场内交易)", plain
     )
     return match[1] if match else "未知"
+
+
+def open_end_status(code: str, terms: FundTerms, fetch: Fetch) -> dict:
+    """Only quote known, current public terms. A changed page fails closed."""
+
+    def read(url):
+        raw = fetch(url.format(code)).decode("utf-8-sig")
+        title = re.search(r"<title>(.*?)</title>", raw, re.S | re.I)
+        if not title or f"({code})" not in title[1]:
+            raise Problem("场外费率或状态页产品不匹配。")
+        return re.sub(r"\s+", " ", markup.unescape(re.sub("<[^>]*>", " ", raw)))
+
+    fees, summary = read(FEES), read(OVERVIEW)
+    minimum = terms.min_subscription
+    tiers = terms.redemption_bp
+    redemption = []
+    for i, (lo, bp) in enumerate(tiers):
+        rule = f"大于等于{lo}天" if lo else ""
+        if i + 1 < len(tiers):
+            rule += ("，" if lo else "") + f"小于{tiers[i + 1][0]}天"
+        redemption.append(f"{rule} {bp / 100:.2f}%")
+    limit = (terms.max_subscription + 0.01) / 10000
+    expected = [
+        f"申购起点 {minimum:.2f}元",
+        f"日累计申购限额 无限额 首次购买 {minimum:.2f}元 "
+        f"追加购买 {minimum:.2f}元 持仓上限 无限额",
+        f"最小赎回份额 {terms.min_redeem_units:.2f}份 "
+        f"部分赎回最低保留份额 {terms.min_residual_units:.2f}份",
+        "买入确认日 T+1 卖出确认日 T+1",
+        "申购费率 适用金额 原费率 | 天天基金优惠费率 "
+        f"小于{limit:g}万元 {terms.subscription_bp / 100:.2f}%",
+        "赎回费率 适用期限 赎回费率 " + " ".join(redemption),
+        "先进先出",
+    ]
+    if not all(fragment in fees for fragment in expected):
+        raise Problem("基金费率、限额或确认条款有变化，暂停申赎建议。")
+    if (
+        "申购状态 开放申购 赎回状态 开放赎回" not in fees
+        or "交易状态： 开放申购 开放赎回" not in summary
+    ):
+        raise Problem("未能同时确认开放申购与赎回，暂停申赎建议。")
+    return {"subscription": "开放申购", "redemption": "开放赎回"}
 
 
 def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) -> dict:
@@ -336,7 +387,18 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
     cutoff = (at.date() - timedelta(days=int(at.hour < 16))).isoformat()
     sources, warnings, macro, funds, status = {}, [], {}, {}, {}
     reference = json.loads(Path(__file__).with_name("actions.json").read_bytes())
-    jobs = [*cfg.etfs, *REPORTS, "money", "gpr", "vix", "usdcny", "subscription"]
+    checks = {f"terms-{c}": c for c in cfg.open_end}
+    redeem = {}
+    jobs = [
+        *cfg.assets,
+        *REPORTS,
+        "money",
+        "gpr",
+        "vix",
+        "usdcny",
+        "subscription",
+        *checks,
+    ]
 
     def task(key: str):
         manifest = {}
@@ -346,8 +408,8 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
             manifest[url] = digest(raw)
             return raw
 
-        if key in cfg.etfs:
-            bars = get(BARS.format(key))
+        if key in cfg.assets:
+            bars = get(BARS.format(key)) if key in cfg.etfs else None
 
             def read_fund():
                 return fund(
@@ -366,6 +428,9 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
             except IncompleteEvents:
                 data = read_fund()
                 data["events_rechecked"] = True
+        elif key in checks:
+            code = checks[key]
+            data = open_end_status(code, cfg.open_end[code], get)
         elif key in REPORTS:
             data = report(key, get, cutoff)
         elif key == "subscription":
@@ -397,7 +462,7 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
                 warnings.append(msg)
                 continue
             sources.update(manifest)
-            if key in cfg.etfs:
+            if key in cfg.assets:
                 funds[key] = data
                 if data.get("verified_actions"):
                     warnings.append(
@@ -413,6 +478,9 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
                     warnings.append(
                         f"{key} 分红表有额外记录，存档与净值涨幅均不支持，已排除。"
                     )
+            elif key in checks:
+                status[checks[key]] = data["subscription"]
+                redeem[checks[key]] = data["redemption"]
             elif key == "subscription":
                 status["513500"] = data
             else:
@@ -426,4 +494,5 @@ def collect(cfg: Config, fetch: Fetch = https, clock: datetime | None = None) ->
         "sources": sources,
         "warnings": sorted(warnings),
         "subscription": status,
+        "redemption": redeem,
     }

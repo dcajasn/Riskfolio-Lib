@@ -263,7 +263,12 @@ def handle(args, cfg, db):
             "required": {k: sorted(v) for k, v in FIELDS.items()},
             "date": "YYYY-MM-DD",
             "currency": "CNY",
-            "products": cfg.etfs,
+            "products": cfg.assets,
+            "etfs": cfg.etfs,
+            "open_end": list(cfg.open_end),
+            "subscription_amount": "含申购费的实际扣款",
+            "redemption_amount": "扣赎回费后的待到账金额，到账后另记 settle",
+            "reinvest_amount": "按除息日净值确认的红利再投资金额，不重复确认现金",
         }
     if cmd == "ledger" and args.op == "list":
         rev, account = db.account()

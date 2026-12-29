@@ -39,6 +39,8 @@ def performance_text(data):
             )
     for d in data["pending_distributions"].values():
         print(f"待确认分红 {d['code']}　预计 {d['pay_date']}　{d['amount']:,.2f} 元")
+    for ref, d in data.get("pending_redemptions", {}).items():
+        print(f"待确认赎回款 {d['code']}　流水 {ref}　{d['net']:,.2f} 元")
     print(data["method"])
 
 
@@ -58,7 +60,7 @@ def render(result):
             print(f"{account}　已到账现金再投资预算 {plan['deploy_cash']:,.2f} 元")
         else:
             print(f"{account}　模拟新增 {plan['contribution']:,.2f} 元")
-        labels = ("股票", "国债", "黄金", "现金类")
+        labels = ("股票", "债券", "黄金", "现金类")
         for k, label in zip(SLEEVES, labels, strict=True):
             weight = plan["before"]["weights"][k]
             print(
@@ -67,6 +69,19 @@ def render(result):
             )
         print(f"调仓阈值 {plan['band'] * 100:g} 个百分点　{plan['reason']}")
         for o in plan["orders"]:
+            if o.get("venue") == "open_end":
+                if o["side"] == "buy":
+                    print(
+                        f"  申购 {o['code']} 共 {o['subscription_total']:,.2f} 元　"
+                        f"含费用约 {o['commission']:.2f} 元　预估 {o['shares']:.2f} 份"
+                    )
+                else:
+                    print(
+                        f"  赎回 {o['code']} {o['shares']:.2f} 份　"
+                        f"估计费用 {o['commission']:.2f} 元　"
+                        f"预计待到账 {o['redemption_receivable']:,.2f} 元"
+                    )
+                continue
             side = "买入" if o["side"] == "buy" else "卖出"
             print(
                 f"  {side} {o['code']} {o['shares']} 份　"
@@ -88,7 +103,11 @@ def render(result):
             print(
                 f"可复核赎回货基 {plan['fund_redemption_to_review']:,.2f} 元，未入账。"
             )
-        for role, label in (("target", "模型"), ("actual", "持仓")):
+        for role, label in (
+            ("target", "模型"),
+            ("actual", "持仓"),
+            ("projected", "预计成交后"),
+        ):
             stats = data["risk"][role]
             if stats and "variance_share" in stats:
                 print(

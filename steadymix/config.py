@@ -73,6 +73,19 @@ class Product:
 
 
 @dataclass(frozen=True)
+class FundTerms:
+    min_subscription: float
+    max_subscription: float
+    min_redeem_units: float
+    min_residual_units: float
+    subscription_bp: float
+    redemption_bp: list[list[int]]
+    min_age_days: int
+    confirmation_buffer: int
+    settlement_sessions: int
+
+
+@dataclass(frozen=True)
 class Costs:
     band: float
     wide_band: float
@@ -86,6 +99,7 @@ class Costs:
     max_quote_age_days: int
     default_capital: int
     cash_floor: float
+    fund_cost_multiplier: float = 1.0
 
     def personalized(self, changes: dict) -> Costs:
         fields = {
@@ -118,10 +132,15 @@ class Config:
     profiles: dict[str, dict[str, float]]
     products: dict[str, Product]
     fingerprint: str
+    open_end: dict[str, FundTerms]
 
     @property
     def etfs(self):
         return [c for c, p in self.products.items() if p.lot]
+
+    @property
+    def assets(self):
+        return self.etfs + list(self.open_end)
 
     def by_code(self, profile: str, target: dict[str, float]) -> dict[str, float]:
         return {
@@ -139,9 +158,27 @@ def configure() -> Config:
         raw["profiles"],
         {c: Product(**p) for c, p in raw["products"].items()},
         digest(data),
+        {c: FundTerms(**spec) for c, spec in raw.get("open_end", {}).items()},
     )
+    for code, terms in cfg.open_end.items():
+        if (
+            code not in cfg.products
+            or cfg.products[code].lot
+            or cfg.products[code].sleeve == "cash"
+            or not 0 < terms.min_subscription <= terms.max_subscription
+            or not 0 < terms.min_redeem_units
+            or not 0 < terms.min_residual_units
+            or min(terms.min_age_days, terms.confirmation_buffer) < 0
+            or terms.settlement_sessions < 1
+            or terms.subscription_bp < 0
+            or not terms.redemption_bp
+            or terms.redemption_bp != sorted(terms.redemption_bp)
+            or terms.redemption_bp[0][0] != 0
+            or any(bp < 0 for _, bp in terms.redemption_bp)
+        ):
+            raise Problem("场外基金申赎条款不正确。")
     for profile in cfg.profiles.values():
-        if any(c not in cfg.etfs or not 0 < f <= 1 for c, f in profile.items()):
+        if any(c not in cfg.assets or not 0 < f <= 1 for c, f in profile.items()):
             raise Problem("产品配置不正确。")
         for s in SLEEVES[:-1]:
             if not math.isclose(

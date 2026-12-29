@@ -8,8 +8,9 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 import pandas as pd
 
-from .book import Book, money
+from .book import Book, money, position_value
 from .config import STRATEGIES, Costs, Problem
+from .funds import request
 from .market import Market
 from .metrics import summarize, xirr
 from .strategy import Model, Strategy
@@ -71,13 +72,47 @@ class Simulation:
 
 
 def execute(book, scheduled, quotes, day, cfg, costs, actions, constraints):
-    """Submitted shares may be cut, never increased, by the realized tape or cash."""
+    """ETF orders fix units. Open-end subscriptions fix gross CNY, not units."""
     fills = []
-    for order in scheduled["orders"]:
+    # Commit the previously sized applications before exchange execution.
+    # Today's exchange close must not change a pre-cutoff subscription.
+    for order in sorted(
+        scheduled["orders"], key=lambda o: o["code"] not in cfg.open_end
+    ):
         code, side = order["code"], order["side"]
         q = quotes[code]
         if any(a.code == code and a.split != 1 for a in actions):
             constraints["拆分日取消"] += 1
+            continue
+        if code in cfg.open_end:
+            submitted = order["subscription_total"] or 0.0
+            if submitted and submitted > money(book.cash - costs.cash_floor):
+                constraints["场外申购前可转现金不足"] += 1
+                continue
+            fund_order, why = request(
+                book,
+                code,
+                side,
+                day,
+                q,
+                cfg.open_end[code],
+                costs,
+                budget=submitted,
+                units=order["shares"],
+                committed=True,
+            )
+            if not fund_order:
+                constraints["执行日" + why] += 1
+                continue
+            ref = fund_order.post(book, day)
+            fills.append(
+                {
+                    "date": day,
+                    "signal": scheduled["signal"],
+                    **asdict(fund_order),
+                    "settlement_ref": ref,
+                }
+            )
             continue
         if (
             q.volume <= 0
@@ -161,7 +196,7 @@ class Backtest:
         book = Book(cash=money(capital))
         values, cash_weights, fills, decisions = [], [], [], []
         deposits = np.zeros(len(dates))
-        pending, constraints = {}, Counter()
+        pending, constraints, settlements = {}, Counter(), {}
         tape = prices.to_numpy()
         for i, at in enumerate(dates):
             day = str(at.date())
@@ -169,26 +204,37 @@ class Backtest:
                 book.cash = money(book.cash * rates[i])
             actions = self.market.actions.get(day, [])
             book.open_day(day, actions, simulated=True)
+            for ref in settlements.pop(i, []):
+                book.settle(ref, day)
             if i in pending:
-                fills.extend(
-                    execute(
-                        book,
-                        pending.pop(i),
-                        self._quotes(at),
-                        day,
-                        self.cfg,
-                        costs,
-                        actions,
-                        constraints,
-                    )
+                executed = execute(
+                    book,
+                    pending.pop(i),
+                    self._quotes(at),
+                    day,
+                    self.cfg,
+                    costs,
+                    actions,
+                    constraints,
                 )
+                for fill in executed:
+                    if ref := fill.get("settlement_ref"):
+                        j = i + self.cfg.open_end[fill["code"]].settlement_sessions
+                        settlements.setdefault(j, []).append(ref)
+                        fill["cash_available_on"] = (
+                            str(dates[j].date()) if j < len(dates) else None
+                        )
+                fills.extend(executed)
             if i and monthly and at.month != dates[i - 1].month:
                 deposits[i] = monthly
                 book.cash = money(book.cash + monthly)
             value = money(
                 book.liquid_sleeve
                 + sum(
-                    book.shares.get(c, 0) * tape[i, j] for j, c in enumerate(self.codes)
+                    position_value(book.shares.get(c, 0), tape[i, j])
+                    if c in self.cfg.open_end
+                    else book.shares.get(c, 0) * tape[i, j]
+                    for j, c in enumerate(self.codes)
                 )
             )
             values.append(value)
@@ -258,6 +304,7 @@ class Backtest:
             commission_bp=costs.commission_bp * cost_multiplier,
             min_commission=costs.min_commission * cost_multiplier,
             slippage_bp=costs.slippage_bp * cost_multiplier,
+            fund_cost_multiplier=cost_multiplier,
         )
         results = {}
         for name in names:
@@ -290,6 +337,11 @@ class Backtest:
                 **kwargs,
                 "costs": asdict(costs),
                 "cost_multiplier": cost_multiplier,
+                "fund_terms": {
+                    c: asdict(self.cfg.open_end[c])
+                    for c in self.codes
+                    if c in self.cfg.open_end
+                },
             },
             "strategies": results,
         }

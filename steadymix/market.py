@@ -40,9 +40,12 @@ class Quote:
     lower_locked: bool = False
     subscription: str | None = None
     mark: str = "close"
+    redemption: str | None = None
 
     @property
     def premium(self):
+        if self.mark in ("fund_nav", "previous_nav"):
+            return None
         return self.close / self.nav - 1 if self.nav else None
 
 
@@ -93,10 +96,28 @@ class Market:
                 raise Problem("核心资产的历史行情不足。")
 
     def _frame(self, code: str, fund: dict) -> pd.DataFrame:
-        df = pd.DataFrame(
-            fund["bars"], columns=["day", "open", "high", "low", "close", "volume"]
-        ).set_index("day")
-        df.index = pd.to_datetime(df.index)
+        nav = series(fund["nav"])
+        otc = code in self.cfg.open_end
+        if otc:
+            if fund["splits"] or nav.empty or not nav.notna().all():
+                raise Problem(f"{code} 场外净值或折算信息异常，请复核。")
+            # Half-year/year-end reports also mark non-dealing days.
+            # Retain them in the source snapshot but never create a session.
+            extra = nav.index.difference(self.calendar)
+            if not set(extra.strftime("%m-%d")) <= {"06-30", "12-31"} or not set(
+                fund["dividends"]
+            ) <= set(self.calendar.strftime("%Y-%m-%d")):
+                raise Problem(f"{code} 基金净值或分红日期无法映射到交易日。")
+            nav = nav[nav.index.isin(self.calendar)]
+            if nav.empty:
+                raise Problem(f"{code} 没有可估值日期。")
+            df = nav.to_frame("close")
+            df["volume"] = 0
+        else:
+            df = pd.DataFrame(
+                fund["bars"], columns=["day", "open", "high", "low", "close", "volume"]
+            ).set_index("day")
+            df.index = pd.to_datetime(df.index)
         if not df.index.is_unique or not df.index.is_monotonic_increasing:
             raise Problem(f"{code} 交易日重复或次序错误。")
         extra = df.index[df.index >= self.calendar[0]].difference(self.calendar)
@@ -107,11 +128,12 @@ class Market:
             raise Problem(f"{code} 没有可估值日期。")
         splits = series(fund["splits"]).reindex(df.index, fill_value=1)
         factor = splits.cumprod()
-        nav = series(fund["nav"])
         df["volume"] = df.volume.fillna(0)
-        df["mark"] = "close"
-        df.loc[df.close.isna(), "mark"] = "previous_close_split_adjusted"
-        if not self.cfg.products[code].cross_border:
+        df["mark"] = "fund_nav" if otc else "close"
+        df.loc[df.close.isna(), "mark"] = (
+            "previous_nav" if otc else "previous_close_split_adjusted"
+        )
+        if not otc and not self.cfg.products[code].cross_border:
             missing = df.close.isna() & nav.reindex(df.index).notna()
             df.loc[missing, "close"] = nav.reindex(df.index)[missing]
             df.loc[missing, "mark"] = "nav_only"
@@ -149,7 +171,7 @@ class Market:
     def require(self, codes):
         missing = sorted(set(codes) - self.frames.keys())
         if missing:
-            raise Problem("缺少所需 ETF 行情 " + ", ".join(missing))
+            raise Problem("缺少所需产品行情 " + ", ".join(missing))
 
     def asof(self, day: str | pd.Timestamp | None = None) -> pd.Timestamp:
         if not day:
@@ -184,6 +206,7 @@ class Market:
                 bool(chg < -0.098),
                 sub,
                 row["mark"],
+                self.data.get("redemption", {}).get(c) if at == self.end else None,
             )
         return result
 
@@ -268,9 +291,18 @@ class Market:
             "funds": {
                 c: {
                     "start": f.index[0].date().isoformat(),
-                    "last": f.index[f.volume > 0][-1].date().isoformat(),
+                    "last": (
+                        f.index[f["mark"] == "fund_nav"]
+                        if c in self.cfg.open_end
+                        else f.index[f.volume > 0]
+                    )[-1]
+                    .date()
+                    .isoformat(),
                     "bars": int((f.volume > 0).sum()),
-                    "no_trade": int((f.volume == 0).sum()),
+                    "no_trade": None
+                    if c in self.cfg.open_end
+                    else int((f.volume == 0).sum()),
+                    "nav_observations": len(self.data["funds"][c]["nav"]),
                     "nav_date": str(f.iloc[-1].nav_date.date())
                     if pd.notna(f.iloc[-1].nav_date)
                     else None,

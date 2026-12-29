@@ -182,9 +182,9 @@ def risk_view(market: Market, at, fractions: dict[str, float]) -> dict:
     import riskfolio as rp
 
     cfg = market.cfg
-    codes = sorted(c for c, w in fractions.items() if w > 0 and c in cfg.etfs)
+    codes = sorted(c for c, w in fractions.items() if w > 0 and c in cfg.assets)
     if not codes:
-        return {"annual_vol": 0.0, "note": "无场内风险资产，现金与货基按零波动近似。"}
+        return {"annual_vol": 0.0, "note": "无风险资产持仓，现金与货基按零波动近似。"}
     market.require(codes)
     obs = cfg.model["lookback"]
     x = pd.concat({c: market.frames[c]["return"].loc[:at] for c in codes}, axis=1)

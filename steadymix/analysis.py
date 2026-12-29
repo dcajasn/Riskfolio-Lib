@@ -10,7 +10,7 @@ from .config import STRATEGIES, Problem, now
 from .ledger import iso_day, number, replay, settings
 from .market import Market
 from .strategy import Model, risk_view
-from .trading import gate, plan
+from .trading import gate, plan, ticket
 
 
 def freshness(day: date, max_age: int):
@@ -25,7 +25,7 @@ def freshness(day: date, max_age: int):
     return None
 
 
-def quote_view(market, quotes, day, restrictions):
+def quote_view(market, quotes, day, restrictions, costs):
     info = {}
     for c, q in quotes.items():
         product = market.cfg.products[c]
@@ -34,16 +34,26 @@ def quote_view(market, quotes, day, restrictions):
             "name": product.name,
             "sleeve": product.sleeve,
             "lot": product.lot,
-            "one_lot_value": money(q.close * product.lot),
+            "one_lot_value": money(q.close * product.lot) if product.lot else None,
+            "one_lot_cash_estimate": -ticket(
+                c, "buy", product.lot, q.close, costs
+            ).cash_change
+            if product.lot
+            else None,
             "total_return_63d": float((1 + returns.tail(63)).prod() - 1)
             if len(returns) >= 63
             else None,
             **asdict(q),
             "premium_estimate": q.premium,
-            "premium_limit": product.max_premium,
+            "premium_limit": product.max_premium if product.lot else None,
+            "venue": "exchange" if product.lot else "open_end",
             "buy_blocks": gate(c, product, q, "buy", day, restrictions, False),
             "sell_blocks": gate(c, product, q, "sell", day, restrictions, False),
         }
+        if c in market.cfg.open_end:
+            info[c]["terms"] = asdict(market.cfg.open_end[c])
+            info[c]["volume"] = info[c]["median_amount"] = None
+            info[c]["lot"] = None
     return info
 
 
@@ -81,7 +91,7 @@ def analyze(
             or set(limits) != {"date", "buy_caps"}
             or limits["date"] != str(now().date())
             or not isinstance(limits["buy_caps"], dict)
-            or set(limits["buy_caps"]) - set(cfg.etfs)
+            or set(limits["buy_caps"]) - set(cfg.assets)
         ):
             raise Problem("交易额度须含当天日期及 buy_caps 产品金额映射。")
         caps = {k: number(v, zero=True) for k, v in limits["buy_caps"].items()}
@@ -94,8 +104,8 @@ def analyze(
     quotes = market.quotes(at, {c for c, f in market.frames.items() if at in f.index})
     if market.data["fetched_at"][:10] != str(now().date()):
         for c, quote in quotes.items():
-            if cfg.products[c].cross_border:
-                quotes[c] = replace(quote, subscription=None)
+            if cfg.products[c].cross_border or c in cfg.open_end:
+                quotes[c] = replace(quote, subscription=None, redemption=None)
     actual = book.breakdown(cfg, quotes)
     reasons = list(market.data["warnings"])
     stop = stop or freshness(at.date(), costs.max_quote_age_days)
@@ -109,13 +119,22 @@ def analyze(
         reasons.append("未录入有效个人账本。新增资金只能按空仓情景测算。")
     if book.pending:
         reasons.append("估值含应收分红，请对照券商记录确认到账，未确认资金不用于买入。")
+    if book.redemptions:
+        reasons.append(
+            "估值含在途赎回款。确认实际到账后用 settle 入账，之前不用于买入。"
+        )
+    if cfg.open_end.keys() & (set(book.shares) | set(cfg.profiles[profile])):
+        reasons.append(
+            "场外国开债基金有政策性银行信用风险与久期风险。申赎按未知净值确认，"
+            "份额与费用为估算，须核实平台费率、限额、截止时间及到账日。"
+        )
     if book.money_fund:
         reasons.append(
             "货币基金按已记份额计入现金类，未赎回前不用于场内买入或满足现金底线。"
         )
     for c in sorted(set(book.shares) | set(cfg.profiles[profile])):
         quote = quotes[c]
-        if quote.volume == 0:
+        if quote.volume == 0 and c in cfg.etfs:
             reasons.append(
                 f"{c} 当日无可用成交，按 {quote.mark} 估值，暂停该产品交易建议。"
             )
@@ -156,11 +175,26 @@ def analyze(
         )
     if any(o["side"] == "sell" for o in proposal["orders"]):
         reasons.append("先核实卖出回款和可用余额，实际成交变化后重新计算买入。")
-    actual_mix = {c: v / actual["total"] for c, v in actual["etf_values"].items()}
+    projected = proposal["projected"]
+    instruments = quote_view(market, quotes, day, limits_base, costs)
+    for c, desired in proposal["product_targets"].items():
+        if desired > 0 and not projected["product_values"].get(c):
+            minimum = instruments[c]["one_lot_cash_estimate"]
+            hint = f"一手约需 {minimum:,.2f} 元（含估计费用）。" if minimum else ""
+            reasons.append(
+                f"{c} 目标 {desired:,.2f} 元，预计仍未持有。{hint}请关注实际配置偏差。"
+            )
+    actual_mix = {c: v / actual["total"] for c, v in actual["product_values"].items()}
+    projected_mix = {
+        c: v / projected["total"] for c, v in projected["product_values"].items()
+    }
     target_mix = cfg.by_code(profile, target["weights"])
     risk = {
         "target": risk_view(market, at, target_mix),
         "actual": risk_view(market, at, actual_mix) if view.flows else None,
+        "projected": risk_view(market, at, projected_mix)
+        if proposal["orders"]
+        else None,
     }
     for role, stats in risk.items():
         if not stats or "variance_share" not in stats:
@@ -168,7 +202,9 @@ def analyze(
         top = max(stats["variance_share"], key=stats["variance_share"].get)
         share = stats["variance_share"][top]
         if share >= 0.50:
-            subject = "模型" if role == "target" else "持仓"
+            subject = {"target": "模型", "actual": "持仓", "projected": "预计成交后"}[
+                role
+            ]
             reasons.append(f"{subject}风险集中于 {top}，估计方差贡献 {share:.1%}。")
     missing = sorted(set(book.shares) - cfg.profiles[profile].keys())
     if missing:
@@ -204,7 +240,7 @@ def analyze(
         "macro": environment,
         "risk": risk,
         "performance": view.performance(market),
-        "instruments": quote_view(market, quotes, day, limits_base),
+        "instruments": instruments,
         "warnings": reasons,
         "execution": "人工复核。收盘估算不保证成交，交易前核实实时价格、溢价及限额。"
         "不使用杠杆，不做空，不下单。",

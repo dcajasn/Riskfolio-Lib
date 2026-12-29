@@ -10,6 +10,7 @@ from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from .book import Book, money
 from .config import SLEEVES, Config, Costs, Problem, Product
+from .funds import request
 from .market import Quote
 
 
@@ -79,12 +80,21 @@ def gate(
 ) -> list[str]:
     reasons = []
     buy = side == "buy"
+    if code in (restrictions.no_buy if buy else restrictions.no_sell):
+        reasons.append("账户交易限制")
+    if product.lot == 0:
+        if not q.nav or q.nav_date != day or q.mark != "fund_nav":
+            reasons.append("场外基金当日净值尚未确认")
+        if not historical:
+            if buy and q.subscription != "开放申购":
+                reasons.append("场外申购状态、费用或限额未确认")
+            if not buy and q.redemption != "开放赎回":
+                reasons.append("场外赎回状态或费用未确认")
+        return reasons
     if q.volume <= 0 or q.median_amount <= 0:
         reasons.append("停牌、无成交或流动性记录不足")
     if (buy and q.upper_locked) or (not buy and q.lower_locked):
         reasons.append("接近涨跌停")
-    if code in (restrictions.no_buy if buy else restrictions.no_sell):
-        reasons.append("账户交易限制")
     if q.nav_date is None or q.premium is None:
         reasons.append("缺少可核验净值")
     else:
@@ -214,6 +224,9 @@ def plan(
     # The cash floor is for *settled* CNY. Pending dividends and fund units are
     # not available for spending. Do not assume a money-fund redemption.
     keep = max(costs.cash_floor, money(reserve - state.money_fund - state.accrued))
+    # Exchange sale proceeds may be usable on the exchange but cannot be
+    # transferred to a distributor for the same day's fund subscription.
+    transferable = max(0.0, money(state.cash - keep))
     buy_left = buy_budget or math.inf
     if reason is None:
         for side in ["buy"] if buy_budget else ["sell", "buy"]:
@@ -224,6 +237,9 @@ def plan(
             ranked = sorted(
                 candidates,
                 key=lambda c: (
+                    # Price-indivisible ETF lots take priority. Subscriptions
+                    # can use the residual to the cent.
+                    c in cfg.open_end,
                     -direction * (product_goal.get(c, 0) - start_vals.get(c, 0)),
                     c,
                 ),
@@ -237,7 +253,7 @@ def plan(
                 sleeve_gap = direction * (desired[s] - current["amounts"][s])
                 code_gap = direction * (product_goal.get(c, 0) - start_vals.get(c, 0))
                 gap = min(sleeve_gap, code_gap)
-                need = money(costs.cash_floor - state.cash) if not buy else 0
+                need = money(costs.cash_floor - state.cash) if not buy and lot else 0
                 if need > 0:
                     gap = max(gap, min(start_vals[c], need))
                 if gap <= 0:
@@ -245,6 +261,41 @@ def plan(
                 reasons = gate(c, spec, q, side, day, restrictions, historical)
                 if reasons:
                     blocked[c] = reasons
+                    continue
+                if buy:
+                    budget = min(
+                        buy_left,
+                        money(state.cash - keep),
+                        restrictions.buy_caps.get(c, math.inf),
+                    )
+                else:
+                    budget = math.inf
+                if c in cfg.open_end:
+                    if buy and transferable < cfg.open_end[c].min_subscription:
+                        blocked[c] = [
+                            "无可转出的非储备现金，场内卖出回款不用于同日申购"
+                        ]
+                        continue
+                    order, why = request(
+                        state,
+                        c,
+                        side,
+                        day,
+                        q,
+                        cfg.open_end[c],
+                        costs,
+                        budget=min(gap, budget, transferable),
+                        units=gap / q.close,
+                    )
+                    if not order:
+                        blocked[c] = [why]
+                        continue
+                    order.post(state, day)
+                    orders.append(asdict(order))
+                    if buy:
+                        transferable = money(transferable + order.cash_change)
+                        if buy_budget:
+                            buy_left = money(buy_left + order.cash_change)
                     continue
                 # A nearest-lot round-up must still improve tracking after costs.
                 nearest = math.floor(gap / (q.close * lot) + 0.5) * lot
@@ -265,15 +316,8 @@ def plan(
                             lo = mid + 1
                     nearest = max(nearest, hi * lot)
                 qty = min(nearest, int(q.median_amount * costs.participation / q.close))
-                if buy:
-                    budget = min(
-                        buy_left,
-                        money(state.cash - keep),
-                        restrictions.buy_caps.get(c, math.inf),
-                    )
-                else:
+                if not buy:
                     qty = min(qty, state.shares[c])
-                    budget = math.inf
                 order, why = size_order(c, side, qty, q.close, lot, costs, budget)
                 if (
                     order

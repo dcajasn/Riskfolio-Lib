@@ -1,4 +1,4 @@
-"""Settled CNY, ETF shares and accrued cash distributions."""
+"""Settled CNY, fund holdings, pending cash distributions and redemptions."""
 
 from __future__ import annotations
 
@@ -21,16 +21,30 @@ class Due:
     amount: float
 
 
+@dataclass(frozen=True)
+class Redemption:
+    code: str
+    trade_date: str
+    net: float
+
+
 @dataclass
 class Book:
     cash: float = 0.0
-    shares: dict[str, int] = field(default_factory=dict)
+    shares: dict[str, int | float] = field(default_factory=dict)
     money_fund: float = 0.0
     pending: dict[str, Due] = field(default_factory=dict)
+    # OTC bond-fund units are kept in FIFO lots. Proceeds are never cash
+    # until credited on a later date.
+    lots: dict[str, list[tuple[str, float]]] = field(default_factory=dict)
+    redemptions: dict[str, Redemption] = field(default_factory=dict)
 
     @property
     def accrued(self) -> float:
-        return money(sum(d.amount for d in self.pending.values()))
+        return money(
+            sum(d.amount for d in self.pending.values())
+            + sum(r.net for r in self.redemptions.values())
+        )
 
     @property
     def liquid_sleeve(self) -> float:
@@ -52,7 +66,7 @@ class Book:
                     action.code,
                     day,
                     action.pay,
-                    money(qty * Decimal(str(round(action.dividend, 10)))),
+                    money(Decimal(str(qty)) * Decimal(str(round(action.dividend, 10)))),
                 )
         if simulated:
             for key, due in list(self.pending.items()):
@@ -73,8 +87,52 @@ class Book:
         else:
             self.shares.pop(code, None)
 
+    def subscribe(self, code, day, units, debit):
+        if debit > self.cash or units <= 0 or debit <= 0:
+            raise Problem("申购金额、可用现金或确认份额异常。")
+        self.cash = money(self.cash - debit)
+        self.receive_units(code, day, units)
+
+    def receive_units(self, code, day, units):
+        self.shares[code] = money(self.shares.get(code, 0) + units)
+        self.lots.setdefault(code, []).append((day, units))
+
+    def redeem(self, code, day, units, credit, ref):
+        if (
+            units <= 0
+            or units > self.shares.get(code, 0)
+            or credit <= 0
+            or ref in self.redemptions
+        ):
+            raise Problem("可赎回份额或赎回款异常。")
+        left = units
+        lots = self.lots[code]
+        while left:
+            bought, held = lots[0]
+            used = min(left, held)
+            left = money(left - used)
+            if used == held:
+                lots.pop(0)
+            else:
+                lots[0] = (bought, money(held - used))
+        if lots:
+            self.shares[code] = money(self.shares[code] - units)
+        else:
+            del self.shares[code]
+            del self.lots[code]
+        self.redemptions[ref] = Redemption(code, day, credit)
+
+    def settle(self, ref: str, day: str):
+        due = self.redemptions.get(ref)
+        if not due or day <= due.trade_date:
+            raise Problem("赎回款不存在、已确认或尚未到可确认日期。")
+        self.cash = money(self.cash + due.net)
+        del self.redemptions[ref]
+
     def values(self, quotes: dict[str, Quote]) -> dict[str, float]:
-        return {c: money(qty * quotes[c].close) for c, qty in self.shares.items()}
+        return {
+            c: position_value(qty, quotes[c].close) for c, qty in self.shares.items()
+        }
 
     def breakdown(self, cfg: Config, quotes: dict[str, Quote]) -> dict:
         amounts = dict.fromkeys(SLEEVES, 0.0)
@@ -89,7 +147,16 @@ class Book:
             "settled_cash": self.cash,
             "money_fund": self.money_fund,
             "receivables": self.accrued,
-            "etf_values": values,
+            "pending_redemption_cash": money(
+                sum(v.net for v in self.redemptions.values())
+            ),
+            "product_values": values,
+            "etf_values": {c: v for c, v in values.items() if c not in cfg.open_end},
+            "open_end_values": {c: v for c, v in values.items() if c in cfg.open_end},
             "amounts": amounts,
             "weights": {k: x / total if total else 0.0 for k, x in amounts.items()},
         }
+
+
+def position_value(quantity, price):
+    return money(Decimal(str(price)) * Decimal(str(quantity)))

@@ -9,7 +9,7 @@ from datetime import date
 
 import pandas as pd
 
-from .book import Book, money
+from .book import Book, money, position_value
 from .config import STRATEGIES, Config, Problem, now
 from .market import Market
 from .metrics import summarize, xirr
@@ -19,6 +19,10 @@ FIELDS = {
     "opening": {"cash", "shares", "money_fund"},
     "buy": {"code", "shares", "price", "fee"},
     "sell": {"code", "shares", "price", "fee"},
+    "subscribe": {"code", "shares", "amount", "fee"},
+    "redeem": {"code", "shares", "amount", "fee"},
+    "reinvest": {"code", "shares", "amount"},
+    "settle": {"ref"},
     "deposit": {"amount"},
     "withdraw": {"amount"},
     "interest": {"amount"},
@@ -65,25 +69,37 @@ def validate_event(evt, cfg: Config):
         raise Problem("拒绝未来流水。")
     if "amount" in evt:
         number(evt["amount"])
-    if "code" in evt and evt["code"] not in cfg.etfs:
-        raise Problem("未知场内产品，货基应使用 fund_in/fund_out/fund_income。")
+    if "code" in evt and evt["code"] not in cfg.assets:
+        raise Problem("未知产品，货基应使用 fund_in/fund_out/fund_income。")
     if k == "opening":
         number(evt["cash"], zero=True)
         number(evt["money_fund"], zero=True)
-        if not isinstance(evt["shares"], dict) or set(evt["shares"]) - set(cfg.etfs):
-            raise Problem("期初持仓必须是境内 ETF 代码到份额的映射。")
-        for qty in evt["shares"].values():
-            if type(qty) is not int or not 0 < qty <= 1e10:
+        if not isinstance(evt["shares"], dict) or set(evt["shares"]) - set(cfg.assets):
+            raise Problem("期初持仓必须是已配置的产品代码到份额的映射。")
+        for code, qty in evt["shares"].items():
+            if code in cfg.open_end:
+                number(qty)
+            elif type(qty) is not int or not 0 < qty <= 1e10:
                 raise Problem("场内份额须为正整数。")
     if k in ("buy", "sell"):
+        if evt["code"] not in cfg.etfs:
+            raise Problem("场外基金请使用 subscribe/redeem。")
         number(evt["fee"], zero=True)
         number(evt["price"], cents=False)
         if type(evt["shares"]) is not int or not 0 < evt["shares"] <= 1e10:
             raise Problem("场内份额须为正整数。")
     if k == "dividend":
         iso_day(evt["ex_date"])
-    if k == "void" and not isinstance(evt["ref"], str):
-        raise Problem("冲正须指定原始流水 id。")
+    if k in ("subscribe", "redeem", "reinvest"):
+        if evt["code"] not in cfg.open_end:
+            raise Problem("申赎及红利转份额仅适用于已配置的场外基金。")
+        number(evt["shares"])
+    if k in ("subscribe", "redeem"):
+        number(evt["fee"], zero=True)
+        if evt["amount"] <= evt["fee"]:
+            raise Problem("申赎金额与费用不符。")
+    if k in ("void", "settle") and not isinstance(evt["ref"], str):
+        raise Problem("须指定原始流水 id。")
 
 
 def merge(existing, incoming, cfg):
@@ -122,8 +138,8 @@ def settings(cfg: Config, preferences: dict):
     costs = cfg.costs.personalized(preferences.get("trading", {}))
     for key in ("no_buy", "no_sell"):
         value = preferences.get(key, [])
-        if not isinstance(value, list) or any(c not in cfg.etfs for c in value):
-            raise Problem("限制清单仅接受配置内的 ETF 代码。")
+        if not isinstance(value, list) or any(c not in cfg.assets for c in value):
+            raise Problem("限制清单仅接受配置内的产品代码。")
     limits = Restrictions(
         frozenset(preferences.get("no_buy", [])),
         frozenset(preferences.get("no_sell", [])),
@@ -160,8 +176,13 @@ def post(book, item, market, at):
         book.cash, book.money_fund = item["cash"], item["money_fund"]
         book.shares = item["shares"].copy()
         if book.shares and str(at.date()) != item["date"]:
-            raise Problem("有场内持仓时请用已有收盘行情的交易日作为期初日。")
+            raise Problem("有持仓时请用已有收盘行情的交易日作为期初日。")
         quotes = market.quotes(at, book.shares)
+        for code, qty in book.shares.items():
+            if code in market.cfg.open_end:
+                if quotes[code].nav_date != item["date"]:
+                    raise Problem("期初日场外净值未确认。")
+                book.lots[code] = [(item["date"], qty)]
         return book.breakdown(market.cfg, quotes)["total"]
     if kind in ("buy", "sell"):
         code, price = item["code"], item["price"]
@@ -176,6 +197,27 @@ def post(book, item, market, at):
             raise Problem("成交量或价格超出当日行情，请核对代码、单位及日期。")
         qty = item["shares"] * (1 if kind == "buy" else -1)
         book.trade(code, qty, price, item["fee"])
+    elif kind in ("subscribe", "redeem", "reinvest"):
+        code, qty, day = item["code"], item["shares"], item["date"]
+        quote = market.quotes(at, [code])[code]
+        if quote.nav_date != day or not quote.nav:
+            raise Problem("基金申赎请用已公布净值的申请计价日。")
+        nav_amount = value + (-1 if kind == "subscribe" else 1) * item.get("fee", 0)
+        if abs(money(position_value(qty, quote.nav) - nav_amount)) > 0.02:
+            raise Problem("申赎金额、份额、净值与费用不符，请核对计价日及含费口径。")
+        if kind == "subscribe":
+            book.subscribe(code, day, qty, value)
+        elif kind == "reinvest":
+            due = book.pending.pop(f"{code}@{day}", None)
+            if not due or abs(money(value - due.amount)) > 0.01:
+                raise Problem("红利转份额必须与同日的未确认应收分红匹配。")
+            book.receive_units(code, day, qty)
+        else:
+            if qty > money(sum(n for d, n in book.lots.get(code, []) if d < day)):
+                raise Problem("可赎回份额不足，不能赎回当日申购的份额。")
+            book.redeem(code, day, qty, value, item["id"])
+    elif kind == "settle":
+        book.settle(item["ref"], item["date"])
     elif kind in ("deposit", "withdraw", "expense", "interest"):
         flow = -value if kind in ("withdraw", "expense") else value
         book.cash = money(book.cash + flow)
@@ -219,6 +261,9 @@ class AccountView:
             "pending_distributions": {
                 k: asdict(d) for k, d in self.book.pending.items()
             },
+            "pending_redemptions": {
+                k: asdict(d) for k, d in self.book.redemptions.items()
+            },
             "time_weighted": None,
             "xirr": xirr(self.flows, self.end, self.total),
             "method": "入金按日初、出金按日末，期初按收盘市值。分红到账须确认。"
@@ -249,7 +294,7 @@ def reconcile(market: Market, events: list, statement: dict) -> dict:
     book = view.book
     shares = statement["shares"]
     quantities = {
-        c: shares.get(c, 0) - book.shares.get(c, 0)
+        c: money(shares.get(c, 0) - book.shares.get(c, 0))
         for c in sorted(set(shares) | set(book.shares))
         if shares.get(c, 0) != book.shares.get(c, 0)
     }
@@ -260,8 +305,9 @@ def reconcile(market: Market, events: list, statement: dict) -> dict:
         "matched": not (quantities or cash or fund),
         "difference": {"cash": cash, "money_fund": fund, "shares": quantities},
         "pending_distributions": [asdict(d) for d in book.pending.values()],
-        "note": "差额为券商记录减账本。仅核对可用现金、货基及场内份额。"
-        "未确认分红单列。请核对冻结资金和在途交易，未自动修改流水。",
+        "pending_redemptions": {k: asdict(d) for k, d in book.redemptions.items()},
+        "note": "差额为对账单减账本。仅核对可用现金、货基及基金份额。"
+        "未确认分红和赎回款单列。请核对冻结资金和在途交易，未自动修改流水。",
     }
 
 
@@ -307,7 +353,10 @@ def replay(market: Market, events: list, cutoff: date | None = None) -> AccountV
         base = money(total + deposits)
         total = money(
             book.liquid_sleeve
-            + sum(q * market.frames[c].at[at, "close"] for c, q in book.shares.items())
+            + sum(
+                position_value(q, market.frames[c].at[at, "close"])
+                for c, q in book.shares.items()
+            )
         )
         if base > 0:
             if not units:
