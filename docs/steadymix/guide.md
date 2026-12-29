@@ -52,6 +52,7 @@ umask 077
 | 一次刷新，比较当前所有策略 | `./sm analyze --compare` |
 | 看当前持仓、目标和应否操作 | `./sm analyze --offline --text` |
 | 模拟用新增 1 万元补低配资产 | `./sm analyze --offline --contribution 10000 --text` |
+| 试算场外国开债版本，明确选择后使用 | `./sm analyze --offline --profile retail --contribution 10000 --text` |
 | 从已到账的入金或分红中最多再投 1 万元 | `./sm analyze --offline --deploy-cash 10000 --text` |
 | 临时保留 2 万元可用现金 | `./sm analyze --offline --cash-floor 20000` |
 | 提前复核偏离 | `./sm analyze --offline --review-now` |
@@ -67,9 +68,19 @@ umask 077
 - `actual` 是原账户估值，`strategy.weights` 是模型比例。`plan.before` 已包括试算新增金额。`plan.target_amounts` 与 `product_targets` 考虑现金底线及被占用的资金，分配到分。`drift` 为当前占比减目标占比，正值表示超配。`shortfall` 为目标金额减当前金额，正值表示资金缺口。
 - `plan.action=unfunded` 表示没有可配置资金。`blocked` 表示历史分析、行情失效或宏观模型缺少信号，不应给出交易清单。`hold` 表示按原因保持或等待，包括区间内、未到复核日、资金不足或成本过高。`review_orders` 是估算的人工复核清单。某一只基金被拦截时，即使其他基金可交易，也要展示 `plan.blocked`。
 - 每月首个实际交易日收盘后复核，单类偏离至少 5 个百分点才启动调仓。`wide` 为 10 个百分点。`--review-now` 只提前复核，保留阈值和全部限制。初次建仓、现金底线、模拟新增资金单独判断。`--contribution` 只动用假设增加的资金，不卖出也不改账，已记入的实际入金不可重复叠加。已到账的资金可改用 `--deploy-cash 金额`，仅使用账本中已有的可用现金，不新增本金、不卖出、不动用储备，不会生成实际流水。两种模式互斥。
-- `orders` 按先卖后买排列。`reference` 为收盘参考价，`price_with_slippage` 为含不利滑点的估算价，`amount` 为估算成交额，`commission` 为佣金，`cash_change` 为含佣净现金变化。`estimated_cost` 已含滑点和佣金。`projected` 为按参考价重估的模拟结果。`contribution_unused` 为未用新增资金。实际成交后先核实可用余额，再重算买入，避免重复执行。
-- `cash_floor` 是立即可用现金的绝对底线。未赎回货基和待收分红按现金类估值，不作为可用余额。检查 `unmet_cash_floor` 和 `fund_redemption_to_review`。能用货基填平缺口时，先核对赎回额度及到账时间。小额缺口有时宜补入现金。更大缺口可能触发提前卖出，整手约束可使卖出金额超过缺口。
-- `risk.actual` 和 `risk.target` 分开估计波动、相关性、95% 历史尾部平均损失、方差贡献和历史压力。`historical_stress` 将当前比例放入历史真实连续区间，现金零收益，分红再投，区间内不调仓。它不能代表个人已实现业绩。`macro.observations` 含实际观察期、设定的可用日和过期状态。只有 `used_for_weights=true` 时宏观变量才直接调整权重。
+- `orders` 按先卖后买排列。以下字段适用于场内 ETF。`reference` 为收盘参考价，`price_with_slippage` 为含不利滑点的估算价，`amount` 为估算成交额，`commission` 为佣金，`cash_change` 为含佣净现金变化。`estimated_cost` 已含滑点和佣金。`projected` 为按参考价重估的模拟结果。`contribution_unused` 为未用新增资金。实际成交后先核实可用余额，再重算买入，避免重复执行。
+- `cash_floor` 是立即可用现金的绝对底线。未赎回货基、待收分红和在途赎回款按现金类估值，不作为可用余额。检查 `unmet_cash_floor` 和 `fund_redemption_to_review`。能用货基填平缺口时，先核对赎回额度及到账时间。小额缺口有时宜补入现金。更大缺口可能触发提前卖出，整手约束可使卖出金额超过缺口。
+- `risk.actual`、`risk.target` 和有拟交易时的 `risk.projected` 分开估计波动、相关性、95% 历史尾部平均损失、方差贡献和历史压力。`historical_stress` 将当前比例放入历史真实连续区间，现金零收益，分红再投，区间内不调仓。它不能代表个人已实现业绩。`macro.observations` 含实际观察期、设定的可用日和过期状态。只有 `used_for_weights=true` 时宏观变量才直接调整权重。
+
+### 小额账户和可选的场外债基
+
+一手 511260 的金额可能超过全部债券预算。`instruments` 中查看每只 ETF 的 `one_lot_value` 和计入摩擦后的 `one_lot_cash_estimate`，再以 `plan.projected.amounts` 判断预计实际分布。`product_values` 包括全部投资产品，`etf_values` 和 `open_end_values` 分列场内和场外市值。整手、费率、现金或流动性不足时，系统保留现金，报告偏差。它不会为凑齐仓位而加杠杆。
+
+可单独试算 `--profile retail`，将债券目标映射到场外广发中债 7–10 年国开债指数 A（003376）。这会引入政策性银行信用、利差和赎回等待风险。请先看[小额资金研究与费用假设](retail.md)。默认仍为 `core`。从早期快照升级后先运行 `./sm update`，旧快照没有该基金。
+
+- `venue=open_end` 的申购指令按 `subscription_total` 总额含费申请，`amount` 是预计净申购金额，`shares` 仅为估算。赎回按 `shares` 申请，`amount` 是预计赎回总额，`redemption_receivable` 为待到账净额，`cash_change` 为零。`commission` 在场外表示申赎费用。没有场内滑点价格。以实际平台的申请截止时间、限额、份额、费用、到账日和可转出余额为准。
+- 系统先分配 ETF 整手，再估算场外可申购金额。场外申购不能依赖同日卖出 ETF 回款。提交前需要单独预留申购总额，若成交金额、资金划转或平台状态变化，应重新计算。默认最低交易金额 1,000 元仍生效，基金页面的起点为 10 元。
+- 缺少当前净值、状态不明确、费用表变化、当日查询未确认或个人限制都会暂停相关建议。持有期按已知最早的实际申购计价日或期初日保守起算，先扣 15 天确认缓冲，再要求至少 30 天。收益默认按现金分红处理。若场外基金实际按除息日净值将全额红利再投资，用平台已确认的 `reinvest` 流水入账，不能重复记现金。
 
 ## 4. 录入流水、对账与复盘
 
@@ -99,9 +110,13 @@ umask 077
 
 | 类型 | 除公共字段外必需的字段 | 记账含义 |
 |---|---|---|
-| `opening` | `cash, money_fund, shares` | 收盘现金、按面值计的货基余额与 ETF 份额 |
+| `opening` | `cash, money_fund, shares` | 收盘现金、按面值计的货基余额与产品份额，场外 003376 可精确到 0.01 份 |
 | `deposit / withdraw` | `amount` | 正金额的外部入金或出金 |
 | `buy / sell` | `code, shares, price, fee` | 实际买卖，`fee` 为实际总费用，可为零 |
+| `subscribe` | `code, shares, amount, fee` | 已确认的场外申购，`amount` 为含申购费的实际扣款 |
+| `redeem` | `code, shares, amount, fee` | 已确认的场外赎回，`amount` 为扣赎回费后的净额，先列应收 |
+| `reinvest` | `code, shares, amount` | 场外全额红利转份额，日期取除息日，填写实际转投金额及新增份额，不动用现金 |
+| `settle` | `ref` | 实际到账后填写，`ref` 为赎回流水 ID，整笔确认一次 |
 | `interest / expense` | `amount` | 实际利息或单独扣款，影响收益 |
 | `fund_in / fund_out` | `amount` | 已确认的货基转入、赎回到账，不改变外部投入 |
 | `fund_income` | `amount` | 实际已结转至货基余额的收益 |
@@ -110,7 +125,9 @@ umask 077
 
 同 ID 同内容自动去重，内容变化会拒绝。预演后核对返回的估值、份额、现金及版本。实际写入用 `./sm ledger add --offline --revision <预演版本> < "$HOME/private/events.json"`。多会话同时工作时再用 `--snapshot` 代替 `--offline` 锁定行情。订正用新 ID 的 `void` 和更正记录一起提交。冲正会重算整段历史，原报告保持不变。`./sm ledger list` 包含原始私有流水，仅在必要时查看。
 
-分红按除息前持有份额自动确认为应收，实际到账后手工用 `dividend` 转为可用现金。不要再当作入金。拆分自动处理。待确认清单见 `performance.pending_distributions`。货基不会按公开万份收益自动替你入账。对账使用完整收盘单，`cash` 是账本可用口径，`money_fund` 是实际货基余额。格式与期初相同，去掉 `id` 和 `kind`。
+`subscribe` 和 `redeem` 只记录已确认的场外交易，日期使用申请的净值计价日，金额、费用、份额填平台实际记录。系统核对申购扣款减费、赎回净款加费是否与当日单位净值乘份额一致，允许 0.02 元舍入差异。`settle` 日期必须晚于赎回计价日，核对 `pending_redemptions`，切勿重复录成外部入金。尚未确认的申请或在途转出请在再次分析时人工扣除对应预算或等确认后再操作。
+
+分红按除息前持有份额自动确认为应收，实际到账后手工用 `dividend` 转为可用现金。003376 的 `reinvest` 只支持已确认的无额外费用、按除息日净值转份额的情况，与同笔 `dividend` 互斥。其他转投方式需先向渠道核实。不要再当作入金。场内拆分自动处理。场外折算需另行核对。待确认清单见 `performance.pending_distributions`。货基不会按公开万份收益自动替你入账。对账使用完整收盘单，`cash` 是账本可用口径，`money_fund` 是实际货基余额。格式与期初相同，去掉 `id` 和 `kind`。
 
 ```bash
 ./sm reconcile --offline --no-save < "$HOME/private/statement.json"
@@ -137,7 +154,7 @@ umask 077
 
 `--limits-stdin` 接收 `{"date":"YYYY-MM-DD","buy_caps":{"513500":2000}}`。务必替换为实际当天日期和经核实的每只产品可买金额，额度包含佣金，0 表示禁止。跨境买入还需已确认开放申购、有效净值与溢价合格。场内交易与一级市场申赎是不同渠道，系统采用保守额外限制。QDII 收盘与滞后净值之差并非盘中 iNAV 溢价，仍需在下单前核实。`no_buy` 和 `no_sell` 均优先于计划。
 
-产品组合、计算公式和局限见[研究报告](research.md)。`steady` 是项目默认。切换产品组合时，组合外的既有 ETF 会按同类资产计入偏差，避免自动清仓换品。请另行核实久期、跟踪标的和币种敞口。未支持的产品不能假冒其他代码。只记录组合的一部分时，所有结论也仅涵盖这部分。
+产品组合、计算公式和局限见[研究报告](research.md)。`steady` 是项目默认。切换产品组合时，组合外的既有产品 会按同类资产计入偏差，避免自动清仓换品。请另行核实久期、跟踪标的和币种敞口。未支持的产品不能假冒其他代码。只记录组合的一部分时，所有结论也仅涵盖这部分。
 
 ## 6. 研究、备份与故障处理
 
@@ -150,7 +167,7 @@ umask 077
 ./sm verify-market --start 2012-01-01 --source yahoo --impact
 ```
 
-`--start` 和 `--end` 限制模拟区间，开始日早于预热完成日时自动后移。`--detail` 包含日净值、信号、成交及追加资金。`--sweep` 仅测试理想化货基收益。`verify-market` 联网比较缓存与腾讯或 Yahoo Finance 的日期及未复权收盘价，`--impact` 替换共同日期上的差异价做敏感性分析。核对不会覆盖原快照，应检查 `complete_match` 和各产品差异明细。外部服务限流或缺数据时不要反复密集请求。
+`--start` 和 `--end` 限制模拟区间，开始日早于预热完成日时自动后移。`--detail` 包含日净值、信号、成交及追加资金。`--sweep` 仅测试理想化货基收益。`verify-market` 联网比较场内 ETF 缓存与腾讯或 Yahoo Finance 的日期及未复权收盘价，未覆盖的场外产品列于 `outside_exchange_scope`，`--impact` 替换共同日期上的差异价做敏感性分析。核对不会覆盖原快照，应检查 `complete_match` 和各产品差异明细。外部服务限流或缺数据时不要反复密集请求。
 
 ```bash
 umask 077
@@ -183,7 +200,8 @@ mkdir -p "$HOME/private/steadymix"
 
 第二条命令使用真实联网行情和一次性虚构账户，校验跨进程入账、对账、调仓、业绩、备份与恢复。安装可选测试依赖 `uv pip install --python .venv/bin/python pgserver==0.1.4` 后可追加 `--postgres` 测试临时 PostgreSQL。本机临时验证不代表你的远程库已经开通。
 
-架构沿调用流程划分。`cli.py` 编排，`feeds.py` 通过 `Fetch` 适配外部源，`market.py` 提供按时点可见的数据，`strategy.py` 通过 `Strategy` 和 Riskfolio 计算，`trading.py` 共享交易规则，`book.py` 及 `ledger.py` 重放持仓，`store.py` 的 `Repository` 适配两种数据库。`backtest.py`、`research.py`、`diagnostics.py` 与实际账户隔离。参数和已核验的历史事件分别在 `steadymix/policy.toml`、`steadymix/actions.json`。修改策略参数后需重新跑测试与样本外研究。
+架构沿调用流程划分。`cli.py` 编排，`feeds.py` 通过 `Fetch` 适配外部源，`market.py` 提供按时点可见的数据，`strategy.py` 通过 `Strategy` 和 Riskfolio 计算，`trading.py` 与 `funds.py` 共享计划及执行规则，`book.py` 及 `ledger.py` 重放持仓，`store.py` 的 `Repository` 适配两种数据库。`backtest.py`、`research.py`、`diagnostics.py` 与实际账户隔离。参数和已核验的历史事件分别在 `steadymix/policy.toml`、`steadymix/actions.json`。修改策略参数后需重新跑测试与样本外研究。
+
 ### 部署前验证共享库客户端
 
 在有 PostgreSQL 服务端二进制文件、OpenSSL 和普通非 root 用户的测试环境，可运行 `.venv/bin/python scripts/steadymix/check_shared.py /本机/PostgreSQL/bin`。它只在本机回环地址创建并关闭一次性测试库，验证受信证书、错误 CA 拦截、同版本并发写入与重启后读取。不会连接已绑定的私人数据库。
