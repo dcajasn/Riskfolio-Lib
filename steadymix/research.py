@@ -106,7 +106,9 @@ def study(market: Market, *, select_only=False) -> dict:
             if label != "money_fund_proxy":
                 raise
             results["sensitivity"][label] = {"skipped": str(exc)}
-    for profile in ("five_year", "thirty_year", "extended"):
+    for profile in ("five_year", "short_bond", "thirty_year", "extended"):
         if set(market.cfg.profiles[profile]) <= market.frames.keys():
             results["sensitivity"][profile] = Backtest(market, profile).compare(names)
+        else:
+            results["sensitivity"][profile] = {"skipped": "缺少该产品组合的行情"}
     return results

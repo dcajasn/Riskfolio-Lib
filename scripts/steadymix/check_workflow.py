@@ -104,6 +104,16 @@ def verify(postgres=False):
         go("market-export", str(snapshot))
         report = go("ledger", "add", "--offline", payload=EVENTS)
         assert report["shares"] == {"510300": 34000, "511260": 300, "518880": 1000}
+        statement = dict(
+            date=report["valuation_as_of"],
+            cash=report["settled_cash"],
+            money_fund=0,
+            shares=report["shares"],
+        )
+        assert go("reconcile", "--offline", "--no-save", payload=statement)["matched"]
+        statement["cash"] += 1
+        mismatch = go("reconcile", "--offline", "--no-save", payload=statement)
+        assert not mismatch["matched"] and mismatch["difference"]["cash"] == 1
         if postgres:
             env["STEADYMIX_HOME"] = str(base / "another-client")
         assert go("ledger", "add", "--offline", payload=EVENTS)["added"] == 0

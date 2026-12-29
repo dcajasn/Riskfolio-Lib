@@ -77,8 +77,14 @@ class Market:
         self.macro = {k: series(x) for k, x in data["macro"].items()}
         self.releases = {k: availability(s, k) for k, s in self.macro.items()}
         self.calendar = pd.to_datetime([r[0] for r in data["funds"]["510300"]["bars"]])
-        if self.calendar.diff().max() > pd.Timedelta(days=15):
-            raise Problem("交易日历存在长缺口。")
+        if (
+            not self.calendar.is_monotonic_increasing
+            or not self.calendar.is_unique
+            or self.calendar.empty
+            or self.calendar.diff().max() > pd.Timedelta(days=15)
+            or (self.calendar.day_of_week > 4).any()
+        ):
+            raise Problem("交易日历存在重复、非工作日或长缺口。")
         self.end = self.calendar[-1]
         for c, fund in sorted(data["funds"].items()):
             self.frames[c] = self._frame(c, fund)
@@ -91,6 +97,11 @@ class Market:
             fund["bars"], columns=["day", "open", "high", "low", "close", "volume"]
         ).set_index("day")
         df.index = pd.to_datetime(df.index)
+        if not df.index.is_unique or not df.index.is_monotonic_increasing:
+            raise Problem(f"{code} 交易日重复或次序错误。")
+        extra = df.index[df.index >= self.calendar[0]].difference(self.calendar)
+        if len(extra):
+            raise Problem(f"{code} 交易日期与日历不符，可能有行情缺失。")
         df = df.reindex(self.calendar[self.calendar >= df.index[0]])
         if df.empty:
             raise Problem(f"{code} 没有可估值日期。")
@@ -260,6 +271,10 @@ class Market:
                     "last": f.index[f.volume > 0][-1].date().isoformat(),
                     "bars": int((f.volume > 0).sum()),
                     "no_trade": int((f.volume == 0).sum()),
+                    "nav_date": str(f.iloc[-1].nav_date.date())
+                    if pd.notna(f.iloc[-1].nav_date)
+                    else None,
+                    "mark": str(f.iloc[-1]["mark"]),
                 }
                 for c, f in self.frames.items()
             },

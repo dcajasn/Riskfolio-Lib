@@ -150,6 +150,33 @@ class Model:
         return out
 
 
+def historical_shocks(history: pd.DataFrame, w: np.ndarray) -> dict:
+    """Shock today's allocation by actual, synchronous multi-session asset returns."""
+    growth = (1 + history).cumprod()
+    detail = {}
+    for span in (1, 20, 63, 242):
+        if len(history) < span:
+            continue
+        scenarios = (growth / growth.shift(span, fill_value=1) - 1).iloc[span - 1 :]
+        worst = (scenarios @ w).idxmin()
+        impacts = scenarios.loc[worst] * w
+        first = history.index[history.index.get_loc(worst) + 1 - span]
+        detail[str(span)] = {
+            "first_return": str(first.date()),
+            "last_return": str(worst.date()),
+            "return": float(impacts.sum()),
+            "by_asset": impacts.to_dict(),
+            "windows": len(scenarios),
+        }
+    return {
+        "start": str(history.index[0].date()),
+        "end": str(history.index[-1].date()),
+        "worst_by_sessions": detail,
+        "note": "用当前比例经历各历史区间的含息涨跌。区间内不调仓、分红再投，"
+        "现金收益为零，未计摩擦。仅为压力回放，不是实际业绩或损失上限。",
+    }
+
+
 def risk_view(market: Market, at, fractions: dict[str, float]) -> dict:
     """Constant-weight lookback for risk diagnostics, never reported as achieved P&L."""
     import riskfolio as rp
@@ -161,7 +188,8 @@ def risk_view(market: Market, at, fractions: dict[str, float]) -> dict:
     market.require(codes)
     obs = cfg.model["lookback"]
     x = pd.concat({c: market.frames[c]["return"].loc[:at] for c in codes}, axis=1)
-    x = x.dropna().tail(obs)
+    history = x.dropna()
+    x = history.tail(obs)
     if len(x) < 30:
         return {"observations": len(x), "note": "样本过短，暂不可估算。"}
     w = np.array([fractions[c] for c in codes])
@@ -187,6 +215,7 @@ def risk_view(market: Market, at, fractions: dict[str, float]) -> dict:
         ),
         "correlation": x.corr().fillna(0).round(6).to_dict(),
         "variance_share": dict(zip(codes, contributions(w, cov).tolist(), strict=True)),
+        "historical_stress": historical_shocks(history, w),
         "cross_border_weight": sum(
             fractions[c] for c in codes if cfg.products[c].cross_border
         ),

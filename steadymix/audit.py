@@ -1,26 +1,52 @@
-"""Independent comparison against unadjusted Tencent exchange closes."""
+"""Comparison of unadjusted closes. The primary market never gets overwritten."""
 
 from __future__ import annotations
 
 import json
 import math
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import date
+from datetime import date, datetime
+
+import requests
 
 from .backtest import Backtest
-from .config import Problem, digest
+from .config import CN, Problem, digest
 from .feeds import Fetch, https
 from .market import Market
 
 URL = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh{},day,{},{},640,"
+YAHOO = (
+    "https://query1.finance.yahoo.com/v8/finance/chart/{}.SS?"
+    "period1={}&period2={}&interval=1d&events=div%2Csplits"
+)
 
 
-def compare_prices(code, bars, start, end, fetch: Fetch = https):
-    primary = {row[0]: row[4] for row in bars if start <= row[0] <= end}
-    if not primary:
-        raise Problem("核对期内无行情。")
-    start = min(primary)
+def _yahoo(code, start, end, fetch):
+    def epoch(day):
+        return int(datetime.fromisoformat(day).replace(tzinfo=CN).timestamp())
+
+    url = YAHOO.format(code, epoch(start), epoch(end) + 86400)
+    raw = fetch(url)
+    result = json.loads(raw)["chart"]["result"][0]
+    meta = result["meta"]
+    if meta.get("currency") != "CNY" or meta.get("symbol") != code + ".SS":
+        raise Problem("复核源币种或标的错误。")
+    rows = zip(
+        result["timestamp"], result["indicators"]["quote"][0]["close"], strict=True
+    )
+    prices = {}
+    for stamp, value in rows:
+        day = datetime.fromtimestamp(stamp, CN).date().isoformat()
+        if not start <= day <= end or value is None:
+            continue
+        close = round(float(value), 3)
+        if not 0 < close < 10000 or day in prices:
+            raise Problem("复核源日期或价格异常。")
+        prices[day] = close
+    return prices, {url: digest(raw)}
+
+
+def _tencent(code, start, end, fetch):
     other, manifest = {}, {}
     for year in range(
         date.fromisoformat(start).year, date.fromisoformat(end).year + 1, 2
@@ -36,7 +62,25 @@ def compare_prices(code, bars, start, end, fetch: Fetch = https):
                 if not 0 < close < 10000 or row[0] in other:
                     raise Problem("复核源日期或价格异常。")
                 other[row[0]] = close
+    return other, manifest
+
+
+def compare_prices(code, bars, start, end, fetch: Fetch = https, source="tencent"):
+    primary = {row[0]: row[4] for row in bars if start <= row[0] <= end}
+    if not primary:
+        raise Problem("核对期内无行情。")
+    start = min(primary)
+    adapter = {"tencent": _tencent, "yahoo": _yahoo}[source]
+    try:
+        other, manifest = adapter(code, start, end, fetch)
+    except (requests.RequestException, KeyError, ValueError, TypeError, IndexError):
+        raise Problem(
+            f"{source} 的 {code} 复核数据不可用。可稍后重试或切换 --source，"
+            "本次核对没有完成，原始行情未修改。"
+        ) from None
     common = sorted(primary.keys() & other.keys())
+    if not common:
+        raise Problem("没有可交叉核验的共同交易日。")
     diff = [
         day
         for day in common
@@ -64,26 +108,30 @@ def compare_prices(code, bars, start, end, fetch: Fetch = https):
 
 
 def verify_market(
-    market: Market, profile: str, start="2013-01-01", fetch: Fetch = https
+    market: Market,
+    profile: str,
+    start="2013-01-01",
+    fetch: Fetch = https,
+    source="tencent",
 ):
     codes = market.cfg.profiles[profile]
     market.require(codes)
     end = str(market.end.date())
 
-    def verify(c):
-        return compare_prices(c, market.data["funds"][c]["bars"], start, end, fetch)
-
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        results = dict(zip(codes, pool.map(verify, codes), strict=True))
+    # Run sequentially. Stop after one failed source request.
+    results = {
+        c: compare_prices(c, market.data["funds"][c]["bars"], start, end, fetch, source)
+        for c in codes
+    }
     return {
         "as_of": end,
         "snapshot": market.id,
         "primary": "Sina",
-        "secondary": "Tencent",
+        "secondary": {"tencent": "Tencent", "yahoo": "Yahoo Finance"}[source],
         "profile": profile,
         "records": results,
         "complete_match": all(x["complete_match"] for x in results.values()),
-        "scope": "只核对未复权收盘价和日期。两家可能使用相同上游源。",
+        "scope": "只核对未复权收盘价和日期。来源可能有共同上游，个别报价可能是净值。",
     }
 
 
@@ -93,6 +141,10 @@ def impact(market: Market, report: dict):
         raise Problem("核验报告不属于该快照。")
     data = deepcopy(market.data)
     for code, record in report["records"].items():
+        if len(record["discrepancies"]) != sum(
+            record[k] for k in ("different", "only_primary", "only_secondary")
+        ):
+            raise Problem("差异明细不完整，拒绝计算价格源敏感性。")
         changes = {
             d: v
             for d, original, v in record["discrepancies"]

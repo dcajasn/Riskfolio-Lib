@@ -22,7 +22,7 @@ from .config import (
     private_path,
 )
 from .feeds import collect
-from .ledger import FIELDS, iso_day, merge, replay, settings
+from .ledger import FIELDS, iso_day, merge, reconcile, replay, settings
 from .market import Market
 from .research import study
 from .store import pack, unpack
@@ -62,10 +62,12 @@ def arguments(cfg):
         "--sources", action="store_true", help="返回来源 URL 及 SHA-256"
     )
     audit = commands.add_parser(
-        "verify-market", help="联网用腾讯行情逐日交叉核验缓存收盘价"
+        "verify-market", help="联网交叉核验缓存收盘价（腾讯或 Yahoo Finance）"
     )
-    audit.add_argument("--snapshot")
-    audit.add_argument("--market-file", type=Path)
+    audit_input = audit.add_mutually_exclusive_group()
+    audit_input.add_argument("--snapshot")
+    audit_input.add_argument("--market-file", type=Path)
+    audit.add_argument("--source", choices=("tencent", "yahoo"), default="tencent")
     audit.add_argument(
         "--impact", action="store_true", help="以有差异的收盘价重算敏感性"
     )
@@ -91,6 +93,7 @@ def arguments(cfg):
     perf = report("performance", "计算个人累计收益、年化、回撤和 XIRR")
     perf.add_argument("--as-of")
     perf.add_argument("--detail", action="store_true", help="包括逐日单位净值")
+    report("reconcile", "用标准输入的收盘对账单核对账本，差异不会自动入账")
     b = report("backtest", "在同一市场样本上逐日模拟，默认比较全部策略")
     b.add_argument("--profile", choices=cfg.profiles, default="core")
     b.add_argument("--strategies", nargs="+", choices=STRATEGIES, default=STRATEGIES)
@@ -139,8 +142,18 @@ def arguments(cfg):
 def read_stdin():
     if sys.stdin.isatty():
         raise Problem("请通过标准输入传递 JSON，不要把个人流水写入命令行。")
+
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise Problem("JSON 字段名重复，未执行。")
+        return obj
+
+    def non_finite(_):
+        raise Problem("JSON 数字必须为有限值。")
+
     try:
-        return json.load(sys.stdin)
+        return json.load(sys.stdin, object_pairs_hook=unique, parse_constant=non_finite)
     except (ValueError, UnicodeError):
         raise Problem("标准输入不是有效 JSON。") from None
 
@@ -208,7 +221,7 @@ def handle(args, cfg, db):
             if args.market_file
             else db.market(cfg, args.snapshot)
         )
-        audit = verify_market(market, args.profile, args.start)
+        audit = verify_market(market, args.profile, args.start, source=args.source)
         if args.impact:
             audit["sensitivity"] = impact(market, audit)
         return audit
@@ -252,9 +265,11 @@ def handle(args, cfg, db):
         return {"revision": rev, "preferences": account["preferences"]}
     market = obtain(args, db, cfg)
     rev = None
-    if cmd in ("analyze", "performance", "ledger"):
+    if cmd in ("analyze", "performance", "ledger", "reconcile"):
         rev, account = db.account()
     if cmd == "ledger":
+        if args.revision is not None and args.revision != rev:
+            raise Problem("账本版本已变化，请重新核对流水。")
         old = len(account["events"])
         account["events"] = merge(account["events"], read_stdin(), cfg)
         view = validate_account(account, cfg, market)
@@ -282,6 +297,8 @@ def handle(args, cfg, db):
             limits=read_stdin() if args.limits_stdin else None,
             compare=args.compare,
         )
+    elif cmd == "reconcile":
+        data = reconcile(market, account["events"], read_stdin())
     elif cmd == "performance":
         cutoff = iso_day(args.as_of) if args.as_of else now().date()
         if cutoff > now().date():
@@ -290,6 +307,14 @@ def handle(args, cfg, db):
             market, args.detail
         )
         data["as_of"] = str(market.asof(str(cutoff)).date())
+        data["ledger_through"] = str(cutoff)
+        data["valuation_warning"] = (
+            freshness(market.asof(str(cutoff)).date(), cfg.costs.max_quote_age_days)
+            if cutoff == now().date()
+            else None
+        )
+        if cutoff > market.end.date() and args.as_of:
+            data["valuation_warning"] = "账本截止日没有当日行情，采用最近已收盘估值。"
     elif cmd == "backtest":
         for d in (args.start, args.end):
             if d:
@@ -320,10 +345,14 @@ def handle(args, cfg, db):
         "timezone": "Asia/Shanghai",
         "snapshot": market.id,
         "fetched_at": market.data["fetched_at"],
+        "market_through": str(market.end.date()),
         "policy": cfg.fingerprint,
         "ledger_revision": rev,
         "system": __version__,
-        "packages": {n: version(n) for n in ("numpy", "pandas", "cvxpy", "clarabel")},
+        "packages": {
+            n: version(n)
+            for n in ("numpy", "pandas", "cvxpy", "clarabel", "scikit-learn", "scipy")
+        },
         "warnings": market.data["warnings"],
     }
     if not args.no_save:

@@ -286,6 +286,10 @@ class Backtest:
         return {
             "profile": self.profile,
             "earliest": str(self.earliest.date()),
-            "settings": {**kwargs, "costs": asdict(costs)},
+            "settings": {
+                **kwargs,
+                "costs": asdict(costs),
+                "cost_multiplier": cost_multiplier,
+            },
             "strategies": results,
         }

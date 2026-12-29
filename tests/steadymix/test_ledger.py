@@ -152,3 +152,46 @@ def test_reject_invalid_entries(cfg, change):
 def test_bad_preferences_rejected(cfg, invalid):
     with pytest.raises(Problem):
         settings(cfg, invalid)
+
+
+def test_external_statement_check_preserves_book(market):
+    from copy import deepcopy
+
+    from steadymix.ledger import reconcile
+
+    events = [OPEN, DEP]
+    before = deepcopy(events)
+    statement = dict(date="2020-01-03", cash=20000, money_fund=0, shares={})
+    result = reconcile(market, events, statement)
+    assert result["matched"]
+    mismatch = reconcile(
+        market,
+        events,
+        dict(statement, cash=19999.99, money_fund=1, shares={"510300": 200}),
+    )
+    assert not mismatch["matched"]
+    assert mismatch["difference"] == {
+        "cash": -0.01,
+        "money_fund": 1,
+        "shares": {"510300": 200},
+    }
+    assert events == before
+    for invalid in [
+        dict(statement, extra=5),
+        dict(statement, date="2020-01-05"),
+        dict(statement, cash=-1),
+    ]:
+        with pytest.raises(Problem):
+            reconcile(market, events, invalid)
+    with pytest.raises(Problem):
+        reconcile(market, [], statement)
+
+
+def test_non_trading_open_and_repeat_number_representation(market, cfg):
+    from steadymix.store import revision
+
+    with pytest.raises(Problem):
+        replay(market, [{**OPEN, "shares": {"510300": 100}, "date": "2020-01-04"}])
+    before = [OPEN, DEP]
+    after = merge(before, {**DEP, "amount": 10000.0}, cfg)
+    assert revision(before) == revision(after)

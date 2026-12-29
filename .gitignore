@@ -33,5 +33,16 @@ riskfolio/version.py
 /portfolio*.json*
 /ledger*.json*
 /private/
+/*.json
+/*.jsonl
+/*.csv
+*.json.gz
+*_backup*.gz
+*.backup.gz
+/.secrets/
+/state/
+/reports/
+/holdings/
+/.pytest_cache/
 /.ruff_cache/
 /.coverage*

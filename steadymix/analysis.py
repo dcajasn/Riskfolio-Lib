@@ -6,7 +6,7 @@ from dataclasses import asdict, replace
 from datetime import date, timedelta
 
 from .book import money
-from .config import Problem, now
+from .config import STRATEGIES, Problem, now
 from .ledger import iso_day, number, replay, settings
 from .market import Market
 from .strategy import Model, risk_view
@@ -103,6 +103,20 @@ def analyze(
         reasons.append("未录入有效个人账本。新增资金只能按空仓情景测算。")
     if book.pending:
         reasons.append("估值含应收分红，请对照券商记录确认到账，未确认资金不用于买入。")
+    if book.money_fund:
+        reasons.append(
+            "货币基金按已记份额计入现金类，未赎回前不用于场内买入或满足现金底线。"
+        )
+    for c in sorted(set(book.shares) | set(cfg.profiles[profile])):
+        quote = quotes[c]
+        if quote.volume == 0:
+            reasons.append(
+                f"{c} 当日无可用成交，按 {quote.mark} 估值，暂停该产品交易建议。"
+            )
+        if not cfg.products[c].cross_border and quote.nav_date != day:
+            reasons.append(
+                f"{c} 本日净值未确认，暂停该产品交易建议，请在净值更新后复核。"
+            )
     if view.last_event:
         reasons.append("账本只反映已录入的流水。交易前请核对未成交委托、现金和持仓。")
     if profile == "extended" or "513500" in book.shares:
@@ -129,6 +143,10 @@ def analyze(
     )
     if proposal["unmet_cash_floor"]:
         reasons.append("可用现金未达到指定底线，请优先检查流动性缺口。")
+    if proposal["cash_floor_gap_before"] and proposal["orders"]:
+        reasons.append(
+            "现金底线优先于资产比例。卖出需满足整手与最低费用约束，请先评估赎回货基或补入现金。"
+        )
     if any(o["side"] == "sell" for o in proposal["orders"]):
         reasons.append("先核实卖出回款和可用余额，实际成交变化后重新计算买入。")
     actual_mix = {c: v / actual["total"] for c, v in actual["etf_values"].items()}
@@ -181,8 +199,5 @@ def analyze(
         "不使用杠杆，不做空，不下单。",
     }
     if compare:
-        result["alternatives"] = {
-            n: model.target(at, n)
-            for n in ("permanent", "steady", "erc", "guard", "macro")
-        }
+        result["alternatives"] = {n: model.target(at, n) for n in STRATEGIES}
     return result

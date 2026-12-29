@@ -139,3 +139,35 @@ def test_cash_conservation_and_order_properties(cfg, quotes):
             assert all(o["side"] == "buy" for o in orders)
             assert 0 <= result["contribution_unused"] <= extra
             assert projected["settled_cash"] >= cash
+
+
+def test_floor_uses_settled_cash_and_net_sale_not_nearest_lot(cfg, quotes):
+    costs = cfg.costs.personalized({"cash_floor": 10000})
+    b = Book(9999.99, {"510300": 4000, "511260": 200, "518880": 2000}, money_fund=10000)
+    prefer_fund = plan(b, quotes, cfg, TARGET, DAY, costs=costs, review=False)
+    assert not prefer_fund["orders"]
+    assert prefer_fund["unmet_cash_floor"] == 0.01
+    assert prefer_fund["fund_redemption_to_review"] == 0.01
+    b = Book(9000, {"510300": 2200, "511260": 100, "518880": 1000})
+    report = plan(b, quotes, cfg, TARGET, DAY, costs=costs, review=False)
+    assert report["orders"][0]["side"] == "sell"
+    assert report["orders"][0]["code"] == "510300"
+    assert report["orders"][0]["shares"] == 300
+    assert report["cash_floor_gap_before"] == 1000
+    assert report["unmet_cash_floor"] == 0
+    assert report["projected"]["settled_cash"] >= 10000
+    blocked = plan(
+        b,
+        quotes,
+        cfg,
+        TARGET,
+        DAY,
+        costs=costs,
+        restrictions=Restrictions(no_sell=frozenset(b.shares)),
+    )
+    assert blocked["unmet_cash_floor"] == 1000
+    assert not blocked["orders"]
+    b = Book(0, {"510300": 4000}, money_fund=20000)
+    report = plan(b, quotes, cfg, TARGET, DAY, costs=costs)
+    assert report["target_amounts"]["cash"] == 30000
+    assert report["settled_reserve"] == 10000

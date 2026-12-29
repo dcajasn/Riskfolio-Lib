@@ -186,3 +186,51 @@ def test_audit_does_not_truncate_mismatches():
     check = compare_prices("510300", primary, "2019-01-01", "2019-03-01", fetch)
     assert not check["complete_match"]
     assert len(check["discrepancies"]) == check["different"] == 40
+
+
+def test_calendar_gap_in_anchor_detected(data, cfg):
+    data["funds"]["510300"]["bars"].pop(90)
+    with pytest.raises(Problem, match="日历"):
+        Market(data, cfg)
+
+
+def test_yahoo_unadjusted_and_unavailable_source():
+    from steadymix.audit import compare_prices
+
+    primary = [["2020-01-02", 4, 4, 4, 4, 10], ["2020-01-03", 4, 4, 4, 4, 10]]
+    result = {
+        "meta": {"currency": "CNY", "symbol": "510300.SS"},
+        "timestamp": [1577894400, 1577980800],
+        "indicators": {
+            "quote": [{"close": [4.00000001, 4.0049999]}],
+            "adjclose": [{"adjclose": [0.2, 0.3]}],
+        },
+    }
+
+    def fetch(url):
+        return json.dumps({"chart": {"result": [result]}}).encode()
+
+    report = compare_prices(
+        "510300", primary, "2020-01-02", "2020-01-03", fetch, "yahoo"
+    )
+    assert report["matched"] == 1 and report["different"] == 1
+    assert report["discrepancies"] == [["2020-01-03", 4, 4.005]]
+    result["meta"]["currency"] = "USD"
+    with pytest.raises(Problem):
+        compare_prices("510300", primary, "2020-01-02", "2020-01-03", fetch, "yahoo")
+
+    def failed(_):
+        raise requests.ConnectionError("sensitive")
+
+    with pytest.raises(Problem, match="未修改"):
+        compare_prices("510300", primary, "2020-01-02", "2020-01-03", failed)
+
+
+def test_partial_audit_is_not_a_sensitivity(market):
+    from steadymix.audit import impact
+
+    records = {
+        "510300": dict(discrepancies=[], different=1, only_primary=0, only_secondary=0)
+    }
+    with pytest.raises(Problem, match="差异明细"):
+        impact(market, {"snapshot": market.id, "records": records})

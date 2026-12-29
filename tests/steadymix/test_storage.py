@@ -1,5 +1,6 @@
 import json
 import subprocess
+import sys
 
 import pytest
 
@@ -121,3 +122,31 @@ def test_cli_atomicity_json_and_sanitized_errors(local, market):
     assert invoke("history", "--id", data["report_id"])["plan"] == data["plan"]
     msg = invoke("unknown-sensitive-param", success=False)
     assert "sensitive" not in msg
+
+
+@pytest.mark.parametrize(
+    "raw", ['{"x":1,"x":1}', '{"shares":{"x":1,"x":1}}', "[NaN]", "Infinity"]
+)
+def test_strict_json_rejects_ambiguous_payloads(monkeypatch, raw):
+    import io
+
+    from steadymix.cli import read_stdin
+
+    monkeypatch.setattr("sys.stdin", io.StringIO(raw))
+    with pytest.raises(Problem):
+        read_stdin()
+
+
+def test_private_stdout_is_not_redirected_to_checkout(local):
+    from tempfile import NamedTemporaryFile
+
+    if not (ROOT / "sm").exists() or not sys.platform.startswith("linux"):
+        pytest.skip("Linux checkout only")
+    with NamedTemporaryFile(dir=ROOT) as out:
+        proc = subprocess.run(
+            [str(ROOT / "sm"), "ledger", "list"], stdout=out, timeout=30
+        )
+        out.seek(0)
+        result = json.load(out)
+        assert proc.returncode == 2
+        assert "仓库外" in result["error"] and "data" not in result

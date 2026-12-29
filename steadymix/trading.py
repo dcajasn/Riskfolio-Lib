@@ -48,7 +48,12 @@ def ticket(code: str, side: str, qty: int, price: float, costs: Costs) -> Order:
         Decimal("0.001"), rounding=ROUND_CEILING if buy else ROUND_FLOOR
     )
     amount = money(fill * qty)
-    fee = money(max(costs.min_commission, amount * costs.commission_bp / 10000))
+    fee = money(
+        max(
+            Decimal(str(costs.min_commission)),
+            fill * qty * Decimal(str(costs.commission_bp)) / 10000,
+        )
+    )
     slip = money(abs(amount - money(qty * price)))
     return Order(
         code,
@@ -158,7 +163,13 @@ def plan(
     before = state.breakdown(cfg, quotes)
     total = before["total"]
     reserve = money(
-        min(total, max(costs.cash_floor, total * target["weights"]["cash"]))
+        min(
+            total,
+            max(
+                costs.cash_floor + state.money_fund + state.accrued,
+                total * target["weights"]["cash"],
+            ),
+        )
     )
     desired = apportion(
         money(total - reserve), {s: target["weights"][s] for s in SLEEVES[:-1]}
@@ -184,6 +195,10 @@ def plan(
         reason = stop
     elif total <= 0:
         reason = "没有持仓或可配置资金，仅提供模型比例"
+    elif 0 < floor_shortfall <= state.money_fund:
+        reason = "可用现金不足，先核实货基赎回限额和到账时间，确认到账后再评估"
+    elif 0 < floor_shortfall < costs.min_order and (not review or not eligible):
+        reason = "现金底线缺口小于最低单笔金额，先补足现金，暂缓场内交易"
     elif not contribution and not floor_shortfall:
         if not eligible:
             reason = "偏差在容忍区间内，保持现有持仓"
@@ -216,9 +231,10 @@ def plan(
                 sleeve_gap = direction * (desired[s] - current["amounts"][s])
                 code_gap = direction * (product_goal.get(c, 0) - start_vals.get(c, 0))
                 gap = min(sleeve_gap, code_gap)
-                if not buy and state.cash < costs.cash_floor:
-                    gap = max(gap, min(start_vals[c], costs.cash_floor - state.cash))
-                if gap <= 0.01:
+                need = money(costs.cash_floor - state.cash) if not buy else 0
+                if need > 0:
+                    gap = max(gap, min(start_vals[c], need))
+                if gap <= 0:
                     continue
                 reasons = gate(c, spec, q, side, day, restrictions, historical)
                 if reasons:
@@ -226,6 +242,22 @@ def plan(
                     continue
                 # A nearest-lot round-up must still improve tracking after costs.
                 nearest = math.floor(gap / (q.close * lot) + 0.5) * lot
+                if need > 0:
+                    # A hard liquidity floor takes priority over nearest tracking.
+                    # Include the fee and adverse tick when sizing a forced sale.
+                    lo, hi = 1, state.shares[c] // lot
+                    while lo < hi:
+                        mid = (lo + hi) // 2
+                        trial = ticket(c, "sell", mid * lot, q.close, costs)
+                        if (
+                            trial.cash_change >= need
+                            and trial.amount >= costs.min_order
+                            and trial.cost * 10000 <= costs.max_cost_bp * trial.amount
+                        ):
+                            hi = mid
+                        else:
+                            lo = mid + 1
+                    nearest = max(nearest, hi * lot)
                 qty = min(nearest, int(q.median_amount * costs.participation / q.close))
                 if buy:
                     budget = min(
@@ -237,7 +269,11 @@ def plan(
                     qty = min(qty, state.shares[c])
                     budget = math.inf
                 order, why = size_order(c, side, qty, q.close, lot, costs, budget)
-                if order and gap - abs(gap - order.shares * q.close) <= order.cost:
+                if (
+                    order
+                    and need <= 0
+                    and gap - abs(gap - order.shares * q.close) <= order.cost
+                ):
                     order, why = None, "整手交易不能有效改善偏离"
                 if not order:
                     blocked[c] = [why]
@@ -280,5 +316,11 @@ def plan(
         "contribution_unused": buy_left if contribution else None,
         "projected": state.breakdown(cfg, quotes),
         "settled_reserve": money(keep),
+        "cash_floor_gap_before": floor_shortfall,
+        "fund_redemption_to_review": (
+            0.0
+            if stop
+            else money(min(state.money_fund, max(0, costs.cash_floor - state.cash)))
+        ),
         "unmet_cash_floor": money(max(0, costs.cash_floor - state.cash)),
     }

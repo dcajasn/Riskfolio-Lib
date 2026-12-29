@@ -118,3 +118,21 @@ def test_regimes_lag_the_observation_by_one_session(market):
     result = describe(pd.Series(1.0, index=market.calendar), masks)
     assert result["rolling"]["12m"]["minimum"] == 0
     assert result["regimes"]["cpi_at_least_3pct"]["mean_daily_bp"] == 0
+
+
+def test_stress_uses_synchronous_actual_windows():
+    import pandas as pd
+
+    from steadymix.strategy import historical_shocks
+
+    history = pd.DataFrame(
+        {"a": [-0.1, 0.1] + [0.0] * 18, "b": [0.1, -0.1] + [0.0] * 18},
+        index=pd.bdate_range("2024-01-01", periods=20),
+    )
+    result = historical_shocks(history, np.array([0.4, 0.4]))["worst_by_sessions"]
+    assert set(result) == {"1", "20"}
+    assert result["1"]["return"] == pytest.approx(0)
+    assert result["20"]["return"] == pytest.approx(-0.008)
+    assert result["20"]["windows"] == 1
+    assert result["20"]["first_return"] == "2024-01-01"
+    assert sum(result["20"]["by_asset"].values()) == pytest.approx(-0.008)

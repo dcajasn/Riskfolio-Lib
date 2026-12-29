@@ -2,16 +2,44 @@
 
 import json
 import os
+import stat
 import sys
 from contextlib import redirect_stdout
+from pathlib import Path
 
 from .cli import arguments, handle
-from .config import SLEEVES, Problem, configure, encode
+from .config import ROOT, SLEEVES, Problem, configure, encode
 from .store import connect
 
 
 def percent(value):
     return f"{value:.2%}" if value is not None else "—"
+
+
+def performance_text(data):
+    if data["status"] == "empty":
+        print("尚无个人账本，无法计算实际收益。")
+        return
+    print(
+        f"净投入 {data['net_contributions']:,.2f} 元　估值 {data['value']:,.2f} 元　"
+        f"累计盈亏 {data['profit']:+,.2f} 元　"
+        f"已记录费用 {data['recorded_costs']:,.2f} 元"
+    )
+    if m := data["time_weighted"]:
+        print(
+            f"{m['start']} 至 {m['end']}　时间加权收益 {percent(m['total_return'])}　"
+            f"年化 {percent(m['cagr'])}　XIRR {percent(data['xirr'])}　"
+            f"最大回撤 {percent(m['max_drawdown'])}　"
+            f"当前回撤 {percent(m['current_drawdown'])}"
+        )
+        if inflation := m["inflation"]:
+            print(
+                f"购买力变化至 {inflation['last_month']} 约 "
+                f"{percent(inflation['real_total_return'])}"
+            )
+    for d in data["pending_distributions"].values():
+        print(f"待确认分红 {d['code']}　预计 {d['pay_date']}　{d['amount']:,.2f} 元")
+    print(data["method"])
 
 
 def render(result):
@@ -21,10 +49,12 @@ def render(result):
         print(
             f"SteadyMix · {data['as_of']} 收盘 · CNY · {t['strategy']} / {t['profile']}"
         )
-        print(
-            f"账本市值 {data['actual']['total']:,.2f} 元　"
-            f"模拟新增 {plan['contribution']:,.2f} 元"
+        account = (
+            f"原持仓市值 {data['actual']['total']:,.2f} 元"
+            if data["account_status"] == "tracked"
+            else "未录入账本"
         )
+        print(f"{account}　模拟新增 {plan['contribution']:,.2f} 元")
         labels = ("股票", "国债", "黄金", "现金类")
         for k, label in zip(SLEEVES, labels, strict=True):
             weight = plan["before"]["weights"][k]
@@ -32,21 +62,63 @@ def render(result):
                 f"{label}　调仓前 {weight:6.2%}　模型 {t['weights'][k]:6.2%}　"
                 f"资金约束后目标 {plan['target_amounts'][k]:,.2f} 元"
             )
-        print(plan["reason"])
+        print(f"调仓阈值 {plan['band'] * 100:g} 个百分点　{plan['reason']}")
         for o in plan["orders"]:
             side = "买入" if o["side"] == "buy" else "卖出"
             print(
-                f"  {side} {o['code']} {o['shares']} 份　估计 {o['amount']:,.2f} 元　"
-                f"佣金 {o['commission']:.2f} 元"
+                f"  {side} {o['code']} {o['shares']} 份　"
+                f"估算价 {o['price_with_slippage']:.3f} 元　"
+                f"成交额 {o['amount']:,.2f} 元　"
+                f"佣金 {o['commission']:.2f} 元　资金变化 {o['cash_change']:+,.2f} 元"
             )
         for code, reasons in plan["blocked"].items():
             print("  暂缓", code, "，".join(reasons))
         print(
             f"估计总成本 {plan['estimated_cost']:.2f} 元　"
-            f"操作后可用现金 {plan['projected']['settled_cash']:,.2f} 元"
+            f"预计可用现金 {plan['projected']['settled_cash']:,.2f} 元"
         )
+        if plan["unmet_cash_floor"]:
+            print(f"现金底线仍缺 {plan['unmet_cash_floor']:,.2f} 元")
+        if plan["fund_redemption_to_review"]:
+            print(
+                f"可复核赎回货基 {plan['fund_redemption_to_review']:,.2f} 元，未入账。"
+            )
+        for role, label in (("target", "模型"), ("actual", "持仓")):
+            stats = data["risk"][role]
+            if stats and "variance_share" in stats:
+                print(
+                    f"{label}近 {stats['observations']} 日风险估计　"
+                    f"年化波动 {percent(stats['annual_vol'])}　"
+                    f"尾部 5% 日均损失 {percent(stats['historical_cvar95_daily'])}"
+                )
+        indicators = data["macro"]["observations"]
+        levels = []
+        for k, label, unit in (
+            ("cpi_yoy", "CPI 同比", "%"),
+            ("pmi", "制造业 PMI", ""),
+            ("lpr1", "1 年 LPR", "%"),
+            ("cn10", "10 年国债收益率", "%"),
+        ):
+            r = indicators[k]
+            if r and not r["stale"]:
+                levels.append(f"{label} {r['value']:g}{unit}（{r['period']}）")
+        if levels:
+            print("　".join(levels))
+        if not data["macro"]["used_for_weights"]:
+            print("本次模型未用宏观指标直接调整权重。")
+        for name, alt in data.get("alternatives", {}).items():
+            print(
+                f"  {name:<10}", " / ".join(percent(alt["weights"][k]) for k in SLEEVES)
+            )
+        if data["account_status"] == "tracked":
+            performance_text(data["performance"])
         for line in data["macro"]["flags"] + data["warnings"] + [data["execution"]]:
             print("·", line)
+    elif cmd == "performance" and "unit_history" not in data:
+        print(f"收盘估值 {data['as_of']}　账本截至 {data['ledger_through']}　CNY")
+        performance_text(data)
+        if data["valuation_warning"]:
+            print("·", data["valuation_warning"])
     elif cmd in ("backtest", "study"):
         rows = data.get("strategies", data.get("full", {}))
         if "decision" in data:
@@ -62,7 +134,7 @@ def render(result):
             )
     else:
         print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
-    if data.get("report_id") and cmd in ("backtest", "study", "analyze"):
+    if data.get("report_id") and cmd in ("backtest", "study", "analyze", "performance"):
         print("报告 ID", data["report_id"])
 
 
@@ -76,6 +148,23 @@ def main():
             [x for x in argv if x not in ("--text", "--json")]
         )
         command = args.command
+        # A shell opens a redirected file *before* our umask is set. Keep private
+        # stdout out of the checkout even when a caller redirects it by mistake.
+        if command in {
+            "analyze",
+            "ledger",
+            "performance",
+            "reconcile",
+            "preferences",
+            "history",
+        }:
+            output_file = Path("/proc/self/fd/1")
+            if (
+                output_file.exists()
+                and stat.S_ISREG(os.fstat(1).st_mode)
+                and output_file.resolve().is_relative_to(ROOT)
+            ):
+                raise Problem("请将私人输出重定向到仓库外的私有目录。")
         with redirect_stdout(sys.stderr), connect() as db:
             data = handle(args, cfg, db)
             result = {

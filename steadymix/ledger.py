@@ -94,8 +94,11 @@ def merge(existing, incoming, cfg):
     by_id = {x["id"]: x for x in existing}
     for evt in incoming:
         validate_event(evt, cfg)
-        if evt["id"] in by_id and evt != by_id[evt["id"]]:
-            raise Problem("流水 id 已存在但内容不同。请使用新的冲正流水。")
+        if evt["id"] in by_id:
+            if evt != by_id[evt["id"]]:
+                raise Problem("流水 id 已存在但内容不同。请使用新的冲正流水。")
+            # Preserve the original serialized event and revision for 1 vs 1.0.
+            continue
         by_id[evt["id"]] = evt
     return list(by_id.values())
 
@@ -156,6 +159,8 @@ def post(book, item, market, at):
     if kind == "opening":
         book.cash, book.money_fund = item["cash"], item["money_fund"]
         book.shares = item["shares"].copy()
+        if book.shares and str(at.date()) != item["date"]:
+            raise Problem("有场内持仓时请用已有收盘行情的交易日作为期初日。")
         quotes = market.quotes(at, book.shares)
         return book.breakdown(market.cfg, quotes)["total"]
     if kind in ("buy", "sell"):
@@ -183,6 +188,8 @@ def post(book, item, market, at):
         due = book.pending.pop(item["code"] + "@" + item["ex_date"], None)
         if not due or due.pay_date > item["date"]:
             raise Problem("找不到对应应收分红、尚未到发放日或已经确认入账。")
+        if money(value - due.amount) > 0.01:
+            raise Problem("到账额超过应收分红，请核实持仓份额、除息日和金额单位。")
         book.cash = money(book.cash + value)
     if min(book.cash, book.money_fund) < 0:
         raise Problem("该流水将产生负余额。")
@@ -224,6 +231,38 @@ class AccountView:
                 d.isoformat(): float(v) for d, v in self.units.items()
             }
         return result
+
+
+def reconcile(market: Market, events: list, statement: dict) -> dict:
+    """Check a private end-of-day statement, without turning gaps into transactions."""
+    if not isinstance(statement, dict) or set(statement) != FIELDS["opening"] | {
+        "date"
+    }:
+        raise Problem("对账需提交 date、cash、money_fund 和完整 shares 映射。")
+    validate_event(dict(statement, kind="opening", id="statement"), market.cfg)
+    at = market.asof(statement["date"])
+    if str(at.date()) != statement["date"]:
+        raise Problem("请使用行情覆盖的收盘日对账。")
+    view = replay(market, events, at.date())
+    if not view.flows:
+        raise Problem("该日没有有效个人账本，无法对账。")
+    book = view.book
+    shares = statement["shares"]
+    quantities = {
+        c: shares.get(c, 0) - book.shares.get(c, 0)
+        for c in sorted(set(shares) | set(book.shares))
+        if shares.get(c, 0) != book.shares.get(c, 0)
+    }
+    cash = money(statement["cash"] - book.cash)
+    fund = money(statement["money_fund"] - book.money_fund)
+    return {
+        "as_of": statement["date"],
+        "matched": not (quantities or cash or fund),
+        "difference": {"cash": cash, "money_fund": fund, "shares": quantities},
+        "pending_distributions": [asdict(d) for d in book.pending.values()],
+        "note": "差额为券商记录减账本。仅核对可用现金、货基及场内份额。"
+        "未确认分红单列。请核对冻结资金和在途交易，未自动修改流水。",
+    }
 
 
 def replay(market: Market, events: list, cutoff: date | None = None) -> AccountView:
