@@ -7,6 +7,7 @@
 | [使用手册](docs/steadymix/guide.md) | 安装、共享数据库、记账、对账、调仓、备份及故障处理 |
 | [研究报告](docs/steadymix/research.md) | 六种策略、选型依据、保留检验期、成本和局限 |
 | [研究协议](docs/steadymix/protocol.md) · [选型记录](docs/steadymix/selection.json) | 2024 年以前的选型规则与输出 |
+| [验证记录](docs/steadymix/validation.md) | 运行证据、独立复算与上游测试限制 |
 | [Dot / Codex Skill](.agents/skills/steadymix/SKILL.md) | 机器调用流程、解释规则与隐私边界 |
 
 ```bash
