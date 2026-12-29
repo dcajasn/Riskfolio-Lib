@@ -1618,23 +1618,12 @@ def weights_discretizetion(
         i += 1
 
     n_shares_1 = capital * w / p
-
-    excedent = capital - (n_shares.T @ p).iloc[0, 0]
-    i = 1
-
-    d_shares = np.abs(n_shares_1) - np.abs(n_shares)
-    d_shares = np.where(d_shares > 0, n_shares_1 - n_shares, 0)
-    d_shares = round_values(d_shares, decimals=0, wider=True)
-    d_shares = pd.DataFrame(d_shares, columns=w.columns, index=w.index)
-
-    n_shares_1 = capital * w / p
-
     excedent = capital - (n_shares.T @ p).iloc[0, 0]
 
-    d_shares = np.abs(n_shares_1) - np.abs(n_shares)
-    d_shares = np.where(d_shares > 0, n_shares_1 - n_shares, 0)
+    # Arithmetic may align prices and weights in a different asset order.
+    underweight = np.abs(n_shares_1) > np.abs(n_shares)
+    d_shares = (n_shares_1 - n_shares).where(underweight, 0)
     d_shares = round_values(d_shares, decimals=0, wider=True)
-    d_shares = pd.DataFrame(d_shares, columns=w.columns, index=w.index)
 
     order = w.sort_values(by=0, ascending=ascending).index.tolist()
     d_list = d_shares[d_shares[0] == 1].index.tolist()

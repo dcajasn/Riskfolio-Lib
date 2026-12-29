@@ -76,6 +76,16 @@ def test_cvar_rejects_invalid_alpha(alpha):
         CVaR_Hist([-0.1, 0.1], alpha=alpha)
 
 
+def test_discrete_shares_are_independent_of_price_order():
+    weights = pd.Series([0.6, 0.4], index=["B", "A"])
+    prices = pd.Series([35, 20], index=weights.index)
+    # A already has its target of two shares. The remaining 25 cannot buy B.
+    expected = pd.DataFrame([1.0, 2.0], index=weights.index)
+    for quotes in (prices, prices.iloc[::-1]):
+        shares = rp.weights_discretizetion(weights, quotes, capital=100)
+        pd.testing.assert_frame_equal(shares.loc[weights.index], expected)
+
+
 @pytest.fixture
 def moment_data():
     return np.array([[1.0, 2.0], [2.0, -1.0], [-1.0, 3.0], [0.0, 1.0]])
