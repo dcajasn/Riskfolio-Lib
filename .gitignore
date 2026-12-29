@@ -19,3 +19,19 @@ __pycache__/
 /.vscode
 /vscode
 riskfolio/version.py
+
+# SteadyMix private data and local tooling
+.venv/
+.env
+.env.*
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.key
+.steadymix/
+/portfolio*.json*
+/ledger*.json*
+/private/
+/.ruff_cache/
+/.coverage*
