@@ -68,7 +68,10 @@ def summarize(nav: pd.Series, market: Market) -> dict:
     recover = nav.loc[bottom:][nav.loc[bottom:] >= nav.loc[peak]]
     recovered = recover.index[0] if len(recover) else None
     growth = float(nav.iloc[-1] / nav.iloc[0])
-    drawdown = -float(rp.MDD_Rel(change.to_numpy()))
+    # Riskfolio requires at least two returns. A first-day fee can still cause loss.
+    drawdown = (
+        -float(rp.MDD_Rel(change.to_numpy())) if len(change) >= 2 else float(dd.min())
+    )
     if not math.isclose(drawdown, float(dd.min()), abs_tol=1e-8):
         raise Problem("最大回撤双重核验未通过。")
     years = (1 + change).groupby(change.index.year).prod() - 1

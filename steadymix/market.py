@@ -122,7 +122,7 @@ class Market:
         # Domestic NAV normally arrives after the close, before next-day orders.
         # QDII NAV can lag several days. Never use future foreign closing prices.
         if self.cfg.products[code].cross_border:
-            nav = nav[nav.index.dayofweek < 5]
+            nav = nav[nav.index.day_of_week < 5]
             nav.index += pd.Timedelta(days=2)
             obs = nav.index - pd.Timedelta(days=2)
         else:

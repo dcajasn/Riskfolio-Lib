@@ -95,6 +95,10 @@ class Costs:
             for v in changes.values()
         ):
             raise Problem("私人交易设置无效，请检查字段和数值。")
+        for key in ("cash_floor", "min_commission", "min_order"):
+            value = changes.get(key, 0)
+            if value > 1e12 or round(value, 2) != value:
+                raise Problem("金额须精确至分。")
         result = replace(self, **changes)
         if max(result.commission_bp, result.slippage_bp, result.max_cost_bp) > 500:
             raise Problem("费率过高，请检查基点单位。")

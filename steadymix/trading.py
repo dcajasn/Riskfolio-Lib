@@ -126,6 +126,17 @@ def size_order(
     return order, ""
 
 
+def apportion(amount, weights):
+    """Largest remainders with a deterministic tie break, in integer fen."""
+    cents = round(amount * 100)
+    raw = {k: cents * w / sum(weights.values()) for k, w in weights.items()}
+    parts = {k: int(v) for k, v in raw.items()}
+    remainder = cents - sum(parts.values())
+    for k in sorted(raw, key=lambda k: (parts[k] - raw[k], k))[:remainder]:
+        parts[k] += 1
+    return {k: v / 100 for k, v in parts.items()}
+
+
 def plan(
     book: Book,
     quotes: dict[str, Quote],
@@ -146,11 +157,21 @@ def plan(
     state.cash = money(state.cash + contribution)
     before = state.breakdown(cfg, quotes)
     total = before["total"]
-    reserve = min(total, max(costs.cash_floor, total * target["weights"]["cash"]))
-    scale = (total - reserve) / (1 - target["weights"]["cash"])
-    desired = {s: money(target["weights"][s] * scale) for s in SLEEVES[:-1]}
-    desired["cash"] = money(total - sum(desired.values()))
-    product_goal = cfg.by_code(target["profile"], desired)
+    reserve = money(
+        min(total, max(costs.cash_floor, total * target["weights"]["cash"]))
+    )
+    desired = apportion(
+        money(total - reserve), {s: target["weights"][s] for s in SLEEVES[:-1]}
+    )
+    desired["cash"] = reserve
+    product_goal = {}
+    for s in SLEEVES[:-1]:
+        ratios = {
+            c: w
+            for c, w in cfg.profiles[target["profile"]].items()
+            if cfg.products[c].sleeve == s
+        }
+        product_goal.update(apportion(desired[s], ratios))
     drift = {
         s: (before["amounts"][s] - desired[s]) / total if total else 0.0
         for s in SLEEVES

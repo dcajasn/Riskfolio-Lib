@@ -7,6 +7,10 @@ if [[ ! -x .venv/bin/python ]]; then
 fi
 uv pip install --python .venv/bin/python -r requirements-steadymix.txt
 if ! .venv/bin/python -c 'import riskfolio; assert riskfolio.__version__ == "8.0.2"' >/dev/null 2>&1; then
+  # Cloud's relocatable CPython can name clang even when only GCC is installed.
+  if command -v g++ >/dev/null && command -v gcc >/dev/null; then
+    export CC="${CC:-gcc}" CXX="${CXX:-g++}"
+  fi
   .venv/bin/python setup.py build_ext --inplace
 fi
 .venv/bin/python -c 'import riskfolio, requests, psycopg; print("Riskfolio-Lib", riskfolio.__version__)'
