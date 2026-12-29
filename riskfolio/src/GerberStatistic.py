@@ -50,8 +50,6 @@ def gerber_cov_stat0(X: ArrayLike, threshold: float = 0.5):
     else:
         X1 = X.copy()
 
-    n, p = X1.shape
-
     # Sample standard deviations (ddof=1)
     sd_vec = X1.std(axis=0, ddof=1)
 
@@ -67,24 +65,17 @@ def gerber_cov_stat0(X: ArrayLike, threshold: float = 0.5):
     S = U.astype(np.float64)
     S -= D.astype(np.float64)
 
-    # A = U + D (active observations)
-    A = U.astype(np.float64)
-    A += D.astype(np.float64)
-
     # Numerator: N_CONC - N_DISC
     numerator = S.T @ S
 
-    # Number of active observations per asset
-    active_count = A.sum(axis=0)
+    # Denominator: N_CONC + N_DISC (both assets are active)
+    A = np.abs(S)
+    denominator = A.T @ A
+    if np.any(denominator.diagonal() == 0):
+        raise ValueError("Each asset must have at least one active observation")
 
-    # Number of jointly active observations
-    active_overlap = A.T @ A
-
-    # Denominator: n - nn
-    denominator = active_count[:, None] + active_count[None, :] - active_overlap
-
-    # Gerber correlation
-    corr = np.full((p, p), np.nan, dtype=np.float64)
+    # Keep zero correlation for pairs with no jointly active observations.
+    corr = np.zeros_like(numerator)
     np.divide(numerator, denominator, out=corr, where=denominator > 0)
 
     # Gerber covariance
