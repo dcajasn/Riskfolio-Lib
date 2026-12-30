@@ -1507,7 +1507,7 @@ class Portfolio(object):
             stepwise regression. The default is None.
         const : bool, optional
             Indicate if the loadings matrix has a constant.
-            The default is False.
+            The default is True.
         dict_load : dict
             Other variables related to the loadings matrix estimation.
         dict_mu : dict
@@ -1667,7 +1667,7 @@ class Portfolio(object):
             The default is True.
         const : bool, optional
             Indicate if the loadings matrix has a constant.
-            The default is False.
+            The default is True.
         method_mu : str, optional
             The method used to estimate the expected returns.
             The default value is 'hist'. Possible values are:
@@ -6775,7 +6775,7 @@ class Portfolio(object):
             return. The default is None.
         points : scalar, optional
             Number of point calculated from the efficient frontier.
-            The default is 50.
+            The default is 20.
         rf : scalar, optional
             Risk free rate. The default is 0.
         solver : str, optional
