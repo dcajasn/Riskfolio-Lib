@@ -1810,13 +1810,8 @@ def risk_constraint(
                 "classes_col must be a valid column or column position of asset_classes"
             )
 
-        A["rb"] = 1
-        B = A.groupby([col]).count()
-        A = pd.merge(A, B, left_on=col, right_index=True, how="left")
-        A["rb"] = A["rb_x"] / A["rb_y"]
-        A["rb"] /= A["rb"].sum()
-
-        rb = A["rb"].to_numpy().reshape(-1, 1)
+        rb = 1.0 / A[col].map(A[col].value_counts()).astype(float)
+        rb = (rb / rb.sum()).to_numpy().reshape(-1, 1)
 
     else:
         raise ValueError(
