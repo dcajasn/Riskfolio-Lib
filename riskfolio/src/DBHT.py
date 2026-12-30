@@ -808,10 +808,10 @@ def BubbleCluster8s(
         )  # Identify vertices which belong to more than one converging bubbles.
         Mdjv = np.zeros(
             (N, len(indx))
-        )  # Set the cluster membership matrix for vertices in the converging bubbles at default
+        )  # Initialize vertex membership in converging bubbles.
         Mdjv[cv, :] = Bubv[
             cv, :
-        ].copy()  # Assign vertices which belong to single converging bubbles to the rightful clusters.
+        ].copy()  # Assign vertices that belong to just one converging bubble.
         # Assign converging bubble membership of vertices in `uv'
         for v in range(0, len(uv)):
             v_cont = np.sum(Rpm[:, uv[v]].reshape(-1, 1) * Bubv, axis=0).reshape(
@@ -835,12 +835,13 @@ def BubbleCluster8s(
         Udjv[Adjv == 0] = (
             np.inf
         )  # Compute the distance between a vertex and the converging bubbles.
-        # mn = np.min(Udjv[np.sum(Mdjv.T, axis=0)==0,:].T) # Look for the closest converging bubble
         imn = np.argmin(Udjv[np.sum(Mdjv, axis=1) == 0, :], axis=1)
         Tc[Tc == -1] = (
-            imn  # Assign discrete cluster membership according to the distances to the converging bubbles
+            imn  # Assign remaining vertices to the nearest converging bubble.
         )
     else:
+        if len(indx) == 1:
+            Adjv = np.ones((N, 1))
         Tc = np.ones(
             N
         )  # if there is one converging bubble, all vertices belong to a single cluster
@@ -1009,7 +1010,7 @@ def HierarchyConstruct4s(
                         np.logical_or(LabelVec == PairLink[0], LabelVec == PairLink[1])
                     ] = (
                         np.max(LabelVec1, axis=0) + 1
-                    )  # Merge the cluster pair by updating the label vector with a same label.
+                    )  # Give both clusters the same label.
                     LabelVec2[V] = LabelVec.copy()
                     Z = DendroConstruct(Z, LabelVec1, LabelVec2, 1 / nc)
                     nc = nc - 1
