@@ -222,14 +222,10 @@ def covar_matrix(
         a = X - np.repeat(mu, T, axis=0)
         a = np.minimum(a, np.zeros_like(a))
         cov = 1 / (T - 1) * a.T @ a
-    elif method == "ewma1":
-        cov = X.ewm(alpha=1 - d).cov()
-        item = cov.iloc[-1, :].name[0]
-        cov = cov.loc[(item, slice(None)), :]
-    elif method == "ewma2":
-        cov = X.ewm(alpha=1 - d, adjust=False).cov()
-        item = cov.iloc[-1, :].name[0]
-        cov = cov.loc[(item, slice(None)), :]
+    elif method in ["ewma1", "ewma2"]:
+        X_pos = X.set_axis(range(len(X)), axis=0).set_axis(range(X.shape[1]), axis=1)
+        cov = X_pos.ewm(alpha=1 - d, adjust=method == "ewma1").cov()
+        cov = cov.iloc[-len(assets) :, :].to_numpy()
     elif method == "ledoit":
         lw = skcov.LedoitWolf()
         lw.fit(X)
