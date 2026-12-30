@@ -174,7 +174,7 @@ def jupyter_report(
         If risk contribution per asset is expressed as percentage or as a value. The default is False.
     erc_line : bool, optional
         If equal risk contribution line is plotted.
-        The default is False.
+        The default is True.
     color : str, optional
         Color used to plot each asset risk contribution.
         The default is 'tab:blue'.

@@ -5235,9 +5235,9 @@ def plot_prior_posterior(
     bins : int, optional
         Number of bins of the histogram. The default is 50.
     height : float, optional
-        Height of the image in inches. The default is 10.
+        Height of the image in inches. The default is 9.
     width : float, optional
-        Width of the image in inches. The default is 11.
+        Width of the image in inches. The default is 10.
     height_ratios : list or ndarray
         Defines the relative heights of the rows. Each row gets a relative
         height of height_ratios[i] / sum(height_ratios). The default value is
