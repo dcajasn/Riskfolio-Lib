@@ -2603,7 +2603,7 @@ def plot_drawdown(
     del prices[0]
 
     DD = []
-    peak = -99999
+    peak = 1.0
     for i in range(0, len(prices)):
         if prices2[i] > peak:
             peak = prices2[i]
