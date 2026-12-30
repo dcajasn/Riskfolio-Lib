@@ -290,8 +290,9 @@ def owa_wcvrg(T, alphas, weights_a, betas=None, weights_b=None):
     """
 
     T_ = int(T)
-    if betas is None or weights_b is None:
+    if betas is None:
         betas = alphas
+    if weights_b is None:
         weights_b = weights_a
 
     w_ = owa_wcvar(T_, alphas, weights_a) - owa_wcvar(T_, betas, weights_b)[::-1]
@@ -821,8 +822,9 @@ def owa_wcvrg_scenarios(X, probs, alphas, weights_a, betas=None, weights_b=None)
         if not np.all(np.isfinite(probs_)):
             raise ValueError("probs must not contain NaN or infinite values")
 
-    if betas is None or weights_b is None:
+    if betas is None:
         betas = alphas
+    if weights_b is None:
         weights_b = weights_a
 
     w_ = (
