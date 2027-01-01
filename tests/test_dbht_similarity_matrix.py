@@ -45,7 +45,9 @@ def test_dbht_similarity(mild_negative_returns, monkeypatch, method):
     try:
         with pytest.raises(Captured):
             if method == "custom_cov":
-                rp.connection_matrix(returns, codependence=method, graph="TMFG", **kwargs)
+                rp.connection_matrix(
+                    returns, codependence=method, graph="TMFG", **kwargs
+                )
             else:
                 rp.plot_dendrogram(
                     returns, codependence=method, linkage="DBHT", k=2, ax=ax
