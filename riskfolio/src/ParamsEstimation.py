@@ -2127,7 +2127,7 @@ def bootstrapping(
 
     # Elliptical Constraint for Mean
     A_mu = mus.reshape(n_sim, n) - np.repeat(mu, n_sim, axis=0)
-    cov_mu = np.cov(A_mu, rowvar=False)
+    cov_mu = np.atleast_2d(np.cov(A_mu, rowvar=False))
     if diag is True:
         cov_mu = np.diag(np.diag(cov_mu))
     k_mus = np.diag(A_mu @ inv(cov_mu) @ A_mu.T)
@@ -2137,7 +2137,7 @@ def bootstrapping(
     # Elliptical Constraint for Covariance
     A_Sigma = covs.reshape((n_sim, n**2), order="F")
     A_Sigma = A_Sigma - np.repeat(vec_Sigma, n_sim, axis=0)
-    cov_sigma = np.cov(A_Sigma, rowvar=False)
+    cov_sigma = np.atleast_2d(np.cov(A_Sigma, rowvar=False))
     cov_sigma = af.cov_fix(cov_sigma, method="clipped", threshold=threshold)
     if diag is True:
         cov_sigma = np.diag(np.diag(cov_sigma))
@@ -2268,7 +2268,7 @@ def normal_simulation(
     # Elliptical Constraint for Covariance
     A_Sigma = covs.reshape((n_sim, n**2), order="F")
     A_Sigma = A_Sigma - np.repeat(vec_Sigma, n_sim, axis=0)
-    A_cov_sigma = np.cov(A_Sigma, rowvar=False)
+    A_cov_sigma = np.atleast_2d(np.cov(A_Sigma, rowvar=False))
     if diag is True:
         A_cov_sigma = np.diag(np.diag(A_cov_sigma))
     if af.is_pos_def(A_cov_sigma) is False:
