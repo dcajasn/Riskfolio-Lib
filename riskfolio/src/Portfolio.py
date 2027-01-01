@@ -5339,7 +5339,7 @@ class Portfolio(object):
 
         if self.nea is not None:
             if obj == "Sharpe":
-                constraints += [cp.sum_squares(w) * 1000 <= 1 / self.nea * k * 1000]
+                constraints += [cp.norm(w, "fro") <= 1 / self.nea**0.5 * k]
             else:
                 constraints += [cp.sum_squares(w) * 1000 <= 1 / self.nea * 1000]
 
