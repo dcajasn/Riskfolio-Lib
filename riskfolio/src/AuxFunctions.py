@@ -996,6 +996,20 @@ def std_silhouette_score(
     return k, clustering_inds
 
 
+def _dbht_similarity(codep, dist, codependence):
+    """Convert signed correlations to nonnegative similarities for DBHT."""
+    if codependence in {
+        "pearson",
+        "spearman",
+        "kendall",
+        "gerber1",
+        "gerber2",
+        "custom_cov",
+    }:
+        return (1 - dist**2).to_numpy()
+    return codep.copy().to_numpy()
+
+
 def codep_dist(
     returns: pd.DataFrame,
     custom_cov: ArrayLike | None = None,
