@@ -3279,10 +3279,7 @@ def plot_clusters(
     if linkage == "DBHT":
         # different choices for D, S give different outputs!
         D = dist.to_numpy()  # dissimilarity matrix
-        if codependence in {"pearson", "spearman", "custom_cov"}:
-            S = (1 - dist**2).to_numpy()
-        else:
-            S = codep.to_numpy()  # similarity matrix
+        S = af._dbht_similarity(codep, dist, codependence)
         _, _, _, _, _, clustering = db.DBHTs(
             D, S, leaf_order=leaf_order
         )  # DBHT clustering
@@ -3654,10 +3651,7 @@ def plot_dendrogram(
     if linkage == "DBHT":
         # different choices for D, S give different outputs!
         D = dist.to_numpy()  # dissimilarity matrix
-        if codependence in {"pearson", "spearman", "custom_cov"}:
-            S = (1 - dist**2).to_numpy()
-        else:
-            S = codep.copy().to_numpy()  # similarity matrix
+        S = af._dbht_similarity(codep, dist, codependence)
         _, _, _, _, _, clustering = db.DBHTs(
             D, S, leaf_order=leaf_order
         )  # DBHT clustering
@@ -3934,10 +3928,7 @@ def plot_network(
     if linkage == "DBHT":
         # different choices for D, S give different outputs!
         D = dist.to_numpy()  # dissimilarity matrix
-        if codependence in {"pearson", "spearman", "custom_cov"}:
-            S = (1 - dist**2).to_numpy()
-        else:
-            S = codep.copy().to_numpy()  # similarity matrix
+        S = af._dbht_similarity(codep, dist, codependence)
         _, Rpm, _, _, _, clustering = db.DBHTs(
             D, S, leaf_order=leaf_order
         )  # DBHT clustering
@@ -4236,10 +4227,7 @@ def plot_network_allocation(
     if linkage == "DBHT":
         # different choices for D, S give different outputs!
         D = dist.to_numpy()  # dissimilarity matrix
-        if codependence in {"pearson", "spearman", "custom_cov"}:
-            S = (1 - dist**2).to_numpy()
-        else:
-            S = codep.copy().to_numpy()  # similarity matrix
+        S = af._dbht_similarity(codep, dist, codependence)
         _, Rpm, _, _, _, clustering = db.DBHTs(
             D, S, leaf_order=leaf_order
         )  # DBHT clustering
@@ -4535,10 +4523,7 @@ def plot_clusters_network(
     if linkage == "DBHT":
         # different choices for D, S give different outputs!
         D = dist.to_numpy()  # dissimilarity matrix
-        if codependence in {"pearson", "spearman", "custom_cov"}:
-            S = (1 - dist**2).to_numpy()
-        else:
-            S = codep.copy().to_numpy()  # similarity matrix
+        S = af._dbht_similarity(codep, dist, codependence)
         _, Rpm, _, _, _, clustering = db.DBHTs(
             D, S, leaf_order=leaf_order
         )  # DBHT clustering
@@ -4848,10 +4833,7 @@ def plot_clusters_network_allocation(
     if linkage == "DBHT":
         # different choices for D, S give different outputs!
         D = dist.to_numpy()  # dissimilarity matrix
-        if codependence in {"pearson", "spearman", "custom_cov"}:
-            S = (1 - dist**2).to_numpy()
-        else:
-            S = codep.copy().to_numpy()  # similarity matrix
+        S = af._dbht_similarity(codep, dist, codependence)
         _, Rpm, _, _, _, clustering = db.DBHTs(
             D, S, leaf_order=leaf_order
         )  # DBHT clustering
