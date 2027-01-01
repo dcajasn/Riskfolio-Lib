@@ -149,6 +149,33 @@ def owa_wcvar(T, alphas, weights):
     return w_
 
 
+def _tg_grid(alpha, a_sim, reverse=False):
+    """Return tail probabilities and weights for the Tail Gini approximation."""
+    n = int(a_sim)
+    if n < 1:
+        raise ValueError("a_sim must be positive")
+    if not 0 < alpha <= 1:
+        raise ValueError("alpha must be in (0, 1]")
+
+    if alpha <= 0.0001 or n == 1:
+        # Use a uniform grid on (0, alpha] and cancel alpha squared analytically.
+        steps = np.arange(1, n + 1, dtype=float)
+        alphas = np.maximum(float(alpha) * (steps / n), np.nextafter(0.0, 1.0))
+        weights = 2 * steps / n**2
+        weights[-1] = 1 / n
+        return alphas, weights
+
+    if reverse:
+        alphas = np.linspace(alpha, 0.0001, n)[::-1]
+    else:
+        alphas = np.linspace(0.0001, alpha, n)
+    weights = [alphas[1] * alphas[0] / alphas[-1] ** 2]
+    for i in range(1, n - 1):
+        weights.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
+    weights.append((alphas[-1] - alphas[-2]) / alphas[-1])
+    return alphas, weights
+
+
 def owa_tg(T, alpha=0.05, a_sim=100):
     r"""
     Calculate the OWA weights to calculate the Tail Gini of a
@@ -171,12 +198,7 @@ def owa_tg(T, alpha=0.05, a_sim=100):
     """
 
     T_ = int(T)
-    a_sim_ = int(a_sim)
-    alphas = np.linspace(0.0001, alpha, a_sim_)
-    weights_ = [(alphas[1] - 0) * alphas[0] / alphas[-1] ** 2]
-    for i in range(1, len(alphas) - 1):
-        weights_.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
-    weights_.append((alphas[-1] - alphas[-2]) / alphas[-1])
+    alphas, weights_ = _tg_grid(alpha, a_sim)
     w_ = owa_wcvar(T_, alphas, weights_)
 
     return w_
@@ -701,13 +723,7 @@ def owa_tg_scenarios(X, probs, alpha=0.05, a_sim=100):
         if not np.all(np.isfinite(probs_)):
             raise ValueError("probs must not contain NaN or infinite values")
 
-    a_sim_ = int(a_sim)
-    alphas = np.linspace(alpha, 0.0001, a_sim_)[::-1]
-    weights_ = [(alphas[1] - 0) * alphas[0] / alphas[-1] ** 2]
-    for i in range(1, len(alphas) - 1):
-        weights_.append((alphas[i + 1] - alphas[i - 1]) * alphas[i] / alphas[-1] ** 2)
-    weights_.append((alphas[-1] - alphas[-2]) / alphas[-1])
-
+    alphas, weights_ = _tg_grid(alpha, a_sim, reverse=True)
     w_ = owa_wcvar_scenarios(a, probs_, alphas, weights_)
 
     return w_
